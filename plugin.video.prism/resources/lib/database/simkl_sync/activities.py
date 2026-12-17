@@ -98,7 +98,7 @@ class SimklSyncDatabase(shows.SimklSyncDatabase):
                     time=5000,
                 )
             return
-        with GlobalLock("simkl.sync"):
+        with GlobalLock("simkl.sync"), self.batch():
             self.force_sync = force
             self.silent = silent
             self.user_notify_complete = bool(user_notify_complete and not silent)
@@ -140,6 +140,7 @@ class SimklSyncDatabase(shows.SimklSyncDatabase):
                 finally:
                     self._finalize_process(update_time)
 
+            # Also runs without changes: aired/unwatched counts move as episodes air.
             self._update_all_shows_statisics()
             self._update_all_season_statistics()
 
@@ -157,6 +158,9 @@ class SimklSyncDatabase(shows.SimklSyncDatabase):
                         time=4000,
                     )
 
+        from resources.lib.simkl.episode_catalog_sync import start_post_sync_episode_menu_warm_if_pending
+
+        start_post_sync_episode_menu_warm_if_pending()
         return self.sync_errors
 
     def _finalize_process(self, update_time):
@@ -167,12 +171,6 @@ class SimklSyncDatabase(shows.SimklSyncDatabase):
 
         if not self.sync_errors:
             self._update_activity_record("all_activities", update_time)
-            try:
-                from resources.lib.simkl.all_items_sync import rebuild_library_cache_from_db
-
-                rebuild_library_cache_from_db(self)
-            except Exception:
-                g.log_stacktrace()
             xbmc.executebuiltin(
                 'RunPlugin("plugin://plugin.video.prism/?action=widgetRefresh&playing=False")'
             )
@@ -493,12 +491,44 @@ class SimklSyncDatabase(shows.SimklSyncDatabase):
             for entry in (entries or [])
             if isinstance(entry, dict) and entry.get("status") in ("watching", "completed")
         ]
+        if episode_entries and catalog == "anime":
+            self._prefetch_anime_episodes(episode_entries)
         if episode_entries:
             self.apply_sync_episode_stubs_from_entries(
                 episode_entries, shows, catalog, selective=True
             )
             self.apply_next_watch_stubs_from_entries(episode_entries, shows, catalog)
-            self.sync_show_watch_state_from_entries(episode_entries, shows)
+        # All entries: the method keeps watching/completed/dropped/hold itself.
+        self.sync_show_watch_state_from_entries(entries, shows)
+
+    def _prefetch_anime_episodes(self, entries) -> None:
+        """Fill the in-process /anime/episodes cache in parallel (Simkl allows parallel calls here).
+
+        Best-effort: the sequential stub/watch code fetches anything this misses.
+        """
+        from resources.lib.common.thread_pool import ThreadPool
+        from resources.lib.database.simkl_sync.milling import fetch_raw_show_episodes
+
+        jobs = []
+        for entry in entries:
+            show_id = self._entry_show_simkl_id(entry)
+            if show_id is not None:
+                jobs.append((int(show_id), self._meta_slug(int(show_id), "shows")))
+        if len(jobs) < 2:
+            return
+        start = time.perf_counter()
+        pool = ThreadPool()
+        try:
+            pool.map_results(lambda show_id, slug: fetch_raw_show_episodes(show_id, "anime", slug=slug) and None, jobs)
+        except Exception:
+            g.log_stacktrace()
+        finally:
+            if not pool._inline:
+                pool.executor.shutdown(wait=True)
+        g.log(
+            f"Simkl sync timing: anime episode prefetch ({len(jobs)} shows) {time.perf_counter() - start:.2f}s",
+            "info",
+        )
 
     def _resolve_episode_simkl_id(self, show, episode):
         simkl_id = (episode.get("ids") or {}).get("simkl_id") or (episode.get("ids") or {}).get("simkl")

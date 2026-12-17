@@ -222,12 +222,11 @@ class SimklSyncDatabase(database.SimklSyncDatabase):
         self._apply_request_force_update(db_list_to_update, list_to_update)
         for movie in db_list_to_update:
             self._prepare_sync_update_row(movie, entity="movie")
-        self._prefetch_imdb_cast(db_list_to_update)
-        self._prefetch_anilist_cast(db_list_to_update)
+        self._prefetch_page_casts(db_list_to_update, "movie")
 
         for movie in db_list_to_update:
             self._prepare_sync_update_row(movie, entity="movie")
-            if self.metadataHandler._sync_update_noop(movie, "movie"):
+            if self._row_sync_noop(movie, "movie"):
                 continue
             self.task_queue.put(self.metadataHandler.update, movie)
         updated_items = self.task_queue.wait_completion()
@@ -279,7 +278,7 @@ class SimklSyncDatabase(database.SimklSyncDatabase):
                 i["info"]["simkl_id"],
                 i["info"],
                 i.get("art"),
-                i.get("cast"),
+                i.get("cast") or None,
                 None,
                 i["info"].get("aired"),
                 i["info"].get("dateadded"),

@@ -30,6 +30,10 @@ def _library_info(item_or_info: dict) -> dict:
             "library_status",
             "tvdb_season",
             "tvdb_episode",
+            "anime_episode",
+            "anime_season",
+            "menu_season",
+            "menu_episode",
         ):
             if item_or_info.get(key) is not None and merged.get(key) is None:
                 merged[key] = item_or_info[key]
@@ -48,28 +52,6 @@ def _library_info(item_or_info: dict) -> dict:
     return item_or_info
 
 
-def stamp_library_list_status(catalog: str, status: str, refs: list[dict]) -> None:
-    """Keep local list status + movie watched flags aligned with the Simkl list bucket being shown."""
-    if not refs or not status:
-        return
-
-    simkl_ids = [int(ref["simkl_id"]) for ref in refs if ref.get("simkl_id") is not None]
-    if not simkl_ids:
-        return
-
-    db = _library_db(catalog)
-    for simkl_id in simkl_ids:
-        db.set_simkl_status(simkl_id, catalog, status)
-
-    if catalog != "movie":
-        return
-
-    placeholders = ",".join("?" * len(simkl_ids))
-    params = tuple(simkl_ids)
-    if status == "completed":
-        db.execute_sql(f"UPDATE movies SET watched=1 WHERE simkl_id IN ({placeholders})", params)
-    elif status in ("plantowatch", "dropped", "hold", "watching"):
-        db.execute_sql(f"UPDATE movies SET watched=0 WHERE simkl_id IN ({placeholders})", params)
 
 
 def queue_library_sync(*, user_initiated: bool = True) -> None:
@@ -202,13 +184,14 @@ def apply_local_library_status(
     if str(status or "") != str(prior_status or ""):
         from resources.lib.discover.catalog_store import sync_items_for_refs
         from resources.lib.discover.sync_bridge import insert_discover_page
-        from resources.lib.meta.paint_cache import clear_library_session_page_paint_for_item
+        from resources.lib.meta.paint_cache import invalidate_item_caches
         from resources.lib.simkl.library_cache import invalidate_library_cache
         from resources.lib.simkl.library_list_sync import mark_library_catalog_verified
 
+        # Hub can differ from the storage catalog (anime films), so drop the hub's list too.
         invalidate_library_cache(hub_catalog)
         mark_library_catalog_verified(hub_catalog)
-        clear_library_session_page_paint_for_item(int(simkl_id), info.get("mediatype"))
+        invalidate_item_caches(int(simkl_id), mediatype=info.get("mediatype"))
         seed_refs = [{"simkl_id": int(simkl_id), "catalog": hub_catalog}]
         seed_items = sync_items_for_refs(hub_catalog, seed_refs)
         if seed_items:
@@ -222,28 +205,15 @@ def apply_local_library_status(
 
     if touch_last_watched:
         now = str(db._get_datetime_now())
-        if catalog == "movie":
-            row = db.fetchone("SELECT info FROM movies WHERE simkl_id=?", (simkl_id,))
-            info_blob = dict(row["info"]) if row and isinstance(row.get("info"), dict) else {}
-            info_blob["last_watched_at"] = now
-            if status:
-                info_blob["simkl_status"] = status
-            db.execute_sql(
-                "UPDATE movies SET last_watched_at=?, info=? WHERE simkl_id=?",
-                (now, info_blob, simkl_id),
-            )
-        else:
-            with serial_profile_scope(db, profile):
-                show_table = db._st().show
-                row = db.fetchone(f"SELECT info FROM {show_table} WHERE simkl_id=?", (simkl_id,))
-                info_blob = dict(row["info"]) if row and isinstance(row.get("info"), dict) else {}
-                info_blob["last_watched_at"] = now
-                if status:
-                    info_blob["simkl_status"] = status
-                db.execute_sql(
-                    f"UPDATE {show_table} SET last_watched_at=?, info=? WHERE simkl_id=?",
-                    (now, info_blob, simkl_id),
-                )
+        updates = {"last_watched_at": now}
+        if status:
+            updates["simkl_status"] = status
+        db.patch_stored_info(
+            "movies" if catalog == "movie" else "shows",
+            simkl_id,
+            updates,
+            columns={"last_watched_at": now},
+        )
 
     if queue_sync:
         queue_library_sync()

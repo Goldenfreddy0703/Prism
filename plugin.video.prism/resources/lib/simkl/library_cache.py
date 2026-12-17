@@ -435,10 +435,12 @@ def library_status_items_from_db(catalog: str, status: str) -> list[dict]:
 
 def load_library_list_items(catalog: str, status: str) -> list[dict]:
     """Full-bucket SyncRows (background/cold API). Menu path: use library_list_cache instead."""
-    from resources.lib.meta.list_pipeline import get_list_store, make_list_id
+    from resources.lib.meta.list_pipeline import get_list_store
     from resources.lib.simkl.library_list_sync import fetch_library_status_items_from_api
 
-    list_id = make_list_id(status)
+    from resources.lib.simkl.library_sort import library_status_list_id
+
+    list_id = library_status_list_id(catalog, status)
     store = get_list_store("library")
 
     def loader() -> list[dict]:
@@ -494,7 +496,12 @@ def load_library_list_refs(catalog: str, status: str) -> list[dict]:
 
 
 
-    refs = sort_library_refs(_load_refs_from_sync_db(catalog, status), catalog, status)
+    refs = sort_library_refs(
+        _load_refs_from_sync_db(catalog, status),
+        catalog,
+        status,
+        apply_filters=False,
+    )
 
     if refs:
 

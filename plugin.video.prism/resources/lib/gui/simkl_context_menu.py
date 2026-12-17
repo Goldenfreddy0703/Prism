@@ -260,7 +260,17 @@ class SimklContextMenu:
                 self.dialog_list.append(g.get_language_string(30279))
             return
         if item_type == "episode":
-            if item_information["play_count"] > 0:
+            from resources.lib.simkl.watch_state import episode_play_count
+
+            info = _library_info(item_information)
+            show_id = self._get_show_id(item_information)
+            play_count = episode_play_count(
+                get_sync_database(),
+                int(show_id) if show_id is not None else None,
+                info,
+                item=item_information,
+            )
+            if play_count > 0:
                 self.dialog_list.append(g.get_language_string(30279))
             else:
                 self.dialog_list.append(g.get_language_string(30278))
@@ -271,27 +281,13 @@ class SimklContextMenu:
 
     @staticmethod
     def _season_or_show_mark_watched(item_information: dict) -> bool:
-        """True when Simkl manager should offer Mark as Watched for a season or show."""
-        info = _library_info(item_information)
-        mediatype = (info.get("mediatype") or "").lower()
-        if mediatype == "season":
-            from resources.lib.modules.list_builder import ListBuilder
+        """True when Simkl manager should offer Mark as Watched for a season or show (not complete)."""
+        from resources.lib.simkl.watch_state import stamp_menu_rows
 
-            fully = ListBuilder._season_fully_watched(item_information)
-            return not fully
-        watched = int(item_information.get("watched_episodes") or 0)
-        unwatched_raw = item_information.get("unwatched_episodes")
-        if unwatched_raw is not None:
-            try:
-                unwatched = int(unwatched_raw)
-            except (TypeError, ValueError):
-                unwatched = 0
-            if unwatched > 0:
-                return True
-            if watched > 0:
-                return False
-            return True
-        return watched <= 0
+        if not isinstance(item_information.get("info"), dict):
+            item_information["info"] = dict(_library_info(item_information))
+        stamp_menu_rows([item_information], get_sync_database())
+        return int(item_information.get("play_count") or 0) <= 0
 
     @staticmethod
     def _confirm_item_information(item_information):
@@ -359,10 +355,10 @@ class SimklContextMenu:
         return show_id_from_info(info)
 
     def _mark_watched(self, item_information, silent=False):
-        apply_mark_watched(item_information, silent=silent, refresh=not silent)
+        ok = apply_mark_watched(item_information, silent=silent, refresh=not silent)
 
     def _mark_unwatched(self, item_information):
-        apply_mark_unwatched(item_information, silent=False, refresh=True)
+        ok = apply_mark_unwatched(item_information, silent=False, refresh=True)
 
     def _add_to_library(self, item_information):
         self._change_list_status(item_information, exclude_current=False, dialog_string_id=30762)

@@ -998,8 +998,13 @@ class Sources:
 
         ep_info = info.get("info") or {}
         show_info = info.get("_parent_show_info") or {}
-        season_num = ep_info.get("season")
-        episode_num = episode_num_from_info(ep_info)
+        if isinstance(ep_info.get("show_info"), dict):
+            show_info = {**show_info, **ep_info["show_info"]}
+        from resources.lib.anime.scrape import resolve_scrape_coordinates
+
+        coords = resolve_scrape_coordinates(ep_info, show_info)
+        season_num = coords.menu_season
+        episode_num = coords.menu_episode if coords.menu_episode is not None else episode_num_from_info(ep_info)
         simple_info = {
             'show_title': ep_info.get('tvshowtitle', ''),
             'episode_title': ep_info.get('originaltitle', ''),
@@ -1022,19 +1027,71 @@ class Sources:
         Sources._append_scraper_title_aliases(ep_info, show_info, simple_info['show_aliases'])
         simple_info['isanime'] = is_anime_item(ep_info, info)
 
-        tvdb_bucket, tvdb_ep = tvdb_from_episode(ep_info)
+        if simple_info['isanime']:
+            simple_info.update(build_anime_simple_info_fields(ep_info, info, show_info))
+
+        if simple_info['isanime']:
+            from resources.lib.simkl.field_map import tvdb_episode_handoff_numbers
+
+            tvdb_bucket, tvdb_ep = tvdb_episode_handoff_numbers(
+                ep_info,
+                menu_season=coords.menu_season,
+                menu_episode=coords.menu_episode,
+                show_info=show_info,
+            )
+        else:
+            tvdb_bucket, tvdb_ep = tvdb_from_episode(ep_info)
+            if tvdb_bucket is not None:
+                tvdb_bucket = 1 if int(tvdb_bucket) == 0 else int(tvdb_bucket)
         if tvdb_bucket is not None:
-            simple_info["tvdb_season_number"] = str(1 if int(tvdb_bucket) == 0 else tvdb_bucket)
+            simple_info["tvdb_season_number"] = str(tvdb_bucket)
         if tvdb_ep is not None:
             simple_info["tvdb_episode_number"] = str(tvdb_ep)
 
         if simple_info['isanime']:
-            simple_info.update(build_anime_simple_info_fields(ep_info, info, show_info))
-            if simple_info.get("simkl_episode_number"):
-                simple_info["absolute_number"] = simple_info["simkl_episode_number"]
+            # Episode JSON has no Simkl season. alternative_* is the anime-database
+            # pair (calculated Simkl season, Simkl episode). season_number,
+            # episode_number, absolute_number, and thetvdb_part stay TVDB.
+            # alternative_part is stored for a later scraper change and is not read yet.
+            from resources.lib.anime.display_season import (
+                detail_resolve_source,
+                resolve_kodi_anime_season,
+            )
+
+            simkl_episode = coords.cour_episode
+            displayed = ep_info.get("anime_display_season")
+            if displayed is not None:
+                simkl_season = int(displayed)
+            else:
+                parent = info.get("_parent_show_info") if isinstance(info.get("_parent_show_info"), dict) else show_info
+                simkl_season = resolve_kodi_anime_season(
+                    detail_resolve_source(parent) if isinstance(parent, dict) else {},
+                    tvdb_menu_season=coords.menu_season,
+                )
+            simkl_part = simple_info.get("anime_part")
+            if simkl_part in (None, ""):
+                simkl_part = "1"
+            if simkl_season is not None:
+                simple_info["simkl_season"] = str(int(simkl_season))
+                simple_info["alternative_season"] = str(int(simkl_season))
+            if simkl_episode is not None:
+                simple_info["simkl_episode"] = str(int(simkl_episode))
+                simple_info["simkl_episode_number"] = str(int(simkl_episode))
+                simple_info["alternative_episode"] = str(int(simkl_episode))
+            simple_info["simkl_part"] = str(simkl_part)
+            simple_info["alternative_part"] = str(simkl_part)
+            if tvdb_bucket is not None:
+                simple_info["tvdb_season"] = str(tvdb_bucket)
+                simple_info["thetvdb_season"] = str(tvdb_bucket)
+            if tvdb_ep is not None:
+                simple_info["tvdb_episode"] = str(tvdb_ep)
+                simple_info["absolute_number"] = str(tvdb_ep)
+            if simple_info.get("thetvdb_part") not in (None, ""):
+                simple_info["tvdb_part"] = str(simple_info.get("thetvdb_part"))
             g.log(
                 "Anime scraper handoff: isanime=%s, title='%s', aliases=%s, abs=%s, "
-                "simkl_ep=%s, tvdb=%sx%s, alt_s=%s, alt_e=%s, anidb=%s, mal=%s, tvdb_season=%s, tvdb_part=%s"
+                "simkl_ep=%s, tvdb=%sx%s, alt_s=%s, alt_e=%s, alt_part=%s, anidb=%s, mal=%s, "
+                "tvdb_season=%s, tvdb_part=%s, anime_part=%s"
                 % (
                     simple_info['isanime'],
                     simple_info['show_title'],
@@ -1045,10 +1102,12 @@ class Sources:
                     simple_info.get('tvdb_episode_number', ''),
                     simple_info.get('alternative_season', ''),
                     simple_info.get('alternative_episode', ''),
+                    simple_info.get('alternative_part', ''),
                     simple_info.get('anidb_id', ''),
                     simple_info.get('mal_id', ''),
                     simple_info.get('thetvdb_season', ''),
                     simple_info.get('thetvdb_part', ''),
+                    simple_info.get('anime_part', ''),
                 ),
                 "notice",
             )

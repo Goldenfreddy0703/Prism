@@ -110,4 +110,11 @@ def deferred_drilldown_refresh_flags(
         season_before=season_before,
         season_after=season_after,
     )
+    # Episode lists repaint immediately. The season list behind them only
+    # repaints on Back when this flag is set. Anime season rows include stub
+    # episodes the menu does not show, so the stored season never flips from
+    # complete to incomplete and the Back refresh was skipped. TV season rows
+    # match the menu, so the same flag already fires there.
+    if (mediatype or "").lower() == "episode":
+        season_menu = True
     return show_hub, season_menu

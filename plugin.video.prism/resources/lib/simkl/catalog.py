@@ -3,6 +3,57 @@ from __future__ import annotations
 
 from typing import Any
 
+# Per-catalog gaps in what Simkl provides. A gap counts as complete, never as a reason to
+# refetch detail once ``simkl_detail_checked`` is set.
+#   no_season_meta:        no Simkl season objects; the display (cour) season comes from detail
+#                          via anime/display_season
+#   show_plot_optional:    the show/movie overview is often missing (upcoming anime)
+#   episode_plot_optional: episode overviews are often missing
+#   english_title_slot:    Simkl detail supplies ``en_title`` for the English title slot
+CATALOG_RULES: dict[str, dict[str, bool]] = {
+    "anime": {
+        "no_season_meta": True,
+        "show_plot_optional": True,
+        "episode_plot_optional": True,
+        "english_title_slot": True,
+    },
+    "tv": {
+        "no_season_meta": False,
+        "show_plot_optional": False,
+        "episode_plot_optional": False,
+        "english_title_slot": False,
+    },
+    "movie": {
+        "no_season_meta": False,
+        "show_plot_optional": False,
+        "episode_plot_optional": False,
+        "english_title_slot": False,
+    },
+}
+
+
+def catalog_rule(catalog: str | None, rule: str) -> bool:
+    return CATALOG_RULES.get(str(catalog or "tv").lower(), CATALOG_RULES["tv"])[rule]
+
+
+def is_anime_info(info: dict[str, Any] | None) -> bool:
+    """True for anime rows: explicit catalog, a MAL id, or anime episode coordinates."""
+    if not isinstance(info, dict):
+        return False
+    if info.get("catalog") == "anime" or info.get("mal_id") or info.get("anime_episode") is not None:
+        return True
+    ids = info.get("ids")
+    return isinstance(ids, dict) and ids.get("mal") is not None
+
+
+def info_catalog(info: dict[str, Any] | None) -> str:
+    """Storage catalog of an info blob: anime / movie / tv."""
+    if is_anime_info(info):
+        return "anime"
+    if isinstance(info, dict) and (info.get("catalog") == "movie" or info.get("mediatype") == "movie"):
+        return "movie"
+    return "tv"
+
 
 def simkl_anime_type(item: dict[str, Any]) -> str | None:
     raw = item.get("anime_type") or item.get("animeType")

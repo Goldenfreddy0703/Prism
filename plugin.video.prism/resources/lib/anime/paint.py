@@ -8,8 +8,14 @@ from resources.lib.anime.playback import scrape_preset_cache_key
 
 
 def cache_key_suffix() -> tuple:
-    """Extra tuple fields for anime page/drilldown paint caches."""
-    return (title_language_setting(), scrape_preset_cache_key())
+    """Extra tuple fields for anime page paint caches (anything that changes the painted label)."""
+    from resources.lib.modules.globals import g
+
+    return (
+        title_language_setting(),
+        g.get_bool_setting("general.anime.showDubLabel", False),
+        scrape_preset_cache_key(),
+    )
 
 
 def overlay_list_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:

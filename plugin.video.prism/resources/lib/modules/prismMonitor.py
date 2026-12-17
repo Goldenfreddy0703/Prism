@@ -34,6 +34,16 @@ class PrismMonitor(xbmc.Monitor):
 
         warm_settings_dict()
         ui_settings_changed = before_ui != {k: g.get_setting(k) for k in _UI_REFRESH_SETTING_KEYS}
+        if g.get_bool_setting("general.anime.showDubLabel", False) and before_ui.get(
+            "general.anime.showDubLabel"
+        ) != g.get_setting("general.anime.showDubLabel"):
+            # Fetch the dub list now so the refreshed menu shows (Dub) without waiting for maintenance.
+            try:
+                from resources.lib.anime.mal_dubs import update_mal_dub_list
+
+                update_mal_dub_list()
+            except Exception:
+                g.log_stacktrace()
         if before_ui.get("general.menucaching") != g.get_setting("general.menucaching"):
             import xbmcgui
 

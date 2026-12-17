@@ -1,3 +1,22 @@
+Changelog 5.0.73
+[IMPROVEMENT] Menus — watchlist, Next Up, seasons, episodes, discover, genre, search and actor menus open faster. A title already checked on Simkl with a title and poster is not fetched again, and each page makes one cast request instead of one per title
+[IMPROVEMENT] Next Up for anime and TV — opening it no longer downloads Simkl details again for every show in the list
+[BUG] Saved title info — list loads and metadata updates add to what is stored, so Simkl plots, genres, ratings and English titles are no longer dropped and fetched again
+[IMPROVEMENT] Simkl sync and Rebuild Simkl database are faster — one database connection for the whole sync, one episode lookup per show, anime episode lists downloaded in parallel, and the library cache rebuilt once. Each sync phase writes its time to the log
+[BUG] Watched ticks and counts — seasons and episodes show the right ticks, including single-episode seasons, anime seasons and long-running shows. A one-time repair runs after the next Simkl sync
+[IMPROVEMENT] Mark as watched / unwatched — a busy spinner shows while Simkl answers, and the notification appears as soon as Simkl confirms. Marking a whole anime no longer downloads the same details once per episode
+[IMPROVEMENT] Library Filters — on/off filters for each Next Up list and watchlist status: Not Rated, Not 100% progress, and Last ep. = 100%. Next Up sort order setting
+[IMPROVEMENT] One-episode anime plays straight away, with Specials beside it when that list is visible
+[IMPROVEMENT] Subtitles — chosen per stream during playback from the catalog setting. When a forced track is picked, the full track of the preferred language is used
+[IMPROVEMENT] Smart Play — auto-resolve matches the last-played source
+[BUG] Anime title language — titles follow Simkl's English and Romaji fields in the language you chose. Episode labels check whether the show is anime. A one-time update resets saved anime titles
+[BUG] Show (Dub) in anime titles — the MAL-Dubs list refreshes once a day in the background, menus no longer wait on the download, and labels appear right after turning the setting on. Cached pages follow the title language and dub settings
+[BUG] TMDB — My Lists, genre multi-select and actor search for movies and TV work with the TMDB artwork setting off. An empty genre list is no longer cached for a day
+[BUG] Exit — the service stops within about a second, so Kodi closes without waiting on Prism
+[BUG] Clear cache — also clears saved genre, search and season menu pages
+[IMPROVEMENT] Discover — Simkl trending and DVD lists refresh in the background once a day
+[IMPROVEMENT] Code cleanup — duplicate helpers and unused modules removed
+
 Changelog 5.0.72
 [BUG] Anime watch tracking — playback and Simkl Manager use Simkl's own episode number, so a later cour is marked on the website
 [BUG] Simkl Manager on an anime season — marking the season watched or unwatched updates every episode in that season on the website

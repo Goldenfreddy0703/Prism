@@ -10,6 +10,9 @@ from resources.lib.modules.globals import g
 _SETTING_ID = "general.last_played_source"
 _SHOW_ID_SETTING = "general.last_played_show_id"
 _PACK_SETTING = "general.last_played_pack"
+_TRACKS_SETTING = "general.last_played_tracks"
+_APPLY_RUNTIME = "playback.same_release_tracks"
+_HASH_BRACKET = re.compile(r"\[[0-9A-Fa-f]{8,}\]")
 _PACK_PACKAGES = frozenset({"show", "season"})
 _DEBRID_READY = {
     "premiumize": "premiumize_enabled",
@@ -105,6 +108,149 @@ def is_smart_play_reorder_context(
 def clear_last_played_source() -> None:
     g.set_setting(_SETTING_ID, "")
     g.set_setting(_SHOW_ID_SETTING, "")
+    clear_release_tracks()
+
+
+def normalize_release_title(title: str | None) -> str:
+    """Drop a bracketed hash so a new info-hash does not look like a new release."""
+    return _HASH_BRACKET.sub("", str(title or "")).strip()
+
+
+def release_titles_match(stored: str | None, candidate: str | None, episode) -> bool:
+    """True when two titles are the same release, allowing the episode digits to change."""
+    stored_title = normalize_release_title(stored)
+    candidate_title = normalize_release_title(candidate)
+    if not stored_title or not candidate_title:
+        return False
+    if stored_title == candidate_title:
+        return True
+    if episode is None:
+        return False
+    episode_text = str(episode)
+    length = len(episode_text)
+    if length <= 0 or length > len(stored_title):
+        return False
+    for index in range(len(stored_title) - length + 1):
+        if not stored_title[index : index + length].isdigit():
+            continue
+        if candidate_title.startswith(stored_title[:index]) and candidate_title.endswith(
+            stored_title[index + length :]
+        ):
+            return True
+    return False
+
+
+def clear_release_tracks() -> None:
+    g.set_setting(_TRACKS_SETTING, "")
+
+
+def _load_release_tracks() -> dict[str, Any] | None:
+    raw = g.get_setting(_TRACKS_SETTING) or ""
+    if not raw:
+        return None
+    try:
+        payload = json.loads(raw)
+    except (TypeError, ValueError):
+        clear_release_tracks()
+        return None
+    if not isinstance(payload, dict):
+        return None
+    return payload
+
+
+def release_tracks_for_show(show_id: int | str | None) -> dict[str, Any] | None:
+    """Saved audio and subtitle for this show's current release."""
+    if show_id is None:
+        return None
+    stored_show = (g.get_setting(_SHOW_ID_SETTING) or "").strip()
+    if stored_show != str(show_id):
+        return None
+    payload = _load_release_tracks()
+    if not payload or str(payload.get("show_id") or "") != str(show_id):
+        return None
+    return payload
+
+
+def remember_release_tracks(
+    show_id: int | str | None,
+    audio: dict[str, Any],
+    subtitle: dict[str, Any],
+) -> None:
+    """Store the streams the user settled on for the current last-played release."""
+    if show_id is None:
+        return
+    if (g.get_setting(_SHOW_ID_SETTING) or "").strip() != str(show_id):
+        return
+    title = normalize_release_title(g.get_setting(_SETTING_ID) or "")
+    if not title:
+        return
+    existing = _load_release_tracks()
+    if (
+        existing
+        and str(existing.get("show_id") or "") == str(show_id)
+        and existing.get("release_title") == title
+        and existing.get("audio") == audio
+        and existing.get("subtitle") == subtitle
+    ):
+        return
+    g.set_setting(
+        _TRACKS_SETTING,
+        json.dumps(
+            {
+                "show_id": str(show_id),
+                "release_title": title,
+                "audio": audio,
+                "subtitle": subtitle,
+            }
+        ),
+    )
+    g.log(f"Remembered release tracks for show {show_id}", "info")
+
+
+def _retain_release_tracks(show_id: int | str) -> None:
+    payload = _load_release_tracks()
+    if not payload:
+        return
+    payload["show_id"] = str(show_id)
+    payload["release_title"] = normalize_release_title(g.get_setting(_SETTING_ID) or "")
+    g.set_setting(_TRACKS_SETTING, json.dumps(payload))
+
+
+def source_continues_release(
+    source: dict[str, Any] | None,
+    show_id: int | None,
+    episode,
+) -> bool:
+    """True when this source is the same release the digit match or an exact title would keep."""
+    if not isinstance(source, dict) or show_id is None:
+        return False
+    if (g.get_setting(_SHOW_ID_SETTING) or "").strip() != str(show_id):
+        return False
+    previous = g.get_setting(_SETTING_ID) or ""
+    if not str(previous).strip():
+        return False
+    source_type = source.get("type")
+    if source_type in _DIRECT_TYPES:
+        return _direct_source_key(source) == str(previous).strip()
+    if source_type in _TORRENT_STYLE_TYPES:
+        return release_titles_match(previous, str(source.get("release_title") or ""), episode)
+    return False
+
+
+def mark_same_release_playback(show_id: int | str | None) -> None:
+    """The next file to start is an automatic continuation of this show's release."""
+    if show_id is None:
+        return
+    g.set_runtime_setting(_APPLY_RUNTIME, str(show_id))
+
+
+def consume_same_release_playback(show_id: int | str | None) -> bool:
+    """True once, when this playback is the automatic continuation marked for this show."""
+    pending = g.get_runtime_setting(_APPLY_RUNTIME)
+    g.clear_runtime_setting(_APPLY_RUNTIME)
+    if show_id is None:
+        return False
+    return str(pending or "") == str(show_id)
 
 
 def _pack_magnet(source: dict[str, Any]) -> str:
@@ -270,9 +416,15 @@ def _direct_source_key(source: dict[str, Any]) -> str:
     return source.get("provider", "") + " " + " ".join(_info_tokens(source.get("info")))
 
 
-def save_last_played_source(source: dict[str, Any], *, show_id: int | None = None) -> None:
+def save_last_played_source(
+    source: dict[str, Any],
+    *,
+    show_id: int | None = None,
+    episode=None,
+) -> None:
     if not isinstance(source, dict):
         return
+    continues = source_continues_release(source, show_id, episode)
     source_type = source.get("type")
     if source_type in _DIRECT_TYPES:
         g.set_setting(_SETTING_ID, _direct_source_key(source))
@@ -282,6 +434,10 @@ def save_last_played_source(source: dict[str, Any], *, show_id: int | None = Non
         return
     if show_id is not None:
         g.set_setting(_SHOW_ID_SETTING, str(show_id))
+    if continues:
+        _retain_release_tracks(show_id)
+    else:
+        clear_release_tracks()
 
 
 def reorder_sources(
@@ -295,35 +451,21 @@ def reorder_sources(
         return sources, False
 
     lp = g.get_setting(_SETTING_ID) or ""
-    lp = re.sub(r"\[[0-9A-Fa-f]{8,}\]", "", lp).strip()
-    if not lp:
+    if not str(lp).strip():
         return sources, False
-
-    ep = str(episode)
-    length = len(ep)
-    digit_positions = [
-        index for index in range(len(lp) - length + 1) if lp[index : index + length].isdigit()
-    ]
 
     for idx, source in enumerate(sources):
         source_type = source.get("type")
 
         if source_type in _DIRECT_TYPES:
-            if _direct_source_key(source) == lp:
+            if _direct_source_key(source) == str(lp).strip():
                 sources[0], sources[idx] = sources[idx], sources[0]
                 return sources, True
 
-        elif source_type in _TORRENT_STYLE_TYPES:
-            rel = str(source.get("release_title") or "")
-            rel = re.sub(r"\[[0-9A-Fa-f]{8,}\]", "", rel).strip()
-
-            if rel == lp:
-                sources[0], sources[idx] = sources[idx], sources[0]
-                return sources, True
-
-            for pos in digit_positions:
-                if rel.startswith(lp[:pos]) and rel.endswith(lp[pos + length :]):
-                    sources[0], sources[idx] = sources[idx], sources[0]
-                    return sources, True
+        elif source_type in _TORRENT_STYLE_TYPES and release_titles_match(
+            lp, str(source.get("release_title") or ""), episode
+        ):
+            sources[0], sources[idx] = sources[idx], sources[0]
+            return sources, True
 
     return sources, False

@@ -1,19 +1,11 @@
 """Background metadata enrichment after Kodi menu paint (Seren/POV-style)."""
 from __future__ import annotations
 
-import threading
 import time
 
 from resources.lib.modules.globals import g
 
 _PENDING_KEY = "meta_enrich.pending"
-_IN_FLIGHT_KEY = "meta_enrich.in_flight"
-_DEFER_KEY = "meta_enrich.defer_until"
-_DEFER_MS = 250
-_worker_thread = None
-_worker_lock = threading.Lock()
-_enrich_launch_thread = None
-_enrich_launch_lock = threading.Lock()
 
 
 def _empty_pending() -> dict:
@@ -41,18 +33,6 @@ class MetaEnrichmentQueue:
     @staticmethod
     def _save_pending(pending: dict) -> None:
         g.set_runtime_setting(_PENDING_KEY, pending)
-
-    @staticmethod
-    def _has_work(pending: dict | None = None) -> bool:
-        pending = pending or MetaEnrichmentQueue._load_pending()
-        for batch in (pending.get("batches") or {}).values():
-            if batch.get("simkl_ids"):
-                return True
-        return bool(pending.get("child_jobs"))
-
-    @staticmethod
-    def _touch_defer() -> None:
-        g.set_runtime_setting(_DEFER_KEY, int(time.time() * 1000) + _DEFER_MS)
 
     @classmethod
     def _merge_batch(
@@ -84,127 +64,8 @@ class MetaEnrichmentQueue:
         cls._save_pending(pending)
 
     @classmethod
-    def _merge_from_action_args(cls, action_args: dict | None) -> None:
-        if not isinstance(action_args, dict):
-            return
-        media_type = action_args.get("media_type") or "tvshow"
-        simkl_ids = [int(simkl_id) for simkl_id in (action_args.get("simkl_ids") or []) if simkl_id is not None]
-        if simkl_ids:
-            cls._merge_batch(
-                media_type,
-                simkl_ids,
-                reason=str(action_args.get("reason") or "list_open"),
-                catalog=action_args.get("catalog"),
-            )
-
-    @classmethod
-    def _enqueue_child_job(cls, job: dict) -> None:
-        pending = cls._load_pending()
-        jobs = pending.setdefault("child_jobs", [])
-        key = (
-            job.get("kind"),
-            job.get("simkl_show_id"),
-            job.get("season_row_id"),
-            tuple(job.get("episode_ids") or ()),
-        )
-        for existing in jobs:
-            existing_key = (
-                existing.get("kind"),
-                existing.get("simkl_show_id"),
-                existing.get("season_row_id"),
-                tuple(existing.get("episode_ids") or ()),
-            )
-            if existing_key == key:
-                return
-        jobs.append(job)
-        cls._save_pending(pending)
-
-    @classmethod
     def _enrich_lock_name(cls, media_type: str) -> str:
         return f"meta.enrich.{media_type}"
-
-    @staticmethod
-    def _list_enrichment_reasons(pending: dict) -> list[str]:
-        reasons: list[str] = []
-        for batch in (pending.get("batches") or {}).values():
-            reasons.extend(batch.get("reasons") or [])
-        return reasons
-
-    @classmethod
-    def _should_skip_idle_gate(cls, pending: dict) -> bool:
-        """List/library cast+art gap-fill must run while the menu is still open."""
-        list_reasons = {
-            "list_open",
-            "library",
-            "discover",
-            "search",
-            "calendar",
-            "genre",
-            "actor",
-            "browse",
-        }
-        for reason in cls._list_enrichment_reasons(pending):
-            if reason in list_reasons or str(reason).startswith("prefetch_"):
-                return True
-        return False
-
-    @classmethod
-    def _kick_worker(cls) -> None:
-        return
-
-    @classmethod
-    def _schedule_run_plugin_launch(cls) -> None:
-        """Wait for the foreground directory build to finish before RunPlugin (avoids g.deinit races)."""
-        global _enrich_launch_thread
-        with _enrich_launch_lock:
-            if _enrich_launch_thread is not None and _enrich_launch_thread.is_alive():
-                return
-
-            def _launch() -> None:
-                try:
-                    for _ in range(48):
-                        if not g.get_bool_runtime_setting("browse.menu_active"):
-                            break
-                        if g.abort_requested():
-                            return
-                        time.sleep(0.25)
-                    if g.get_bool_runtime_setting("browse.menu_active") or g.abort_requested():
-                        return
-                    if not cls._has_work() or g.get_bool_runtime_setting(_IN_FLIGHT_KEY):
-                        return
-                    import xbmc
-
-                    url = g.create_url(g.BASE_URL, {"action": "processMetaEnrichmentQueue"})
-                    xbmc.executebuiltin(f'RunPlugin("{url}")')
-                except Exception:
-                    g.log_stacktrace()
-
-            _enrich_launch_thread = threading.Thread(
-                target=_launch,
-                daemon=True,
-                name="prism-meta-enrich-launch",
-            )
-            _enrich_launch_thread.start()
-
-    @classmethod
-    def _start_worker_thread(cls) -> None:
-        global _worker_thread
-        with _worker_lock:
-            if _worker_thread is not None and _worker_thread.is_alive():
-                return
-
-            def _run() -> None:
-                try:
-                    cls.process_request(None)
-                except Exception:
-                    g.log_stacktrace()
-
-            _worker_thread = threading.Thread(target=_run, daemon=True, name="prism-meta-enrich")
-            _worker_thread.start()
-
-    @classmethod
-    def process_idle(cls) -> bool:
-        return False
 
     @classmethod
     def enrich_simkl_ids_blocking(
@@ -500,10 +361,6 @@ class MetaEnrichmentQueue:
             "movie" if media_type == "movie" else "tvshow",
             db=db,
         )
-
-    @classmethod
-    def schedule_needs_update(cls, limit: int = 50) -> int:
-        return 0
 
 
 def enrich_simkl_sync_items(items: list[dict], **kwargs) -> list[dict]:

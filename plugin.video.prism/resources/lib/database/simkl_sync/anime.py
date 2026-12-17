@@ -38,3 +38,19 @@ class AnimeSyncDatabase(shows.SimklSyncDatabase):
             season=season,
             **params,
         )
+
+    @guard_against_none(list, 1, 2, 4)
+    def fetch_anime_drilldown_episode_rows_paint_only(
+        self,
+        simkl_show_id,
+        season=None,
+        simkl_id=None,
+        **params,
+    ):
+        params["_serial_profile"] = "anime"
+        return self.fetch_drilldown_episode_rows_paint_only(
+            simkl_show_id,
+            season=season,
+            simkl_id=simkl_id,
+            **params,
+        )

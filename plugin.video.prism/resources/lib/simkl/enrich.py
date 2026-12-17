@@ -7,8 +7,13 @@ from functools import partial
 
 from resources.lib.database.cache import use_cache
 from resources.lib.modules.globals import g
+from resources.lib.simkl.catalog import is_anime_info as _is_anime_info
 from resources.lib.simkl.catalog import resolve_item_catalog
-from resources.lib.simkl.detail_gates import simkl_detail_needed, simkl_detail_plot_missing
+from resources.lib.simkl.detail_gates import (
+    simkl_detail_needed,
+    simkl_detail_plot_missing,
+    sync_row_list_paint_ready,
+)
 
 
 def _parallel_map_rows(fn, rows: list):
@@ -157,34 +162,6 @@ def _batch_load_sync_cache(items: list[dict]) -> dict[int, dict]:
     return cache
 
 
-def _is_anime_info(info: dict) -> bool:
-    if not isinstance(info, dict):
-        return False
-    if info.get("catalog") == "anime":
-        return True
-    if info.get("mal_id"):
-        return True
-    ids = info.get("ids")
-    return isinstance(ids, dict) and ids.get("mal") is not None
-
-
-def _anime_title_slots_need_detail(info: dict) -> bool:
-    """True when an anime row still lacks a distinct English title slot."""
-    if not _is_anime_info(info):
-        return False
-    from resources.lib.simkl.field_map import _is_likely_localized_english_title
-
-    english = (info.get("title_en") or info.get("en_title") or "").strip()
-    romaji = (info.get("title_romaji") or info.get("title") or "").strip()
-    if not romaji:
-        return False
-    if not english:
-        return True
-    if english == romaji and not _is_likely_localized_english_title(romaji):
-        return True
-    return False
-
-
 def gapfill_anime_title_rows(rows: list) -> list:
     """Fill anime title_en/title_romaji from stored title fields — never calls Simkl API."""
     if not rows:
@@ -228,6 +205,9 @@ def _merge_sync_item_rows(base: dict, overlay: dict) -> dict:
             dst_info[ext_key] = overlay_info[ext_key]
     if overlay.get("catalog") and not result.get("catalog"):
         result["catalog"] = overlay["catalog"]
+    overlay_cast = overlay.get("cast")
+    if isinstance(overlay_cast, list) and overlay_cast and not result.get("cast"):
+        result["cast"] = overlay_cast
     if _is_anime_info(dst_info):
         from resources.lib.simkl.field_map import merge_anime_title_slots
 
@@ -252,31 +232,9 @@ def _apply_overlay_fields(src: dict, dst: dict) -> dict:
     return dst
 
 
-def _row_has_list_paint_fields(item: dict) -> bool:
-    """True when a sync row already has title + poster for list paint."""
-    if not isinstance(item, dict):
-        return False
-    blob = item.get("simkl_object") or {}
-    info = blob.get("info") if isinstance(blob.get("info"), dict) else {}
-    art = blob.get("art") if isinstance(blob.get("art"), dict) else {}
-    if not info and isinstance(item.get("info"), dict):
-        info = item["info"]
-    if not art and isinstance(item.get("art"), dict):
-        art = item["art"]
-    title = info.get("title") or item.get("title")
-    poster = art.get("poster") or art.get("thumb") or info.get("poster")
-    return bool(title and poster)
-
-
 def _row_needs_discover_gapfill(item: dict) -> bool:
-    """True when a list row still needs discover CDN / catalog gap-fill."""
-    if not _row_has_list_paint_fields(item):
-        return True
-    blob = item.get("simkl_object") or {}
-    info = blob.get("info") if isinstance(blob.get("info"), dict) else {}
-    if not info and isinstance(item.get("info"), dict):
-        info = item["info"]
-    return not (info.get("plot") or info.get("overview"))
+    """True when a list row still needs discover CDN / catalog gap-fill (local only, no Simkl call)."""
+    return not sync_row_list_paint_ready(item) or simkl_detail_plot_missing(item)
 
 
 def _merge_discover_db_gaps(item: dict) -> dict:
@@ -310,48 +268,6 @@ def _merge_discover_db_gaps(item: dict) -> dict:
         return working
 
     return _merge_sync_item_rows(working, discover_sync)
-
-
-def _row_info_art(item: dict) -> tuple[dict, dict]:
-    blob = item.get("simkl_object") or {}
-    info = blob.get("info") if isinstance(blob.get("info"), dict) else {}
-    if not info and isinstance(item.get("info"), dict):
-        info = item["info"]
-    art = blob.get("art") if isinstance(blob.get("art"), dict) else {}
-    if not art and isinstance(item.get("art"), dict):
-        art = item["art"]
-    return info, art
-
-
-def _sync_row_list_paint_ready(item: dict) -> bool:
-    """True when a browse/list row can paint without a blocking Simkl detail fetch."""
-    if not isinstance(item, dict):
-        return False
-    info, art = _row_info_art(item)
-    title = info.get("title") or item.get("title")
-    poster = art.get("poster") or art.get("thumb") or info.get("poster")
-    return bool(title and poster)
-
-
-def _sync_row_display_ready(item: dict) -> bool:
-    """True when Simkl detail fields are present (plot + poster at minimum)."""
-    if not isinstance(item, dict):
-        return False
-    info, art = _row_info_art(item)
-    title = info.get("title") or item.get("title")
-    poster = art.get("poster") or art.get("thumb") or info.get("poster")
-    plot = info.get("plot") or info.get("overview")
-    return bool(title and poster and plot)
-
-
-def _has_simkl_owned_metadata(info: dict) -> bool:
-    """True when info carries Simkl detail fields (not just title/poster/plot gap-fill)."""
-    if not isinstance(info, dict) or not info:
-        return False
-    genres = info.get("genre") or info.get("genres")
-    if genres:
-        return True
-    return any(str(key).startswith("rating.") for key in info)
 
 
 def _hydrate_sync_item_local(
@@ -529,7 +445,6 @@ def _fetch_simkl_detail(item: dict, *, force: bool = False) -> dict:
     item["catalog"] = catalog
 
     from resources.lib.simkl.api_normalize import api_detail_to_sync_dict
-    from resources.lib.simkl.catalog import resolve_item_catalog
     from resources.lib.simkl.related import _fetch_detail
 
     sid = int(simkl_id)
@@ -610,7 +525,8 @@ def enrich_sync_items_persisted(
         else:
             merged.append(item)
 
-    to_persist = [row for row in merged if _sync_row_display_ready(row)]
+    # Persist display-ready rows only (title + poster + plot).
+    to_persist = [row for row in merged if sync_row_list_paint_ready(row) and not simkl_detail_plot_missing(row)]
     if to_persist:
         persist_enriched_items(catalog, to_persist)
 
@@ -671,7 +587,11 @@ def prepare_page_sync_for_paint(
             publish_sync_rows_to_paint_store(catalog, ready)
 
     if defer_simkl_detail:
-        return page_sync
+        # The English anime title only comes from Simkl detail; fetch it once even on read-only paint.
+        from resources.lib.simkl.detail_gates import anime_title_slots_need_detail, row_info_art
+
+        def detail_check(item):
+            return isinstance(item, dict) and anime_title_slots_need_detail(row_info_art(item)[0])
 
     if any(detail_check(item) for item in page_sync):
         needing = [item for item in page_sync if isinstance(item, dict) and detail_check(item)]

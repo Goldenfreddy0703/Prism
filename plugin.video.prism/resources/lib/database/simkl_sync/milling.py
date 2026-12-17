@@ -174,6 +174,7 @@ def _build_episode_dict(
     *,
     catalog: str = "tv",
     episode_num_override: int | None = None,
+    drilldown_menu_finalize: bool = False,
 ) -> dict[str, Any]:
     from resources.lib.simkl.ids import attach_tv_context
 
@@ -205,6 +206,7 @@ def _build_episode_dict(
         "title": episode.get("title"),
         "overview": description,
         "plot": description,
+        "episode_list_fetched": True,
         "aired": aired,
         "first_aired": aired,
     }
@@ -218,6 +220,12 @@ def _build_episode_dict(
     info["episode"] = episode_num
     info["number"] = episode_num
     finalize_playback_info(info)
+    if season_num == 0 or episode.get("type") == "special":
+        info["season"] = 0
+        info["menu_season"] = 0
+        info["episode_type"] = "special"
+        info["episode"] = episode_num
+        info["number"] = episode_num
     from resources.lib.simkl.ids import canonicalize_info_identity
 
     canonicalize_info_identity(info)
@@ -237,6 +245,18 @@ def _build_episode_dict(
     }
 
 
+def _earliest_raw_air_date(raw_episodes: list[dict[str, Any]]) -> str | None:
+    """First episode air date for a season. Season JSON from Simkl has no premiere of its own."""
+    dates = []
+    for raw in raw_episodes or []:
+        if not isinstance(raw, dict):
+            continue
+        aired = _normalize_air_date(raw.get("date"))
+        if aired:
+            dates.append(aired)
+    return min(dates) if dates else None
+
+
 def _build_season_dict(
     show_id: int,
     season_num: int,
@@ -246,6 +266,7 @@ def _build_season_dict(
     slug: str | None = None,
     *,
     catalog: str = "tv",
+    air_date: str | None = None,
 ) -> dict[str, Any]:
     from resources.lib.simkl.ids import attach_tv_context
 
@@ -258,6 +279,10 @@ def _build_season_dict(
         "simkl_show_id": show_id,
         "aired_episodes": aired_episodes,
     }
+    if air_date:
+        info["aired"] = air_date
+        info["premiered"] = air_date
+        info["air_date"] = air_date
     if season_num == 0:
         info["title"] = "Specials"
         info["sorttitle"] = "Specials"
@@ -271,6 +296,8 @@ def _build_season_dict(
         "aired_episodes": aired_episodes,
         "simkl_object": {"info": info},
     }
+    if air_date:
+        season["air_date"] = air_date
     if mill_episodes:
         season["episodes"] = episodes
     return season
@@ -283,6 +310,8 @@ def pull_show_seasons(
     slug: str | None = None,
     *,
     mill_season_filter: set[int] | frozenset[int] | None = None,
+    drilldown_menu_finalize: bool = False,
+    group_by_display_season: bool = False,
 ) -> list[dict[str, Any]]:
     raw_episodes = fetch_raw_show_episodes(show_id, catalog, slug=slug)
 
@@ -305,10 +334,35 @@ def pull_show_seasons(
     grouped_raw: dict[int, list[dict[str, Any]]] = defaultdict(list)
     grouped: dict[int, list[dict[str, Any]]] = defaultdict(list)
     special_counters: dict[int, int] = defaultdict(int)
+    # One Simkl anime is one cour. The menu season is the show detail season, then a
+    # title match, then the mapped TVDB season only when those are missing. Per-episode
+    # TVDB seasons stay on the episode for scraping and do not open extra menu rows.
+    display_season = None
+    if catalog == "anime" and group_by_display_season:
+        from resources.lib.anime.display_season import (
+            detail_resolve_source,
+            drilldown_anime_show_detail,
+            resolve_kodi_anime_season,
+        )
+
+        detail = drilldown_anime_show_detail(int(show_id)) or {}
+        mapped = detail.get("mapped_tvdb_seasons")
+        tvdb_fallback = None
+        if isinstance(mapped, list) and mapped:
+            try:
+                tvdb_fallback = int(mapped[0])
+            except (TypeError, ValueError):
+                tvdb_fallback = None
+        display_season = int(
+            resolve_kodi_anime_season(detail_resolve_source(detail), tvdb_menu_season=tvdb_fallback)
+        )
     for raw in raw_episodes:
         if not isinstance(raw, dict):
             continue
-        season_num = _season_num(raw, catalog)
+        if catalog == "anime" and display_season is not None:
+            season_num = 0 if raw.get("type") == "special" else int(display_season)
+        else:
+            season_num = _season_num(raw, catalog)
         grouped_raw[season_num].append(raw)
         if not mill_episodes:
             continue
@@ -326,6 +380,7 @@ def pull_show_seasons(
             slug=slug,
             catalog=catalog,
             episode_num_override=episode_num_override,
+            drilldown_menu_finalize=drilldown_menu_finalize,
         )
         if episode:
             grouped[season_num].append(episode)
@@ -336,12 +391,32 @@ def pull_show_seasons(
         if mill_episodes and season_num == 0:
             episodes = list(grouped[season_num])
         elif mill_episodes:
-            episodes = sorted(grouped[season_num], key=lambda ep: ep.get("episode") or 0)
+            def _simkl_episode_order(ep: dict[str, Any]) -> int:
+                info = ((ep.get("simkl_object") or {}).get("info") or {})
+                native = info.get("anime_episode")
+                if native is None:
+                    native = ep.get("episode") or 0
+                try:
+                    return int(native)
+                except (TypeError, ValueError):
+                    return 0
+
+            episodes = sorted(grouped[season_num], key=_simkl_episode_order)
         else:
             episodes = []
         seasons.append(
-            _build_season_dict(show_id, season_num, episodes, mill_episodes, aired_count, slug=slug, catalog=catalog)
+            _build_season_dict(
+                show_id,
+                season_num,
+                episodes,
+                mill_episodes,
+                aired_count,
+                slug=slug,
+                catalog=catalog,
+                air_date=_earliest_raw_air_date(grouped_raw[season_num]),
             )
+        )
+
 
     return seasons
 
@@ -497,18 +572,13 @@ def refresh_listed_episodes_from_simkl(db, media_items) -> int:
     get_request_policy().reset_menu_budget()
     media_items = db._resolve_episode_list_ids(media_items)
     targets_by_show: dict[int, list[dict]] = {}
-    phantom_ids = 0
-    target_count = 0
     for item in media_items or []:
         if not isinstance(item, dict):
             continue
         hint = item.get("catalog") if isinstance(item.get("catalog"), str) else "tv"
-        target, phantom = _menu_episode_target(item, db=db, catalog_hint=hint)
-        if phantom:
-            phantom_ids += 1
+        target, _phantom = _menu_episode_target(item, db=db, catalog_hint=hint)
         if not target:
             continue
-        target_count += 1
         targets_by_show.setdefault(int(target["show_id"]), []).append(target)
 
     if not targets_by_show:
@@ -577,9 +647,9 @@ def refresh_listed_episodes_from_simkl(db, media_items) -> int:
             "debug",
         )
         try:
-            from resources.lib.meta.paint_cache import clear_session_page_paint_for_show
+            from resources.lib.meta.paint_cache import invalidate_item_caches
 
-            clear_session_page_paint_for_show(show_id)
+            invalidate_item_caches(show_id=show_id)
         except Exception:
             pass
     return refreshed

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import sys
 
 from resources.lib.modules import router
@@ -31,27 +32,18 @@ def _sleeping_retry_handler():
 def _release_plugin_threads() -> None:
     """Release thread pools after plugin exit; avoid tearing down sync workers on normal menu browse."""
     try:
-        from resources.lib.common.thread_pool import plugin_action_allows_threads, release_global_executors
+        from resources.lib.common.thread_pool import (
+            plugin_action_allows_threads,
+            release_global_executors,
+            stop_sync_db_pools,
+        )
 
         action = (g.REQUEST_PARAMS or {}).get("action")
         heavy = plugin_action_allows_threads(action)
         release_global_executors(wait=heavy, cancel_futures=heavy)
+        stop_sync_db_pools()
     except Exception:
-        pass
-    if not g.abort_requested():
-        return
-    try:
-        from resources.lib.common.thread_pool import plugin_action_allows_threads
-
-        if not plugin_action_allows_threads((g.REQUEST_PARAMS or {}).get("action")):
-            return
-        from resources.lib.database.session import get_sync_database
-
-        db = get_sync_database()
-        for pool in (db.task_queue, db.mill_task_queue):
-            pool.force_stop()
-    except Exception:
-        pass
+        g.log_stacktrace()
 
 
 def _configure_invoker_thread_pool(action: str | None) -> None:
@@ -70,6 +62,22 @@ def _configure_invoker_thread_pool(action: str | None) -> None:
         return
     enter_prism_plugin_mode()
     g.set_runtime_setting("prism.inline_pool", True)
+
+
+def _profiled_dispatch() -> None:
+    """Dev only (env PRISM_PROFILE=1): cProfile one plugin call into special://temp/prism_<action>.prof."""
+    import cProfile
+
+    import xbmcvfs
+
+    action = (g.REQUEST_PARAMS or {}).get("action") or "home"
+    out = xbmcvfs.translatePath(f"special://temp/prism_{action}.prof")
+    profiler = cProfile.Profile()
+    try:
+        profiler.runcall(router.dispatch, g.REQUEST_PARAMS)
+    finally:
+        profiler.dump_stats(out)
+        g.log(f"Profile written: {out}", "info")
 
 
 def prism_endpoint():
@@ -92,7 +100,10 @@ def prism_endpoint():
                 from resources.lib.modules.widget_loader import WidgetLoadGate
 
                 with WidgetLoadGate(), TimeLogger(f"{g.REQUEST_PARAMS.get('action', '')}"):
-                    router.dispatch(g.REQUEST_PARAMS)
+                    if os.environ.get("PRISM_PROFILE"):
+                        _profiled_dispatch()
+                    else:
+                        router.dispatch(g.REQUEST_PARAMS)
 
         except Exception:
             g.cancel_directory()
@@ -105,6 +116,12 @@ def prism_endpoint():
                 release_prism_plugin_slot(plugin_slot_token)
             _release_plugin_threads()
             g.clear_runtime_setting("prism.inline_pool")
+            try:
+                from resources.lib.common.thread_pool import log_alive_threads
+
+                log_alive_threads(f"Plugin {(g.REQUEST_PARAMS or {}).get('action', '')}")
+            except Exception:
+                pass
             g.deinit()
     finally:
         from resources.lib.common.thread_pool import exit_prism_plugin_mode

@@ -86,9 +86,6 @@ def merge_v2_calendar_rows(
     return rows
 
 
-def prefetch_calendars_enabled() -> bool:
-    return True
-
 _CALENDAR_RATING_SOURCES = (
     "simkl",
     "imdb",
@@ -278,32 +275,8 @@ def _save_weekly_cache(
             pass
 
 
-def weekly_cache_warm() -> bool:
-    return all(_load_weekly_cache(catalog) is not None for catalog in ("movie", "tv", "anime"))
 
 
-def _load_file_cache(catalog: str) -> list[dict[str, Any]] | None:
-    path = _cache_file(catalog)
-    if not os.path.exists(path):
-        return None
-    try:
-        with open(path, encoding="utf-8") as handle:
-            payload = json.load(handle)
-        if not isinstance(payload, dict):
-            return None
-        if not _bundle_cache_is_valid(payload):
-            return None
-        if payload.get("version") == BUNDLE_CACHE_VERSION:
-            calendar = payload.get("calendar")
-            metadata = payload.get("metadata")
-            if isinstance(calendar, list) and isinstance(metadata, dict):
-                return merge_v2_calendar_rows(calendar, metadata, catalog)
-        rows = payload.get("items")
-        if isinstance(rows, list):
-            return rows
-        return None
-    except (OSError, json.JSONDecodeError, TypeError, ValueError):
-        return None
 
 
 def _save_file_cache(catalog: str, bundle: dict[str, Any]) -> None:
@@ -1439,7 +1412,9 @@ def format_for_calendar(
                 resolve_anime_titles_from_source,
             )
 
-            title_en, title_romaji = resolve_anime_titles_from_source(row)
+            # Detail enrichment (REST shape, has en_title) knows English; bare calendar rows may not.
+            title_src = enrichment if isinstance(enrichment, dict) and "en_title" in enrichment else row
+            title_en, title_romaji = resolve_anime_titles_from_source(title_src)
             title_info = {
                 "title": title or row.get("title"),
                 "title_en": title_en,
@@ -1482,89 +1457,6 @@ def _build_weekly_calendar(
     filtered = filter_calendar_rows(rows, catalog=catalog, window_days=window_days)
     metadata_cache, mdblist_targets = _build_metadata_cache(catalog, filtered)
     return filtered, metadata_cache, mdblist_targets
-
-
-def prefetch_calendar(catalog: str, *, force_refresh: bool = False) -> int:
-    """Warm weekly calendar file cache (CDN rows + metadata) for instant open."""
-    if not prefetch_calendars_enabled():
-        return 0
-    g.ensure_addon()
-    if not force_refresh:
-        cached, _load_reason = _load_weekly_cache(catalog, _return_reason=True)
-        if cached is not None:
-            filtered_rows, _metadata_cache = cached
-            g.log(
-                f"Simkl calendar prefetch: {catalog} weekly cache already warm "
-                f"({len(filtered_rows)} rows, week {_current_week_start()})",
-                "debug",
-            )
-            return len(filtered_rows)
-
-    filtered, metadata_cache, mdblist_targets = _build_weekly_calendar(catalog)
-    _log_mdblist_weekly_cache_status(metadata_cache, mdblist_targets=mdblist_targets)
-    _save_weekly_cache(catalog, filtered, metadata_cache)
-    g.log(f"Simkl calendar prefetch: built {catalog} weekly cache ({len(filtered)} rows)", "info")
-    return len(filtered)
-
-
-def _prefetch_lock_path() -> str:
-    return os.path.join(_cache_dir(), ".prefetch.lock")
-
-
-def _try_acquire_prefetch_lock() -> bool:
-    path = _prefetch_lock_path()
-    try:
-        if os.path.exists(path):
-            try:
-                with open(path, encoding="utf-8") as handle:
-                    payload = json.load(handle)
-                age = time_module.time() - float(payload.get("timestamp") or 0)
-                if age < 900:
-                    return False
-            except (OSError, json.JSONDecodeError, TypeError, ValueError):
-                pass
-        with open(path, "w", encoding="utf-8") as handle:
-            json.dump({"timestamp": time_module.time()}, handle)
-        return True
-    except OSError:
-        return False
-
-
-def _release_prefetch_lock() -> None:
-    try:
-        os.remove(_prefetch_lock_path())
-    except OSError:
-        pass
-
-
-def prefetch_all_calendars(*, force_refresh: bool = False) -> int:
-    g.ensure_addon()
-    if not force_refresh and weekly_cache_warm():
-        g.log("Simkl calendar prefetch: all weekly caches warm — skipping", "debug")
-        total = 0
-        for catalog in ("movie", "tv", "anime"):
-            cached = _load_weekly_cache(catalog)
-            if cached is not None:
-                total += len(cached[0])
-        return total
-    if not _try_acquire_prefetch_lock():
-        g.log("Simkl calendar prefetch: skipped — another prefetch is running", "debug")
-        return 0
-    total = 0
-    try:
-        for catalog in ("movie", "tv", "anime"):
-            try:
-                total += prefetch_calendar(catalog, force_refresh=force_refresh)
-            except Exception:
-                g.log(f"Simkl calendar prefetch failed for {catalog}", "warning")
-                g.log_stacktrace()
-    finally:
-        _release_prefetch_lock()
-    return total
-
-
-def maybe_prefetch_calendars() -> None:
-    """No-op — weekly calendar is built on open or when cache is stale (~7d)."""
 
 
 def get_calendar_items(catalog: str, *, window_days: int = DEFAULT_WINDOW_DAYS) -> tuple[list[dict[str, Any]], str]:

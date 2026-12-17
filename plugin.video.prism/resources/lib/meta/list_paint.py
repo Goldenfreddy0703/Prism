@@ -7,184 +7,18 @@ from typing import Any
 
 from resources.lib.simkl.menu_helpers import list_filter_kwargs
 
-# Browse lists use Seren-style simkl_sync milling (foreground provider update on cold pages).
-BROWSE_LIST_KWARGS = {
-    **list_filter_kwargs(),
-    "skip_mill": True,
-    "skip_update": False,
-    "sync_path": True,
-}
-
-
 def browse_list_kwargs(**overrides) -> dict:
     """Shared list-builder kwargs for discover, search, library, genres, actor, etc."""
-    kwargs = dict(BROWSE_LIST_KWARGS)
-    kwargs.setdefault("menu_cache", True)
-    kwargs.pop("paint_only", None)
+    # Browse lists use Seren-style simkl_sync milling (foreground provider update on cold pages).
+    kwargs = {
+        **list_filter_kwargs(),
+        "skip_mill": True,
+        "skip_update": False,
+        "sync_path": True,
+        "menu_cache": True,
+    }
     kwargs.update(overrides)
     return kwargs
-
-
-def _resolve_catalog_paint_flags(
-    list_kwargs: dict | None,
-    *,
-    library_paint: bool = False,
-    simkl_detail_paint: bool = False,
-    prefer_catalog_payload: bool = False,
-    genre_paint: bool = False,
-) -> tuple[bool, bool, bool, bool]:
-    """Read paint-mode flags from list kwargs when callers only pass profile_list_kwargs."""
-    merged = list_kwargs or {}
-    return (
-        library_paint or bool(merged.get("library_paint")),
-        simkl_detail_paint or bool(merged.get("simkl_detail_paint")),
-        bool(merged.get("prefer_catalog_payload", prefer_catalog_payload)),
-        genre_paint or bool(merged.get("genre_paint")),
-    )
-
-
-def attach_preloaded_catalog_paint(
-    catalog: str,
-    refs: list[dict],
-    list_kwargs: dict | None = None,
-    *,
-    hide_unaired: bool | None = None,
-    hide_watched: bool | None = None,
-    library_paint: bool = False,
-    simkl_detail_paint: bool = False,
-    prefer_catalog_payload: bool = False,
-    payload_rows: list[dict] | None = None,
-) -> dict:
-    """Resolve catalog_items rows and paint the current page before ListBuilder runs."""
-    from resources.lib.discover.catalog_store import sync_items_for_refs
-    from resources.lib.meta.paint_cache import paint_catalog_page_rows
-
-    merged = dict(list_kwargs or {})
-    library_paint, simkl_detail_paint, prefer_catalog_payload, genre_paint = _resolve_catalog_paint_flags(
-        merged,
-        library_paint=library_paint,
-        simkl_detail_paint=simkl_detail_paint,
-        prefer_catalog_payload=prefer_catalog_payload,
-    )
-    if hide_unaired is None:
-        hide_unaired = bool(merged.get("hide_unaired", False))
-    if hide_watched is None:
-        hide_watched = bool(merged.get("hide_watched", False))
-
-    from resources.lib.meta.menu_paint_profile import MenuPaintProfile
-
-    enrichment_reason = str(merged.get("enrichment_reason") or "").lower()
-    defer_provider_prepare = bool(library_paint)
-
-    profile_override = merged.get("paint_profile")
-    if profile_override:
-        paint_profile = str(profile_override)
-    elif library_paint:
-        paint_profile = MenuPaintProfile.LIBRARY.value
-    elif simkl_detail_paint:
-        paint_profile = MenuPaintProfile.SEARCH.value
-    else:
-        paint_profile = MenuPaintProfile.BROWSE.value
-
-    prefer_rich = prefer_catalog_payload or library_paint or simkl_detail_paint or genre_paint
-    from resources.lib.meta.paint_cache import get_session_page_paint, page_cache_catalog, page_paint_cache_key
-
-    cache_catalog = page_cache_catalog(catalog, refs, mixed_list=bool(merged.get("mixed_list")))
-    session_key = page_paint_cache_key(
-        cache_catalog,
-        refs,
-        hide_unaired=hide_unaired,
-        hide_watched=hide_watched,
-        paint_profile=paint_profile,
-        prefer_rich_payload=prefer_rich,
-    )
-    cached_page = get_session_page_paint(session_key)
-    if cached_page is not None:
-        from resources.lib.meta.paint_cache import mixed_page_paint_all_complete, overlay_page_watch_fields
-        from resources.lib.meta.paint_complete import rows_page_paint_ready
-
-        cached_page = overlay_page_watch_fields(cached_page)
-        merged["preloaded_paint_rows"] = cached_page
-        merged["preloaded_paint_complete"] = rows_page_paint_ready(cached_page, profile=paint_profile) or mixed_page_paint_all_complete(
-            cached_page,
-            profile=paint_profile,
-        )
-        return merged
-
-    from resources.lib.meta.paint_complete import partition_paint_rows, rows_page_paint_ready
-    from resources.lib.simkl.enrich import hydrate_sync_items_local, prepare_page_sync_for_paint
-
-    if library_paint and refs and cache_catalog != "mixed":
-        from resources.lib.simkl.media_ref import sync_db_rows_for_refs
-
-        page_sync = sync_db_rows_for_refs(catalog, refs)
-    elif payload_rows:
-        normalized = rows_to_sync_items(payload_rows, catalog)
-        page_sync = normalized or list(payload_rows)
-    elif cache_catalog == "mixed":
-        page_sync = sync_items_for_mixed_refs(refs)
-    else:
-        page_sync = sync_items_for_refs(catalog, refs)
-    if not page_sync and cache_catalog != "mixed":
-        page_sync = sync_items_for_refs(catalog, refs)
-    if not page_sync:
-        return merged
-
-    page_sync = hydrate_sync_items_local(page_sync)
-    paint_media = "movie" if catalog == "movie" else "tvshow"
-    read_only_paint = rows_page_paint_ready(page_sync, profile=paint_profile)
-    if not read_only_paint and library_paint:
-        complete, incomplete = partition_paint_rows(page_sync, paint_media, profile=paint_profile)
-        if incomplete:
-            from resources.lib.simkl.enrich import enrich_sync_items_persisted
-
-            enriched = enrich_sync_items_persisted(catalog, incomplete)
-            by_id = {
-                int(row["simkl_id"]): row
-                for row in enriched
-                if isinstance(row, dict) and row.get("simkl_id") is not None
-            }
-            page_sync = [
-                by_id.get(int(row["simkl_id"]), row)
-                if isinstance(row, dict) and row.get("simkl_id") is not None
-                else row
-                for row in page_sync
-            ]
-            read_only_paint = rows_page_paint_ready(page_sync, profile=paint_profile)
-
-    if cache_catalog == "mixed":
-        from resources.lib.simkl.enrich import prepare_mixed_page_sync_for_paint
-
-        page_sync = prepare_mixed_page_sync_for_paint(page_sync, refs=refs)
-    else:
-        page_sync = prepare_page_sync_for_paint(
-            catalog,
-            page_sync,
-            refs=refs,
-            defer_simkl_detail=read_only_paint,
-        )
-
-    painted = paint_catalog_page_rows(
-        refs,
-        page_sync,
-        hide_unaired=hide_unaired,
-        hide_watched=hide_watched,
-        prefer_rich_payload=prefer_rich,
-        paint_profile=paint_profile,
-        page_cache={"catalog": cache_catalog},
-        defer_provider_prepare=defer_provider_prepare,
-    )
-
-    from resources.lib.meta.paint_cache import mixed_page_paint_all_complete, overlay_display_meta_stamps
-    from resources.lib.meta.paint_complete import rows_page_paint_ready
-
-    painted = overlay_display_meta_stamps(painted)
-    merged["preloaded_paint_rows"] = painted
-    merged["preloaded_paint_complete"] = rows_page_paint_ready(painted, profile=paint_profile) or mixed_page_paint_all_complete(
-        painted,
-        profile=paint_profile,
-    )
-    return merged
 
 
 def sync_items_for_mixed_refs(refs: list[dict]) -> list[dict]:
@@ -282,9 +116,8 @@ def _seren_sync_simkl_detail_fill(catalog: str, refs: list[dict], rows: list[dic
     parallel = len(thin) > 1
     enriched = enrich_sync_items_persisted(catalog, thin, force_detail=True, parallel=parallel)
     rows = _merge_enriched_into_page(rows, enriched)
-    from resources.lib.simkl.enrich import simkl_detail_plot_missing
-
-    still_thin = [row for row in rows if isinstance(row, dict) and simkl_detail_plot_missing(row)]
+    # Retry only rows the first wave did not settle (failed fetch); detail-checked rows are final.
+    still_thin = [row for row in rows if isinstance(row, dict) and simkl_detail_needed(row)]
     if still_thin:
         retry = []
         for row in still_thin:
@@ -308,95 +141,6 @@ def _seren_sync_finalize_page(catalog: str, refs: list[dict], rows: list[dict], 
     return coalesce_page_rows_paint_info(catalog, rows)
 
 
-def _seren_sync_merge_repaired_rows(rows: list[dict], repaired: list[dict]) -> list[dict]:
-    by_id = {
-        int(row["simkl_id"]): row
-        for row in repaired
-        if isinstance(row, dict) and row.get("simkl_id") is not None
-    }
-    if not by_id:
-        return rows
-    merged: list[dict] = []
-    for row in rows:
-        if isinstance(row, dict) and row.get("simkl_id") is not None:
-            sid = int(row["simkl_id"])
-            merged.append(by_id.get(sid, row))
-        else:
-            merged.append(row)
-    return merged
-
-
-def _order_rows_by_refs(catalog: str, refs: list[dict], rows: list[dict]) -> list[dict]:
-    by_id = {
-        int(row["simkl_id"]): row
-        for row in rows
-        if isinstance(row, dict) and row.get("simkl_id") is not None
-    }
-    ordered: list[dict] = []
-    for ref in refs or []:
-        if not isinstance(ref, dict) or ref.get("simkl_id") is None:
-            continue
-        sid = int(ref["simkl_id"])
-        row = by_id.get(sid)
-        if row is None:
-            continue
-        if not row.get("catalog"):
-            row = dict(row)
-            row["catalog"] = ref.get("catalog") or catalog
-        ordered.append(row)
-    if ordered:
-        return ordered
-    return list(rows or [])
-
-
-def _genre_focus_batch_size() -> int:
-    from resources.lib.modules.globals import g
-
-    page_limit = max(1, g.get_int_setting("item.limit", 25))
-    return min(page_limit, max(8, page_limit // 2))
-
-
-def _seren_sync_resolve_page_rows_time_to_list(
-    catalog: str,
-    refs: list[dict],
-    rows: list[dict],
-    profile: str,
-    *,
-    paint_overrides: dict | None = None,
-) -> tuple[list[dict], str]:
-    """Fast genre open: one Simkl detail wave + IMDb cast; art stamps run after menu HTTP scope."""
-    from resources.lib.meta.paint_cache import overlay_display_meta_stamps, overlay_stamped_display_meta_page
-    from resources.lib.meta.paint_complete import partition_paint_rows, rows_page_menu_ready
-    from resources.lib.meta.paint_cache import coalesce_page_rows_paint_info
-
-    from resources.lib.meta.paint_complete import _FAST_OPEN_ART_DEFER_PROFILES
-
-    paint_profile = profile if str(profile).lower() in _FAST_OPEN_ART_DEFER_PROFILES else "genre"
-    fast_path = f"{paint_profile}_fast"
-    overrides = paint_overrides or {}
-
-    rows = coalesce_page_rows_paint_info(catalog, rows)
-    rows = overlay_stamped_display_meta_page(catalog, rows)
-    rows = overlay_display_meta_stamps(rows)
-
-    if rows_page_menu_ready(rows, profile=paint_profile):
-        return rows, "stamp"
-
-    ordered = _order_rows_by_refs(catalog, refs, rows)
-    ordered = _seren_sync_simkl_detail_fill(catalog, refs, ordered)
-    ordered = coalesce_page_rows_paint_info(catalog, ordered)
-    ordered = overlay_stamped_display_meta_page(catalog, ordered)
-    ordered = overlay_display_meta_stamps(ordered)
-
-    paint_media = _paint_media_type(catalog)
-    _complete, incomplete = partition_paint_rows(ordered, paint_media, profile=paint_profile)
-    if incomplete:
-        prepared = _seren_sync_provider_prepare(catalog, incomplete, paint_profile)
-        ordered = _seren_sync_merge_repaired_rows(ordered, prepared)
-    rows_out = coalesce_page_rows_paint_info(catalog, ordered)
-    return rows_out, fast_path
-
-
 def _catalog_fast_open_profile(paint_overrides: dict) -> tuple[bool, str]:
     """Return (enabled, resolve profile) for fast catalog menu opens."""
     reason = str(paint_overrides.get("enrichment_reason") or "").lower()
@@ -415,85 +159,6 @@ def _catalog_fast_open_profile(paint_overrides: dict) -> tuple[bool, str]:
     if paint_overrides.get("related_fast_open") or reason == "related":
         return True, "related"
     return False, ""
-
-
-def _schedule_stamp_for_sync_items(sync_items: list[dict]) -> None:
-    from resources.lib.discover.sync_bridge import simkl_refs
-    from resources.lib.meta.page_materialize import schedule_browse_page_stamp_background
-    from resources.lib.simkl.media_ref import partition_by_catalog
-
-    movies, tv, anime = partition_by_catalog(sync_items)
-    for catalog, group in (("movie", movies), ("tv", tv), ("anime", anime)):
-        if group:
-            schedule_browse_page_stamp_background(catalog, simkl_refs(group))
-
-
-def _seren_sync_resolve_mixed_sync_items(sync_items: list[dict], profile: str) -> list[dict]:
-    """Foreground finalize for mixed movie/tv/anime pages (actor filmography)."""
-    from resources.lib.simkl.media_ref import partition_by_catalog
-
-    movies, tv, anime = partition_by_catalog(sync_items)
-    by_id: dict[int, dict] = {}
-    for catalog, group in (("movie", movies), ("tv", tv), ("anime", anime)):
-        if not group:
-            continue
-        refs = [
-            {"simkl_id": int(row["simkl_id"]), "catalog": row.get("catalog") or catalog}
-            for row in group
-            if isinstance(row, dict) and row.get("simkl_id") is not None
-        ]
-        if not refs:
-            continue
-        resolved, _path = _seren_sync_resolve_page_rows_time_to_list(catalog, refs, group, profile)
-        for row in resolved:
-            if isinstance(row, dict) and row.get("simkl_id") is not None:
-                by_id[int(row["simkl_id"])] = row
-    ordered: list[dict] = []
-    for item in sync_items:
-        if isinstance(item, dict) and item.get("simkl_id") is not None:
-            sid = int(item["simkl_id"])
-            ordered.append(by_id.get(sid, item))
-        else:
-            ordered.append(item)
-    return ordered
-
-
-def _seren_sync_resolve_page_rows(
-    catalog: str,
-    refs: list[dict],
-    rows: list[dict],
-    profile: str,
-) -> tuple[list[dict], str]:
-    """Stamp overlay when possible; otherwise blocking finalize (full page or repair subset)."""
-    from resources.lib.meta.page_materialize import stamp_page_rows_to_display_meta
-    from resources.lib.meta.paint_cache import overlay_display_meta_stamps, overlay_stamped_display_meta_page
-    from resources.lib.meta.paint_complete import partition_paint_rows, rows_page_menu_ready
-    from resources.lib.meta.paint_stamp import page_refs_display_stamped
-
-    from resources.lib.meta.paint_cache import coalesce_page_rows_paint_info
-
-    rows = coalesce_page_rows_paint_info(catalog, rows)
-    rows = overlay_stamped_display_meta_page(catalog, rows)
-    rows = overlay_display_meta_stamps(rows)
-    if rows_page_menu_ready(rows, profile=profile):
-        return rows, "stamp"
-
-    paint_media = _paint_media_type(catalog)
-    _complete, incomplete = partition_paint_rows(rows, paint_media, profile=profile)
-    if incomplete and page_refs_display_stamped(refs):
-        repaired = _seren_sync_finalize_page(catalog, refs, incomplete, profile)
-        rows = _seren_sync_merge_repaired_rows(rows, repaired)
-        stamp_page_rows_to_display_meta(catalog, rows, profile=profile)
-        return rows, "repair"
-
-    rows = _seren_sync_finalize_page(catalog, refs, rows, profile)
-    stamp_page_rows_to_display_meta(catalog, rows, profile=profile)
-    return rows, "cold"
-
-
-def _repair_page_sync_rows(catalog: str, refs: list[dict], rows: list[dict], profile: str) -> list[dict]:
-    """Blocking enrich for incomplete page rows only, then re-read simkl_sync."""
-    return _seren_sync_finalize_page(catalog, refs, rows, profile)
 
 
 def _seren_sync_provider_prepare(catalog: str, rows: list[dict], profile: str) -> list[dict]:
@@ -530,17 +195,6 @@ def _seren_sync_provider_prepare(catalog: str, rows: list[dict], profile: str) -
     return merged_rows
 
 
-def _merged_seren_menu_kwargs(paint_overrides: dict) -> dict:
-    from resources.lib.simkl.media_ref import menu_open_sync_params
-
-    merged = browse_list_kwargs(**paint_overrides)
-    merged.update(menu_open_sync_params())
-    merged.pop("preloaded_paint_rows", None)
-    merged.pop("preloaded_paint_complete", None)
-    merged.pop("paint_only", None)
-    return merged
-
-
 def _merged_seren_direct_menu_kwargs(paint_overrides: dict) -> dict:
     """ListBuilder kwargs for Seren-style menu open: one simkl_sync SQL read, no pre-resolve."""
     merged = browse_list_kwargs(**paint_overrides)
@@ -555,33 +209,6 @@ def _merged_seren_direct_menu_kwargs(paint_overrides: dict) -> dict:
     merged.setdefault("seren_direct_db", True)
     merged.setdefault("seren_menu_sql", True)
     return merged
-
-
-def _seren_direct_db_menu(
-    paint_overrides: dict,
-    *,
-    library_paint: bool,
-    simkl_detail_paint: bool,
-    prefer_catalog_payload: bool,
-    catalog_fast_open: bool,
-    fast_profile: str,
-) -> bool:
-    """Skip paint resolve / window page cache — match Seren: refs → get_*_list → ListItems."""
-    if paint_overrides.get("seren_direct_db") is False:
-        return False
-    if paint_overrides.get("seren_direct_db") is True:
-        return True
-    if library_paint or simkl_detail_paint or prefer_catalog_payload:
-        return False
-    if paint_overrides.get("catalog_pipeline"):
-        return False
-    if paint_overrides.get("preloaded_paint_rows") or paint_overrides.get("preloaded_paint_complete"):
-        return False
-    if not catalog_fast_open:
-        return False
-    if fast_profile in ("library",):
-        return False
-    return True
 
 
 def prepare_seren_menu_refs(catalog: str, items: list[dict]) -> list[dict]:
@@ -627,32 +254,6 @@ def render_seren_menu_page(
     )
 
 
-def render_seren_browse_page(
-    catalog: str,
-    items: list[dict],
-    list_builder,
-    *,
-    list_kwargs: dict | None = None,
-    **kwargs,
-) -> None:
-    """Seed simkl_sync and render via Seren sync_path (replaces browse_sync module)."""
-    from resources.lib.discover.sync_bridge import simkl_refs
-    from resources.lib.modules.globals import g
-
-    if not items:
-        g.cancel_directory()
-        return
-    render_fast_title_list(
-        catalog,
-        simkl_refs(items),
-        list_builder,
-        list_kwargs=list_kwargs,
-        payload_rows=items,
-        seeded=True,
-        **kwargs,
-    )
-
-
 def render_fast_title_list(
     catalog: str,
     refs: list[dict],
@@ -666,11 +267,9 @@ def render_fast_title_list(
     menu_action: str = "",
     **kwargs,
 ) -> None:
-    """Seren-speed title list: sync_path SQL read, rare page repair, optional legacy paint layer."""
+    """Seren-speed title list: refs → one simkl_sync get_*_list read → ListItems."""
     from resources.lib.meta.menu_paint_profile import MenuPaintProfile
     from resources.lib.meta.menu_perf import note_paint_rows, note_phase_ms, trace_menu_open
-    from resources.lib.meta.paint_complete import rows_page_paint_ready
-    from resources.lib.simkl.media_ref import sync_db_rows_for_refs
     from resources.lib.modules.globals import g
 
     if not refs:
@@ -683,12 +282,7 @@ def render_fast_title_list(
 
     paint_overrides = dict(list_kwargs or {})
     paint_overrides.update(kwargs)
-    library_paint, simkl_detail_paint, prefer_catalog_payload, _genre_paint = _resolve_catalog_paint_flags(
-        paint_overrides,
-        library_paint=library_paint,
-        simkl_detail_paint=simkl_detail_paint,
-        prefer_catalog_payload=prefer_catalog_payload,
-    )
+    library_paint = library_paint or bool(paint_overrides.get("library_paint"))
     profile = str(
         paint_overrides.get("paint_profile")
         or (MenuPaintProfile.LIBRARY.value if library_paint else MenuPaintProfile.BROWSE.value)
@@ -696,168 +290,13 @@ def render_fast_title_list(
     action = menu_action or str(paint_overrides.get("menu_action") or g.REQUEST_PARAMS.get("action") or "title_list")
 
     catalog_fast_open, fast_profile = _catalog_fast_open_profile(paint_overrides)
-    genre_fast_open = catalog_fast_open and fast_profile == "genre"
     resolve_profile = fast_profile if catalog_fast_open else profile
-    seren_direct_db = _seren_direct_db_menu(
-        paint_overrides,
-        library_paint=library_paint,
-        simkl_detail_paint=simkl_detail_paint,
-        prefer_catalog_payload=prefer_catalog_payload,
-        catalog_fast_open=catalog_fast_open,
-        fast_profile=fast_profile,
-    )
-    stamp_after_open: tuple[str, list[dict]] | None = None
-    defer_persist: tuple[str, list[dict], str] | None = None
-    defer_mixed_persist: tuple[list[dict], str] | None = None
     mixed_list = bool(paint_overrides.get("mixed_list"))
-
-    if paint_overrides.get("catalog_pipeline") and payload_rows is not None:
-        paint_overrides.setdefault("thin_payload_rows", payload_rows)
 
     trace_catalog = "mixed" if mixed_list else catalog
     with trace_menu_open(action, catalog=trace_catalog) as perf:
-        if seren_direct_db:
-            merged = _merged_seren_direct_menu_kwargs(paint_overrides)
-            perf["path"] = "seren_direct_db"
-            builder_started = time.time()
-            if mixed_list:
-                catalog_hint = paint_overrides.get("catalog_hint")
-                label2_for_item = paint_overrides.get("label2_for_item")
-                merged.pop("catalog_hint", None)
-                merged.pop("label2_for_item", None)
-                list_builder._mixed_media_from_sync_dicts(
-                    refs,
-                    catalog_hint=catalog_hint,
-                    label2_for_item=label2_for_item,
-                    **merged,
-                )
-            else:
-                _run_title_list_builder(catalog, refs, list_builder, merged)
-            note_phase_ms(perf, "builder_ms", builder_started)
-            return
-
-        merged = _merged_seren_menu_kwargs(paint_overrides)
-        hide_unaired = bool(merged.get("hide_unaired", g.get_bool_setting("general.hideUnAired")))
-        hide_watched = bool(merged.get("hide_watched", g.get_bool_setting("general.hideWatched")))
-        prefer_rich = bool(
-            prefer_catalog_payload or library_paint or simkl_detail_paint or genre_fast_open
-        )
-        from resources.lib.meta.list_window_cache import (
-            get_window_page_items,
-            page_list_window_key,
-            serialize_page_rows_for_window,
-            set_window_page_items,
-        )
-        from resources.lib.meta.paint_cache import (
-            page_cache_catalog,
-            page_paint_cache_key,
-            set_session_page_paint,
-        )
-
-        cache_catalog = page_cache_catalog(catalog, refs, mixed_list=mixed_list)
-        window_key = page_list_window_key(
-            catalog,
-            refs,
-            mixed_list=mixed_list,
-            paint_profile=resolve_profile,
-            hide_unaired=hide_unaired,
-            hide_watched=hide_watched,
-            prefer_rich_payload=prefer_rich,
-        )
-        session_key = page_paint_cache_key(
-            cache_catalog,
-            refs,
-            hide_unaired=hide_unaired,
-            hide_watched=hide_watched,
-            paint_profile=resolve_profile,
-            prefer_rich_payload=prefer_rich,
-        )
-        cached_window = get_window_page_items(window_key)
-        use_catalog_pipeline = bool(paint_overrides.get("catalog_pipeline"))
-        sync_started = time.time()
-        if cached_window and not use_catalog_pipeline:
-            rows = cached_window
-            open_path = "kodi_window"
-            note_phase_ms(perf, "sync_db_ms", sync_started)
-            note_phase_ms(perf, "finalize_ms", sync_started)
-        elif mixed_list:
-            from resources.lib.simkl.media_ref import partition_by_catalog
-
-            movies, tv, anime = partition_by_catalog(refs)
-            rows = []
-            for item_catalog, group in (("movie", movies), ("tv", tv), ("anime", anime)):
-                if group:
-                    rows.extend(sync_db_rows_for_refs(item_catalog, group))
-            note_phase_ms(perf, "sync_db_ms", sync_started)
-            finalize_started = time.time()
-            if paint_overrides.get("catalog_pipeline"):
-                from resources.lib.pipeline.page_resolve import resolve_catalog_page_rows
-
-                rows, open_path = resolve_catalog_page_rows(
-                    catalog,
-                    refs,
-                    rows,
-                    resolve_profile,
-                    catalog_fast_open=catalog_fast_open,
-                    paint_overrides=paint_overrides,
-                )
-            elif catalog_fast_open:
-                rows, open_path = _seren_sync_resolve_page_rows_time_to_list(
-                    catalog,
-                    refs,
-                    rows,
-                    resolve_profile,
-                    paint_overrides=paint_overrides,
-                )
-            else:
-                rows, open_path = _seren_sync_resolve_page_rows(catalog, refs, rows, profile)
-            note_phase_ms(perf, "finalize_ms", finalize_started)
-            if not use_catalog_pipeline:
-                set_window_page_items(window_key, serialize_page_rows_for_window(rows))
-                set_session_page_paint(session_key, rows)
-        else:
-            rows = sync_db_rows_for_refs(catalog, refs)
-            note_phase_ms(perf, "sync_db_ms", sync_started)
-            finalize_started = time.time()
-            if paint_overrides.get("catalog_pipeline"):
-                from resources.lib.pipeline.page_resolve import resolve_catalog_page_rows
-
-                rows, open_path = resolve_catalog_page_rows(
-                    catalog,
-                    refs,
-                    rows,
-                    resolve_profile,
-                    catalog_fast_open=catalog_fast_open,
-                    paint_overrides=paint_overrides,
-                )
-            elif catalog_fast_open:
-                rows, open_path = _seren_sync_resolve_page_rows_time_to_list(
-                    catalog,
-                    refs,
-                    rows,
-                    resolve_profile,
-                    paint_overrides=paint_overrides,
-                )
-            else:
-                rows, open_path = _seren_sync_resolve_page_rows(catalog, refs, rows, profile)
-            note_phase_ms(perf, "finalize_ms", finalize_started)
-            if not use_catalog_pipeline:
-                set_window_page_items(window_key, serialize_page_rows_for_window(rows))
-                set_session_page_paint(session_key, rows)
-        perf["path"] = open_path
-        merged["preloaded_paint_rows"] = rows
-        paint_complete_profile = resolve_profile if catalog_fast_open else profile
-        preloaded_complete = open_path in (
-            "stamp",
-            "browse_resolve",
-            "browse_stamp",
-            "kodi_window",
-        ) or (
-            bool(rows)
-            and all(isinstance(r, dict) and r.get("_menu_display_ready") for r in rows)
-        )
-        merged["preloaded_paint_complete"] = preloaded_complete
-        note_paint_rows(perf, rows, profile=paint_complete_profile)
+        merged = _merged_seren_direct_menu_kwargs(paint_overrides)
+        perf["path"] = "seren_direct_db"
         builder_started = time.time()
         if mixed_list:
             catalog_hint = paint_overrides.get("catalog_hint")
@@ -865,7 +304,7 @@ def render_fast_title_list(
             merged.pop("catalog_hint", None)
             merged.pop("label2_for_item", None)
             list_builder._mixed_media_from_sync_dicts(
-                rows,
+                refs,
                 catalog_hint=catalog_hint,
                 label2_for_item=label2_for_item,
                 **merged,
@@ -873,26 +312,12 @@ def render_fast_title_list(
         else:
             _run_title_list_builder(catalog, refs, list_builder, merged)
         note_phase_ms(perf, "builder_ms", builder_started)
-        if paint_overrides.get("catalog_pipeline") and rows:
-            if mixed_list:
-                defer_mixed_persist = (rows, paint_complete_profile)
-            else:
-                defer_persist = (catalog, rows, paint_complete_profile)
-        elif catalog_fast_open and (open_path.endswith("_fast") or open_path == "stamp"):
-            stamp_after_open = (catalog, refs)
-
-    if defer_mixed_persist is not None:
-        from resources.lib.meta.list_pipeline import defer_mixed_browse_persist
-
-        defer_mixed_browse_persist(defer_mixed_persist[0], profile=defer_mixed_persist[1])
-    elif defer_persist is not None:
-        from resources.lib.meta.list_pipeline import defer_browse_page_persist
-
-        defer_browse_page_persist(defer_persist[0], defer_persist[1], profile=defer_persist[2])
-    elif stamp_after_open is not None:
-        from resources.lib.meta.page_materialize import schedule_browse_page_stamp_background
-
-        schedule_browse_page_stamp_background(stamp_after_open[0], stamp_after_open[1])
+        note_paint_rows(
+            perf,
+            getattr(list_builder, "last_paint_rows", None),
+            profile=resolve_profile,
+            default_catalog="" if mixed_list else catalog,
+        )
 
 
 def rows_to_sync_items(rows: list[dict], catalog: str) -> list[dict]:
@@ -1007,32 +432,6 @@ def prepare_catalog_refs(
     return simkl_refs(items)
 
 
-def render_catalog_rows(
-    catalog: str,
-    rows: list[dict],
-    list_builder,
-    *,
-    sync_items: list[dict] | None = None,
-    **kwargs,
-) -> None:
-    """Upsert DB/API rows, paint from catalog_items, render a single-catalog menu."""
-    from resources.lib.modules.globals import g
-
-    if not rows:
-        g.cancel_directory()
-        return
-    refs = prepare_catalog_refs(catalog, rows, sync_items=sync_items)
-    paint_rows = sync_items or rows_to_sync_items(rows, catalog) or rows
-    render_catalog_discover_refs(
-        catalog,
-        refs,
-        list_builder,
-        payload_rows=paint_rows,
-        prefer_catalog_payload=True,
-        **kwargs,
-    )
-
-
 def episode_row_simkl_ids(episode_rows: list[dict]) -> list[int]:
     """Resolve episode Simkl IDs from mixed episode menu seed rows."""
     ids: list[int] = []
@@ -1095,6 +494,8 @@ def attach_preloaded_episode_paint(
 
     cache_key = episode_page_paint_cache_key(catalog, episode_ids, paint_profile=paint_profile)
     cached = get_session_page_paint(cache_key)
+    if cached is not None and not _episode_page_has_title_and_still(cached):
+        cached = None
     if cached is not None:
         merged["preloaded_episode_rows"] = cached
         return merged
@@ -1143,7 +544,17 @@ def attach_preloaded_episode_paint(
             paint_profile=paint_profile,
         )
     if rows:
-        set_session_page_paint(cache_key, rows)
+        from resources.lib.database.sync_meta_cache import row_has_plot_meta
+
+        plot_ready = all(
+            not isinstance(row, dict)
+            or (row.get("info") or {}).get("episode_list_fetched")
+            or row_has_plot_meta(row)
+            for row in rows
+        )
+        keep_session = _episode_page_has_title_and_still(rows) and plot_ready
+        if keep_session:
+            set_session_page_paint(cache_key, rows)
         merged["preloaded_episode_rows"] = rows
     if enrichment_refs:
         merged["enrichment_refs"] = enrichment_refs
@@ -1233,6 +644,12 @@ def _page_sync_for_parent_show_refs(
                 continue
             seen_db.add(sid)
             existing = by_id.get(sid)
+            # rows_to_sync_items drops shows.cast; the gate needs it to see stored cast.
+            cast = row.get("cast")
+            if isinstance(cast, list) and cast:
+                item = dict(item, cast=cast)
+                if existing is not None and not existing.get("cast"):
+                    existing = by_id[sid] = dict(existing, cast=cast)
             if existing is None or parent_gate(existing):
                 if not parent_gate(item) or existing is None:
                     by_id[sid] = item
@@ -1573,6 +990,31 @@ def prepare_episode_menu_rows(catalog: str, rows: list[dict], db) -> list[dict]:
 _EPISODE_PLOT_REFRESH_TRIED: set[tuple[int, ...]] = set()
 
 
+def _episode_row_has_title_and_still(row: dict) -> bool:
+    """True when a listed episode already has the title and still the menu shows."""
+    if not isinstance(row, dict):
+        return False
+    info = row.get("info") if isinstance(row.get("info"), dict) else {}
+    title = info.get("title") or row.get("title") or ""
+    if not str(title).strip():
+        return False
+    art = row.get("art") if isinstance(row.get("art"), dict) else {}
+    still = art.get("thumb") or info.get("thumb") or info.get("simkl_img")
+    return bool(still)
+
+
+def _episode_page_has_title_and_still(rows: list[dict]) -> bool:
+    """False when any episode on the page is still a title-less or still-less stub."""
+    saw = False
+    for row in rows or []:
+        if not isinstance(row, dict):
+            continue
+        saw = True
+        if not _episode_row_has_title_and_still(row):
+            return False
+    return saw
+
+
 def _episode_page_has_parent_art(rows: list[dict]) -> bool:
     """True when episode rows already carry a show poster (not the Prism placeholder)."""
     checked = 0
@@ -1599,13 +1041,29 @@ def render_catalog_episodes(
     **kwargs,
 ) -> None:
     """Episode menus: warm parent shows in catalog_items, then paint-first episode list."""
-    from resources.lib.database.session import get_sync_database
-    from resources.lib.discover.renderer import discover_list_kwargs
+    from resources.lib.meta.menu_perf import trace_menu_open
     from resources.lib.modules.globals import g
 
     if not episode_rows:
         g.cancel_directory()
         return
+
+    action = str(kwargs.get("menu_action") or g.REQUEST_PARAMS.get("action") or "episodes")
+    with trace_menu_open(action, catalog=catalog, path="episodes") as perf:
+        _render_catalog_episodes_traced(catalog, episode_rows, list_builder, perf, **kwargs)
+
+
+def _render_catalog_episodes_traced(
+    catalog: str,
+    episode_rows: list[dict],
+    list_builder,
+    perf: dict,
+    **kwargs,
+) -> None:
+    from resources.lib.database.session import get_sync_database
+    from resources.lib.discover.renderer import discover_list_kwargs
+    from resources.lib.meta.menu_perf import note_phase_ms
+    from resources.lib.modules.globals import g
 
     list_kwargs = discover_list_kwargs(**kwargs)
     library_paint = bool(list_kwargs.pop("library_paint", False))
@@ -1613,23 +1071,15 @@ def render_catalog_episodes(
     list_kwargs["catalog_hint"] = catalog
 
     from resources.lib.meta.menu_paint_profile import MenuPaintProfile
-    from resources.lib.pipeline.browse_materialize import materialize_episode_page
 
     paint_profile = str(
         list_kwargs.get("paint_profile") or MenuPaintProfile.LIBRARY_EPISODES.value
     )
-    visible_rows = episode_rows
+    visible_rows = list(episode_rows or [])
     if not list_kwargs.get("no_paging"):
         from resources.lib.simkl.menu_helpers import paginate_refs_for_page
 
-        visible_rows = paginate_refs_for_page(episode_rows, g.PAGE)
-
-    visible_rows = materialize_episode_page(
-        catalog,
-        visible_rows,
-        profile=paint_profile,
-        library_paint=library_paint,
-    )
+        visible_rows = list(paginate_refs_for_page(episode_rows, g.PAGE) or [])
 
     menu_action = str(
         list_kwargs.get("menu_action") or g.REQUEST_PARAMS.get("action") or "episodes"
@@ -1653,7 +1103,9 @@ def render_catalog_episodes(
     filter_params = list_builder._apply_list_filters(dict(list_kwargs))
     episode_cache_source = ""
     window_rows = get_episode_page_window_items(episode_window_key)
-    if window_rows is not None and not _episode_page_has_parent_art(window_rows):
+    if window_rows is not None and (
+        not _episode_page_has_parent_art(window_rows) or not _episode_page_has_title_and_still(window_rows)
+    ):
         window_rows = None
     if window_rows is not None:
         episode_cache_source = "window"
@@ -1664,7 +1116,9 @@ def render_catalog_episodes(
             visible_rows,
             paint_profile=paint_profile,
         )
-        if cached_rows is not None and not _episode_page_has_parent_art(cached_rows):
+        if cached_rows is not None and (
+            not _episode_page_has_parent_art(cached_rows) or not _episode_page_has_title_and_still(cached_rows)
+        ):
             cached_rows = None
         if cached_rows is not None:
             episode_cache_source = "session"
@@ -1672,7 +1126,10 @@ def render_catalog_episodes(
         else:
             upsert_episode_parent_shows(visible_rows, catalog)
             if library_paint:
+                warm_started = time.time()
                 prefetch_episode_parent_simkl_detail(visible_rows, catalog)
+                note_phase_ms(perf, "parent_warm_ms", warm_started)
+            resolve_started = time.time()
             list_kwargs = attach_preloaded_episode_paint(
                 catalog,
                 visible_rows,
@@ -1680,6 +1137,7 @@ def render_catalog_episodes(
                 db,
                 filter_params=filter_params,
             )
+            note_phase_ms(perf, "resolve_ms", resolve_started)
             if list_kwargs.get("preloaded_episode_rows") is not None:
                 episode_cache_source = "resolve"
 
@@ -1694,13 +1152,14 @@ def render_catalog_episodes(
         unfetched_plots = []
         for row in missing_plot:
             info = row.get("info") if isinstance(row.get("info"), dict) else {}
-            if info.get("title") or row.get("title"):
+            if info.get("episode_list_fetched"):
                 continue
             unfetched_plots.append(row)
         if unfetched_plots:
             try_key = tuple(episode_row_simkl_ids(unfetched_plots))
             refreshed = 0
             if try_key and try_key not in _EPISODE_PLOT_REFRESH_TRIED:
+                plot_started = time.time()
                 _EPISODE_PLOT_REFRESH_TRIED.add(try_key)
                 from resources.lib.database.simkl_sync.milling import refresh_listed_episodes_from_simkl
 
@@ -1715,19 +1174,31 @@ def render_catalog_episodes(
                         merged = overlay_mixed_episode_parent_context(merged)
                         merged = _finalize_episode_paint_rows(merged, catalog)
                     episode_cache_source = f"{episode_cache_source or 'resolve'}+plot"
+                note_phase_ms(perf, "plot_ms", plot_started)
             g.log(
                 f"Episode plot refresh: missing={len(missing_plot)} refreshed={refreshed} "
                 f"action={menu_action}",
                 "debug",
             )
+        prepare_started = time.time()
         prepared = prepare_episode_menu_rows(catalog, merged, db)
+        note_phase_ms(perf, "prepare_ms", prepare_started)
         list_kwargs["preloaded_episode_rows"] = prepared
         g.log(
             f"Episode page paint: path={episode_cache_source or 'unknown'} action={menu_action} "
             f"catalog={catalog} rows={len(prepared)} page={page_num}",
             "debug",
         )
-        if episode_cache_source != "window" and g.kodi_menu_caching_enabled():
+        if (
+            episode_cache_source != "window"
+            and g.kodi_menu_caching_enabled()
+            and _episode_page_has_title_and_still(prepared)
+            and all(
+                (row.get("info") or {}).get("episode_list_fetched") or row_has_plot_meta(row)
+                for row in prepared
+                if isinstance(row, dict)
+            )
+        ):
             set_episode_page_window_items(episode_window_key, prepared)
 
     from resources.lib.meta.list_pipeline import resolve_list_flags
@@ -1740,7 +1211,71 @@ def render_catalog_episodes(
         )
     )
     render_rows = episode_rows if list_kwargs.get("no_paging") else visible_rows
+    perf["path"] = episode_cache_source or "builder"
+    # Count before the builder: it consumes the row dicts while making ListItems.
+    _note_episode_paint_rows(perf, list_kwargs.get("preloaded_episode_rows") or [], catalog)
+    builder_started = time.time()
     list_builder.mixed_episode_builder(render_rows, **list_kwargs)
+    note_phase_ms(perf, "builder_ms", builder_started)
+
+
+def _note_episode_paint_rows(perf: dict, rows: list[dict], catalog: str) -> None:
+    """Episodes count as complete with title + still + plot (show-level gap rules don't fit them).
+
+    A plot Simkl never provides (catalog rule ``episode_plot_optional``, episode list already
+    fetched) counts as complete.
+    """
+    from resources.lib.database.sync_meta_cache import row_has_plot_meta
+    from resources.lib.simkl.catalog import catalog_rule
+
+    plot_optional = catalog_rule(catalog, "episode_plot_optional")
+
+    def _plot_settled(row: dict) -> bool:
+        if row_has_plot_meta(row):
+            return True
+        return plot_optional and bool((row.get("info") or {}).get("episode_list_fetched"))
+
+    painted = [row for row in rows if isinstance(row, dict)]
+    perf["total"] = perf["row_count"] = len(painted)
+    perf["complete"] = sum(1 for row in painted if _episode_row_has_title_and_still(row) and _plot_settled(row))
+
+
+def _finalize_drilldown_kodi_display(rows: list[dict]) -> None:
+    """Apply Simkl cour season/episode display even when drilldown skips provider paint."""
+    from collections import defaultdict
+
+    from resources.lib.database.session import get_sync_database
+    from resources.lib.pipeline.drilldown_page import merge_episode_watch_state_light
+    from resources.lib.simkl.field_map import finalize_drilldown_menu_info
+
+    episode_count = 0
+    needs_finalize = False
+    by_show: dict[int, list[tuple[int, dict]]] = defaultdict(list)
+    for idx, row in enumerate(rows):
+        if not isinstance(row, dict):
+            continue
+        info = row.get("info")
+        if isinstance(info, dict):
+            if not row.get("_drilldown_menu"):
+                needs_finalize = True
+                finalize_drilldown_menu_info(info)
+                row["_drilldown_menu"] = True
+            if (info.get("mediatype") or "").lower() == "episode":
+                episode_count += 1
+                if not row.get("_watch_merged"):
+                    show_id = row.get("simkl_show_id") or info.get("simkl_show_id")
+                    if show_id is not None:
+                        by_show[int(show_id)].append((idx, row))
+
+    if by_show:
+        db = get_sync_database()
+        for show_id, indexed in by_show.items():
+            group = [row for _, row in indexed]
+            merged = merge_episode_watch_state_light(db, show_id, group, season_num=None)
+            for i, (idx, _) in enumerate(indexed):
+                if i < len(merged) and isinstance(merged[i], dict):
+                    merged[i]["_watch_merged"] = True
+                    rows[idx] = merged[i]
 
 
 def paint_drilldown_rows(
@@ -1759,7 +1294,8 @@ def paint_drilldown_rows(
     from resources.lib.meta.paint_cache import _apply_list_filters, _prepare_paint_rows
     from resources.lib.meta.paint_complete import row_paint_complete_drilldown
 
-    if all(row_paint_complete_drilldown(row) for row in rows):
+    skip_prepare = all(row_paint_complete_drilldown(row) for row in rows)
+    if skip_prepare:
         filtered: list[dict] = []
         for row in rows:
             if _apply_list_filters(
@@ -1770,6 +1306,7 @@ def paint_drilldown_rows(
             ):
                 continue
             filtered.append(row)
+        _finalize_drilldown_kodi_display(filtered)
         return filtered
 
     prepared, _ = _prepare_paint_rows(
@@ -1789,6 +1326,7 @@ def paint_drilldown_rows(
         ):
             continue
         filtered.append(row)
+    _finalize_drilldown_kodi_display(filtered)
     return filtered
 
 
@@ -1844,7 +1382,7 @@ def render_catalog_seasons(show_id: int, list_builder, **kwargs) -> None:
     from resources.lib.database.session import get_sync_database
     from resources.lib.meta.menu_perf import note_phase_ms, paint_complete_stats, trace_menu_open
     from resources.lib.modules.globals import g
-    from resources.lib.net.request_policy import policy_from_settings
+    from resources.lib.net.request_policy import get_request_policy, policy_from_settings
 
     policy_from_settings().reset_menu_budget()
     from resources.lib.pipeline.drilldown_page import drilldown_fast_open_enabled
@@ -1855,53 +1393,55 @@ def render_catalog_seasons(show_id: int, list_builder, **kwargs) -> None:
     set_show_menu_plugin_category(show_ctx)
 
     catalog = _resolve_drilldown_catalog(show_id, paint_kwargs, kwargs)
-    _warm_drilldown_parent_show(show_id, catalog)
-
-    db = get_sync_database()
-    path = "drilldown_db"
-    rows: list[dict] | None = None
-    if fast_enabled:
-        from resources.lib.pipeline.drilldown_page import build_season_menu_rows
-
-        fast_kwargs = _drilldown_paint_kwargs(fast_open=True, **kwargs)
-        sync_started = time.time()
-        rows = build_season_menu_rows(
-            show_id,
-            catalog,
-            db=db,
-            show_ctx=show_ctx,
-            paint_kwargs=fast_kwargs,
-        )
-        sync_ms = (time.time() - sync_started) * 1000.0
-        if rows:
-            path = "drilldown_fast"
-            paint_kwargs = fast_kwargs
-            g.log(
-                f"Menu perf: action=showSeasons path=drilldown_fast rows={len(rows)} sync_db_ms={sync_ms:.0f}",
-                "info",
-            )
-
-    if not rows:
-        path = "drilldown_db"
-        query_kwargs = {
-            key: paint_kwargs[key]
-            for key in ("hide_unaired", "hide_watched", "hide_specials", "skip_update", "skip_mill")
-            if key in paint_kwargs
-        }
-        query_kwargs["skip_watch_refresh"] = False
-        query_kwargs["force_watch_refresh"] = True
-        season_fetch = db.get_anime_season_list if catalog == "anime" else db.get_season_list
-        rows = season_fetch(show_id, **query_kwargs)
-
-    if not rows:
-        g.cancel_directory()
-        return
-
-    rows = _prepare_season_drilldown_rows(rows)
-    rows = overlay_parent_context_on_rows(rows, show_ctx, show_id=int(show_id))
-
     action = (g.REQUEST_PARAMS or {}).get("action") or "showSeasons"
-    with trace_menu_open(action, catalog=catalog, path=path) as perf_ctx:
+    with trace_menu_open(action, catalog=catalog, path="drilldown_db") as perf_ctx:
+        warm_started = time.time()
+        _warm_drilldown_parent_show(show_id, catalog)
+        note_phase_ms(perf_ctx, "parent_warm_ms", warm_started)
+
+        db = get_sync_database()
+        rows: list[dict] | None = None
+        sync_started = time.time()
+        if fast_enabled:
+            from resources.lib.pipeline.drilldown_page import build_season_menu_rows
+
+            fast_kwargs = _drilldown_paint_kwargs(fast_open=True, **kwargs)
+            rows = build_season_menu_rows(
+                show_id,
+                catalog,
+                db=db,
+                show_ctx=show_ctx,
+                paint_kwargs=fast_kwargs,
+            )
+            if rows:
+                perf_ctx["path"] = "drilldown_fast"
+                paint_kwargs = fast_kwargs
+
+        if not rows:
+            query_kwargs = {
+                key: paint_kwargs[key]
+                for key in ("hide_unaired", "hide_watched", "hide_specials", "skip_update", "skip_mill")
+                if key in paint_kwargs
+            }
+            query_kwargs["skip_watch_refresh"] = False
+            query_kwargs["force_watch_refresh"] = True
+            season_fetch = db.get_anime_season_list if catalog == "anime" else db.get_season_list
+            rows = season_fetch(show_id, **query_kwargs)
+        note_phase_ms(perf_ctx, "sync_db_ms", sync_started)
+
+        if not rows:
+            if catalog == "anime":
+                from resources.lib.anime.single_episode import render_single_episode_open
+
+                if render_single_episode_open(show_id, [], show_ctx, db, catalog=catalog):
+                    return
+            g.cancel_directory()
+            return
+
+        rows = _prepare_season_drilldown_rows(rows)
+        rows = overlay_parent_context_on_rows(rows, show_ctx, show_id=int(show_id))
+
+        get_request_policy().reset_menu_budget()  # finalize keeps its own budget, as before
         finalize_started = time.time()
         rows = paint_drilldown_rows(
             rows,
@@ -1914,10 +1454,13 @@ def render_catalog_seasons(show_id: int, list_builder, **kwargs) -> None:
         complete, total = paint_complete_stats(rows, profile="drilldown")
         perf_ctx.update(row_count=len(rows), complete=complete, total=total)
         builder_started = time.time()
-        list_builder.season_list_builder(show_id, media_list=rows, **paint_kwargs)
+        from resources.lib.anime.single_episode import render_single_episode_open
+
+        if not render_single_episode_open(show_id, rows, show_ctx, db, catalog=catalog):
+            list_builder.season_list_builder(show_id, media_list=rows, **paint_kwargs)
         note_phase_ms(perf_ctx, "builder_ms", builder_started)
 
-    if path == "drilldown_fast":
+    if perf_ctx.get("path") == "drilldown_fast":
         from resources.lib.meta.list_pipeline import defer_drilldown_persist
 
         defer_drilldown_persist(show_id, catalog, scope="seasons")
@@ -1943,7 +1486,7 @@ def render_catalog_drilldown_episodes(
     from resources.lib.database.session import get_sync_database
     from resources.lib.meta.menu_perf import note_phase_ms, paint_complete_stats, trace_menu_open
     from resources.lib.modules.globals import g
-    from resources.lib.net.request_policy import policy_from_settings
+    from resources.lib.net.request_policy import get_request_policy, policy_from_settings
 
     policy_from_settings().reset_menu_budget()
     from resources.lib.pipeline.drilldown_page import drilldown_fast_open_enabled
@@ -1955,70 +1498,66 @@ def render_catalog_drilldown_episodes(
     set_show_menu_plugin_category(show_ctx, season_num=season)
 
     catalog = _resolve_drilldown_catalog(show_id, paint_kwargs, kwargs)
-    _warm_drilldown_parent_show(show_id, catalog)
-
     flat_list = season is None
-    db = get_sync_database()
-    path = "drilldown_db"
-    rows: list[dict] | None = None
-    if fast_enabled:
-        from resources.lib.pipeline.drilldown_page import build_episode_menu_rows
-
-        fast_kwargs = _drilldown_paint_kwargs(fast_open=True, **kwargs)
-        sync_started = time.time()
-        rows = build_episode_menu_rows(
-            show_id,
-            catalog,
-            season,
-            flat_all=flat_list,
-            db=db,
-            show_ctx=show_ctx,
-            season_ctx=season_ctx,
-            paint_kwargs=fast_kwargs,
-        )
-        sync_ms = (time.time() - sync_started) * 1000.0
-        if rows:
-            path = "drilldown_fast"
-            paint_kwargs = fast_kwargs
-            action_name = "flatEpisodes" if flat_list else "seasonEpisodes"
-            g.log(
-                f"Menu perf: action={action_name} path=drilldown_fast rows={len(rows)} sync_db_ms={sync_ms:.0f}",
-                "info",
-            )
-
-    if not rows:
-        path = "drilldown_db"
-        query_kwargs = {
-            key: paint_kwargs[key]
-            for key in (
-                "hide_unaired",
-                "hide_watched",
-                "hide_specials",
-                "skip_update",
-                "skip_mill",
-            )
-            if key in paint_kwargs
-        }
-        query_kwargs["skip_watch_refresh"] = False
-        query_kwargs["force_watch_refresh"] = True
-        if flat_list:
-            query_kwargs["flat_all"] = True
-        episode_fetch = db.get_anime_episode_list if catalog == "anime" else db.get_episode_list
-        rows = episode_fetch(show_id, season=season, **query_kwargs)
-
-    if not rows:
-        g.cancel_directory()
-        return
-
-    rows = overlay_parent_context_on_rows(
-        rows,
-        show_ctx,
-        season_ctx=season_ctx,
-        show_id=int(show_id),
-    )
-
     action = (g.REQUEST_PARAMS or {}).get("action") or ("flatEpisodes" if flat_list else "seasonEpisodes")
-    with trace_menu_open(action, catalog=catalog, path=path) as perf_ctx:
+    with trace_menu_open(action, catalog=catalog, path="drilldown_db") as perf_ctx:
+        warm_started = time.time()
+        _warm_drilldown_parent_show(show_id, catalog)
+        note_phase_ms(perf_ctx, "parent_warm_ms", warm_started)
+
+        db = get_sync_database()
+        rows: list[dict] | None = None
+        sync_started = time.time()
+        if fast_enabled:
+            from resources.lib.pipeline.drilldown_page import build_episode_menu_rows
+
+            fast_kwargs = _drilldown_paint_kwargs(fast_open=True, **kwargs)
+            rows = build_episode_menu_rows(
+                show_id,
+                catalog,
+                season,
+                flat_all=flat_list,
+                db=db,
+                show_ctx=show_ctx,
+                season_ctx=season_ctx,
+                paint_kwargs=fast_kwargs,
+            )
+            if rows:
+                perf_ctx["path"] = "drilldown_fast"
+                paint_kwargs = fast_kwargs
+
+        if not rows:
+            query_kwargs = {
+                key: paint_kwargs[key]
+                for key in (
+                    "hide_unaired",
+                    "hide_watched",
+                    "hide_specials",
+                    "skip_update",
+                    "skip_mill",
+                )
+                if key in paint_kwargs
+            }
+            query_kwargs["skip_watch_refresh"] = False
+            query_kwargs["force_watch_refresh"] = True
+            if flat_list:
+                query_kwargs["flat_all"] = True
+            episode_fetch = db.get_anime_episode_list if catalog == "anime" else db.get_episode_list
+            rows = episode_fetch(show_id, season=season, **query_kwargs)
+        note_phase_ms(perf_ctx, "sync_db_ms", sync_started)
+
+        if not rows:
+            g.cancel_directory()
+            return
+
+        rows = overlay_parent_context_on_rows(
+            rows,
+            show_ctx,
+            season_ctx=season_ctx,
+            show_id=int(show_id),
+        )
+
+        get_request_policy().reset_menu_budget()  # finalize keeps its own budget, as before
         finalize_started = time.time()
         rows = paint_drilldown_rows(
             rows,
@@ -2042,7 +1581,7 @@ def render_catalog_drilldown_episodes(
         )
         note_phase_ms(perf_ctx, "builder_ms", builder_started)
 
-    if path == "drilldown_fast":
+    if perf_ctx.get("path") == "drilldown_fast":
         from resources.lib.meta.list_pipeline import defer_drilldown_persist
 
         defer_drilldown_persist(
@@ -2192,7 +1731,9 @@ def load_show_menu_context(simkl_show_id: int) -> dict[str, Any] | None:
     sid = int(simkl_show_id)
     from resources.lib.modules.globals import g
 
-    cache_key = (sid, g.get_int_setting("general.anime.titlelanguage"))
+    from resources.lib.anime.titles import title_language_setting
+
+    cache_key = (sid, title_language_setting())
     cached_ctx = _SHOW_MENU_CTX_CACHE.get(cache_key)
     if cached_ctx is not None and not _show_menu_context_sparse(cached_ctx):
         return cached_ctx
@@ -2375,12 +1916,12 @@ def _apply_parent_show_episode_thumb(merged: dict[str, Any]) -> None:
 
 
 def _parent_context_stamp(show_id: int, season_num: int | None = None) -> tuple[int, int | None, int]:
-    from resources.lib.modules.globals import g
+    from resources.lib.anime.titles import title_language_setting
 
     return (
         int(show_id),
         int(season_num) if season_num is not None else None,
-        g.get_int_setting("general.anime.titlelanguage"),
+        title_language_setting(),
     )
 
 
@@ -2416,7 +1957,7 @@ def _overlay_episode_row_fast(
     art = dict(item.get("art") or {})
     if show_info:
         catalog = info.get("catalog") or show_info.get("catalog")
-        if catalog == "anime":
+        if catalog == "anime" or show_info.get("mal_id"):
             from resources.lib.simkl.field_map import localized_anime_show_title
 
             localized = localized_anime_show_title(info, source=show_info)
@@ -2526,7 +2067,7 @@ def overlay_parent_context_on_rows(
             _fill_missing_display_fields(merged["info"], show_info, episode_safe=True)
             if (merged["info"].get("mediatype") or "").lower() == "episode":
                 catalog = merged["info"].get("catalog") or show_info.get("catalog")
-                if catalog == "anime":
+                if catalog == "anime" or show_info.get("mal_id"):
                     from resources.lib.simkl.field_map import localized_anime_show_title
 
                     localized = localized_anime_show_title(merged["info"], source=show_info)
@@ -2599,7 +2140,12 @@ def ensure_show_metadata(simkl_show_id: int) -> None:
     handler = db.metadataHandler
     merged, refs = handler.merge_list_meta_local([row], paint_media, db=db)
     if not refs:
-        refs = [{"simkl_id": int(simkl_show_id), "needs_update": True, "_provider_type": "tvshow"}]
+        refs = [{
+            "simkl_id": int(simkl_show_id),
+            "catalog": catalog,
+            "needs_update": True,
+            "_provider_type": "tvshow",
+        }]
     handler.enrich_list_meta_online(refs, paint_media, db=db, persist=True)
 
 

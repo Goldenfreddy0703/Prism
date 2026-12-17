@@ -250,7 +250,7 @@ def cdn_item_to_sync_dict(item: dict[str, Any], catalog: str) -> dict[str, Any] 
     air_date = _normalize_air_date(item.get("release_date"))
     from resources.lib.simkl.images import attach_show_art
 
-    art = attach_show_art(item)
+    art = attach_show_art(item, catalog=storage_catalog)
     if not art.get("poster") or not art.get("fanart"):
         poster_url, fanart_url = _art_urls(item)
         if poster_url and not art.get("poster"):

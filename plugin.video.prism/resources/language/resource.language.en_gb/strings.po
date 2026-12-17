@@ -5972,6 +5972,11 @@ msgid "Enable AniList cast"
 msgstr "Enable AniList cast"
 
 #: /resources/settings.xml
+msgctxt "#31225"
+msgid "Simkl"
+msgstr "Simkl"
+
+#: /resources/settings.xml
 msgctxt "#31223"
 msgid "Fast season and episode menus"
 msgstr "Fast season and episode menus"
@@ -6932,3 +6937,35 @@ msgstr "Ongoing"
 msgctxt "#31459"
 msgid "Ended"
 msgstr "Ended"
+
+msgctxt "#31460"
+msgid "Next Up Sort Order"
+msgstr "Next Up Sort Order"
+
+msgctxt "#31461"
+msgid "Next Up Filter By"
+msgstr "Next Up Filter By"
+
+msgctxt "#31462"
+msgid "Watchlist Filter By"
+msgstr "Watchlist Filter By"
+
+msgctxt "#31463"
+msgid "Configure"
+msgstr "Configure"
+
+msgctxt "#31464"
+msgid "Not Rated"
+msgstr "Not Rated"
+
+msgctxt "#31465"
+msgid "Not 100% progress"
+msgstr "Not 100% progress"
+
+msgctxt "#31466"
+msgid "Last ep. = 100%"
+msgstr "Last ep. = 100%"
+
+msgctxt "#31467"
+msgid "Library Filters"
+msgstr "Library Filters"

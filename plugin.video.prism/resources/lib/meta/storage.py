@@ -108,6 +108,18 @@ _SIMKL_EXTRA_INFO_KEYS = frozenset(
         "title_en",
         "title_romaji",
         "simkl_detail_checked",
+        "simkl_detail_meta_fetched",
+        "anime_display_season",
+        "anime_detail_season",
+        "menu_season",
+        "menu_episode",
+        "episode_list_fetched",
+        "last_watched_at",
+        "anime_part",
+        "tvdb_part",
+        "alt_titles",
+        "mapped_tvdb_seasons",
+        "relations",
     }
 )
 
@@ -139,8 +151,35 @@ def _user_region_code() -> str:
     return code.upper() if code else "US"
 
 
+def _simkl_art_limits(scope: str, *, clearlogo_key: str, clearlogo_scope: str) -> dict[str, int]:
+    from resources.lib.meta.provider_settings import art_option_enabled
+
+    return {
+        "poster": 1,
+        "fanart": 1,
+        "thumb": 1,
+        "icon": 1,
+        "clearlogo": 1 if art_option_enabled(clearlogo_key, clearlogo_scope) else 0,
+        "characterart": 0,
+        "keyart": 0,
+        "banner": 0,
+        "landscape": 0,
+        "clearart": 0,
+        "discart": 0,
+    }
+
+
 def _art_limits(media_type: str | None) -> dict[str, int]:
-    from resources.lib.meta.provider_settings import art_limit, art_option_enabled
+    from resources.lib.meta.provider_settings import art_limit, art_option_enabled, simkl_artwork_preferred_for_scope
+
+    if simkl_artwork_preferred_for_scope("movie") and media_type == "movie":
+        return _simkl_art_limits("movie", clearlogo_key="movies.clearlogo", clearlogo_scope="movie")
+    if simkl_artwork_preferred_for_scope("tvshow") and media_type == "tvshow":
+        return _simkl_art_limits("tvshow", clearlogo_key="tvshows.clearlogo", clearlogo_scope="tvshow")
+    if simkl_artwork_preferred_for_scope("anime") and media_type == "anime_movie":
+        return _simkl_art_limits("anime", clearlogo_key="anime.clearlogo", clearlogo_scope="anime_movie")
+    if simkl_artwork_preferred_for_scope("anime") and media_type == "anime_series":
+        return _simkl_art_limits("anime", clearlogo_key="anime.clearlogo", clearlogo_scope="anime_series")
 
     if media_type == "movie":
         return {

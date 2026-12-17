@@ -251,19 +251,52 @@ class DiscoverRenderer:
         """Return (page_refs, has_next, page_sync_items for paint)."""
         import time
 
-        from resources.lib.discover.list_cache import (
-            load_discover_list_refs,
-            paginate_sync_items_for_refs,
-        )
-
         collect_started = time.time()
-        loader = self._list_loader(discover_list, catalog)
-        refs_started = time.time()
-        all_refs = load_discover_list_refs(catalog, discover_list.list_id, loader, materialize=False)
+        cdn_path = discover_list.cdn_path or ""
+        use_cdn_fast = discover_list.source == "cdn" and not cdn_path.startswith("/calendar/")
+        use_db_fast = discover_list.source == "db"
+
+        if use_cdn_fast:
+            from resources.lib.discover.list_cache import (
+                load_cdn_discover_refs,
+                paginate_cdn_sync_items_for_refs,
+            )
+
+            def _raw_loader() -> list[dict]:
+                return self._fetch_cdn(discover_list, catalog)
+
+            refs_started = time.time()
+            all_refs = load_cdn_discover_refs(catalog, discover_list.list_id, _raw_loader)
+            loader = _raw_loader
+            paginate_sync = paginate_cdn_sync_items_for_refs
+        elif use_db_fast:
+            from resources.lib.discover.list_cache import (
+                load_db_discover_refs,
+                paginate_db_sync_items_for_refs,
+            )
+
+            def _db_rows_loader() -> list[dict]:
+                return self._build_full_db_rows(discover_list, catalog)
+
+            refs_started = time.time()
+            all_refs = load_db_discover_refs(catalog, discover_list.list_id, _db_rows_loader)
+            loader = _db_rows_loader
+            paginate_sync = paginate_db_sync_items_for_refs
+        else:
+            from resources.lib.discover.list_cache import (
+                load_discover_list_refs,
+                paginate_sync_items_for_refs,
+            )
+
+            loader = self._list_loader(discover_list, catalog)
+            refs_started = time.time()
+            all_refs = load_discover_list_refs(catalog, discover_list.list_id, loader, materialize=False)
+            paginate_sync = paginate_sync_items_for_refs
+
         refs_ms = int((time.time() - refs_started) * 1000)
         page_refs = paginate_refs_for_page(all_refs, page, page_limit=self.page_size)
         page_started = time.time()
-        page_sync = paginate_sync_items_for_refs(
+        page_sync = paginate_sync(
             catalog,
             discover_list.list_id,
             page_refs,
@@ -376,8 +409,8 @@ class DiscoverRenderer:
             payload_rows=thin_rows,
         )
 
-    def _build_full_db_list(self, discover_list: DiscoverList, catalog: Catalog) -> list[dict]:
-        """Materialize a full db-source discover list (filter/sort once, cache as payload)."""
+    def _build_full_db_rows(self, discover_list: DiscoverList, catalog: Catalog) -> list[dict]:
+        """Filtered/sorted CDN-backed rows for a db-source discover list (no SyncRow normalize)."""
         query_name = discover_list.db_query or ""
         if not query_name:
             return []
@@ -388,15 +421,23 @@ class DiscoverRenderer:
 
         if query_name in _POST_FILTER_QUERIES:
             rows = query_all_rows(catalog_rows, query_name, catalog=catalog)
-            rows = self._post_filter(query_name, rows, catalog)
-        else:
-            rows = query_all_rows(catalog_rows, query_name, catalog=catalog)
+            return self._post_filter(query_name, rows, catalog)
+        return query_all_rows(catalog_rows, query_name, catalog=catalog)
 
-        return normalize_discover_db_rows(rows, catalog)
+    def _build_full_db_list(self, discover_list: DiscoverList, catalog: Catalog) -> list[dict]:
+        """Materialize a full db-source discover list (filter/sort once, cache as payload)."""
+        return normalize_discover_db_rows(self._build_full_db_rows(discover_list, catalog), catalog)
 
     def _fetch_cdn(self, discover_list: DiscoverList, catalog: Catalog) -> list:
         if not discover_list.cdn_path:
             return []
+        from resources.lib.discover.cdn_store import parse_trending_cdn_path, trending_items_for_catalog
+
+        parsed = parse_trending_cdn_path(discover_list.cdn_path)
+        if parsed:
+            cat, window = parsed
+            return trending_items_for_catalog(cat, window)
+
         data = self.cdn.fetch_json(
             discover_list.cdn_path,
             cache_hours=cache_hours_for_path(discover_list.cdn_path),
@@ -463,20 +504,13 @@ class DiscoverRenderer:
             minutes = runtime_minutes(runtime)
             if minutes is not None and minutes <= 90:
                 result.append(row)
-        result.sort(key=lambda r: DiscoverRenderer._row_quality_score_static(r), reverse=True)
+        result.sort(key=DiscoverRenderer._simkl_rating, reverse=True)
         return result
 
     @staticmethod
-    def _row_quality_score_static(row: dict) -> float:
-        raw = row.get("ratings_json")
-        if not raw:
-            return 0.0
-        try:
-            ratings = json.loads(raw)
-        except json.JSONDecodeError:
-            return 0.0
-        simkl = ratings.get("simkl") or {}
+    def _simkl_rating(row: dict) -> float:
+        simkl = DiscoverRenderer._parse_ratings(row).get("simkl") or {}
         try:
             return float(simkl.get("rating") or 0)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, AttributeError):
             return 0.0

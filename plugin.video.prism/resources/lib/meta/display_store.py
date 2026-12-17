@@ -336,35 +336,6 @@ class DisplayMetaStore:
             self._enforce_row_cap_locked(conn)
         return written
 
-    def merge_art_cast_rows_batch(self, media_type: str, rows: list[dict[str, Any]]) -> int:
-        if not rows:
-            return 0
-        simkl_ids = [int(row["simkl_id"]) for row in rows if isinstance(row, dict) and row.get("simkl_id") is not None]
-        if not simkl_ids:
-            return 0
-        existing = self.get_batch(media_type, simkl_ids)
-        to_write: list[dict[str, Any]] = []
-        for row in rows:
-            if not isinstance(row, dict) or row.get("simkl_id") is None:
-                continue
-            sid = int(row["simkl_id"])
-            base = existing.get(sid)
-            if base and row_has_display_meta(base):
-                updated = dict(base)
-                if isinstance(row.get("art"), dict) and row["art"]:
-                    updated["art"] = tools.smart_merge_dictionary(
-                        dict(base.get("art") or {}),
-                        dict(row["art"]),
-                        keep_original=True,
-                        extend_array=False,
-                    )
-                if row.get("cast"):
-                    updated["cast"] = row["cast"]
-                to_write.append(updated)
-            else:
-                to_write.append(row)
-        return self.set_rows_batch(media_type, to_write)
-
     def set_stamped_rows_batch(self, media_type: str, rows: list[dict[str, Any]]) -> int:
         """Persist paint-complete rows with the current trust stamp."""
         from resources.lib.meta.paint_stamp import attach_paint_stamp_batch

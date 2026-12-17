@@ -2,79 +2,9 @@
 from __future__ import annotations
 
 import time
-from typing import Any
 
-from resources.lib.browse.page_payload import (
-    _catalog_media_type,
-    _merge_enriched_by_id,
-    _normalize_thin_items,
-    _paint_profile_for_payload,
-    merge_discover_gaps_batch,
-)
+from resources.lib.browse.page_payload import _normalize_thin_items, _paint_profile_for_payload
 from resources.lib.modules.globals import g
-from resources.lib.simkl.detail_gates import simkl_detail_needed
-
-
-def _partition_needs_detail(rows: list[dict]) -> tuple[list[dict], list[dict]]:
-    from resources.lib.simkl.enrich import simkl_detail_plot_missing
-
-    needs: list[dict] = []
-    ready: list[dict] = []
-    for row in rows:
-        if not isinstance(row, dict):
-            continue
-        if simkl_detail_needed(row) or simkl_detail_plot_missing(row):
-            needs.append(row)
-        else:
-            ready.append(row)
-    return needs, ready
-
-
-def _merge_provider_gaps(
-    catalog: str,
-    rows: list[dict],
-    *,
-    profile: str,
-) -> tuple[list[dict], dict]:
-    from resources.lib.meta.paint_cache import coalesce_page_rows_paint_info
-    from resources.lib.meta.paint_complete import gap_scope_for_profile, partition_paint_rows
-    from resources.lib.modules.metadataHandler import MetadataHandler
-
-    media_type = _catalog_media_type(catalog)
-    rows = coalesce_page_rows_paint_info(catalog, rows)
-    handler = MetadataHandler()
-    _complete, incomplete = partition_paint_rows(rows, media_type, profile=profile, handler=handler)
-    stats: dict[str, Any] = {
-        "complete": len(_complete),
-        "incomplete": len(incomplete),
-        "cast_batch": 0,
-        "art_fetch": 0,
-    }
-    if not incomplete:
-        return rows, stats
-
-    gap_scope = gap_scope_for_profile(profile)
-    prepared, _refs, prep_stats = handler.prepare_list_rows_for_paint(
-        incomplete,
-        media_type,
-        profile=profile,
-        gap_scope=gap_scope,
-    )
-    stats["cast_batch"] = int(prep_stats.get("cast_batch", 0))
-    stats["art_fetch"] = int(prep_stats.get("art_fetch", 0))
-    by_id = {
-        int(row["simkl_id"]): row
-        for row in (prepared or [])
-        if isinstance(row, dict) and row.get("simkl_id") is not None
-    }
-    merged: list[dict] = []
-    for row in rows:
-        if isinstance(row, dict) and row.get("simkl_id") is not None:
-            sid = int(row["simkl_id"])
-            merged.append(by_id.get(sid, row))
-        else:
-            merged.append(row)
-    return coalesce_page_rows_paint_info(catalog, merged), stats
 
 
 def overlay_bookmark_fields(resolved: list[dict], sql_rows: list[dict]) -> list[dict]:

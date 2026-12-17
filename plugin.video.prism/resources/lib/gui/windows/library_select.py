@@ -7,8 +7,12 @@ from resources.lib.modules.globals import g
 from resources.lib.simkl import library_sort
 
 _LABEL_NEXTUP = 30088
+_LABEL_NEXTUP_ORDER = 31460
+_LABEL_NEXTUP_FILTER = 31461
 _LABEL_SORT_BY = 30653
 _LABEL_SORT_ORDER = 30865
+_LABEL_FILTER_BY = 31462
+_LABEL_CONFIGURE = 31463
 _LABEL_SORTING_FOR = 31043
 
 
@@ -29,8 +33,12 @@ class LibrarySelect(BaseWindow):
         self.catalog = library_sort.get_last_catalog()
         self.settings_list = None
         self._nextup_label = g.get_language_string(_LABEL_NEXTUP)
+        self._nextup_order_label = g.get_language_string(_LABEL_NEXTUP_ORDER)
+        self._nextup_filter_label = g.get_language_string(_LABEL_NEXTUP_FILTER)
         self._sort_by_label = g.get_language_string(_LABEL_SORT_BY)
         self._sort_order_label = g.get_language_string(_LABEL_SORT_ORDER)
+        self._filter_by_label = g.get_language_string(_LABEL_FILTER_BY)
+        self._configure_label = g.get_language_string(_LABEL_CONFIGURE)
         self._sorting_for_label = g.get_language_string(_LABEL_SORTING_FOR)
 
     def onInit(self):
@@ -53,11 +61,16 @@ class LibrarySelect(BaseWindow):
             )
 
     @staticmethod
-    def _add_setting_row(list_control, label: str, action: str, value: str, section: str = ""):
+    def _add_section_header(list_control, section: str):
+        item = xbmcgui.ListItem(label=section)
+        item.setProperty("header", "1")
+        list_control.addItem(item)
+
+    @staticmethod
+    def _add_setting_row(list_control, label: str, action: str, value: str):
         item = xbmcgui.ListItem(label=label)
         item.setProperty("action", action)
         item.setProperty("value", value)
-        item.setProperty("section", section)
         list_control.addItem(item)
 
     def _section_header(self, selection_label: str) -> str:
@@ -72,17 +85,32 @@ class LibrarySelect(BaseWindow):
                 self.settings_list,
                 self._nextup_label,
                 "nextup",
-                library_sort.get_nextup_sort_label(),
+                library_sort.get_nextup_sort_label(self.catalog),
             )
+            self._add_setting_row(
+                self.settings_list,
+                self._nextup_order_label,
+                "nextup:order",
+                library_sort.get_nextup_order_label(self.catalog),
+            )
+            if not self._is_global():
+                self._add_setting_row(
+                    self.settings_list,
+                    self._nextup_filter_label,
+                    "nextup:filter",
+                    self._configure_label,
+                )
 
         if self._is_global():
-            section = self._section_header(library_sort.global_selection_label())
+            self._add_section_header(
+                self.settings_list,
+                self._section_header(library_sort.global_selection_label()),
+            )
             self._add_setting_row(
                 self.settings_list,
                 self._sort_by_label,
                 "global:sortfield",
                 library_sort.get_watchlist_sortfield_label(),
-                section=section,
             )
             self._add_setting_row(
                 self.settings_list,
@@ -92,13 +120,15 @@ class LibrarySelect(BaseWindow):
             )
         else:
             for status in library_sort.statuses_for_catalog(self.catalog):
-                section = self._section_header(library_sort.selection_label(self.catalog, status))
+                self._add_section_header(
+                    self.settings_list,
+                    self._section_header(library_sort.selection_label(self.catalog, status)),
+                )
                 self._add_setting_row(
                     self.settings_list,
                     self._sort_by_label,
                     f"{self.catalog}:{status}:sortfield",
                     library_sort.get_status_sortfield_label(self.catalog, status),
-                    section=section,
                 )
                 self._add_setting_row(
                     self.settings_list,
@@ -106,20 +136,35 @@ class LibrarySelect(BaseWindow):
                     f"{self.catalog}:{status}:order",
                     library_sort.get_status_order_label(self.catalog, status),
                 )
+                self._add_setting_row(
+                    self.settings_list,
+                    self._filter_by_label,
+                    f"{self.catalog}:{status}:filter",
+                    self._configure_label,
+                )
 
         if self.settings_list.size():
             selected = max(0, min(selected, self.settings_list.size() - 1))
             self.settings_list.selectItem(selected)
+            self._skip_header(1)
 
     def _apply_list_action(self, action_key: str):
         if action_key == "nextup":
-            library_sort.cycle_nextup_sort()
+            library_sort.cycle_nextup_sort(self.catalog)
+        elif action_key == "nextup:order":
+            library_sort.toggle_nextup_order(self.catalog)
+        elif action_key == "nextup:filter":
+            self._open_filter_window("nextup")
+            return
         elif action_key == "global:sortfield":
             library_sort.cycle_watchlist_sortfield()
         elif action_key == "global:order":
             library_sort.toggle_watchlist_order()
         else:
             catalog, status, kind = action_key.split(":", 2)
+            if kind == "filter":
+                self._open_filter_window(status)
+                return
             if kind == "sortfield":
                 library_sort.cycle_status_sortfield(catalog, status)
             else:
@@ -132,10 +177,35 @@ class LibrarySelect(BaseWindow):
 
         action_key = item.getProperty("action")
         if not action_key:
+            if item.getProperty("header") == "1":
+                self._skip_header(1)
             return
 
         self._apply_list_action(action_key)
         self._populate_settings_list(preserve_position=True)
+
+    def _open_filter_window(self, scope: str):
+        from resources.lib.gui.windows.library_filter import LibraryFilter
+
+        if scope == "nextup":
+            heading = (
+                f"{self._nextup_label} - "
+                f"{g.get_language_string(library_sort.CATALOG_LABEL_IDS[self.catalog])}"
+            )
+        else:
+            heading = library_sort.selection_label(self.catalog, scope)
+        window = LibraryFilter(
+            "library_filter.xml",
+            g.ADDON_PATH,
+            catalog=self.catalog,
+            scope=scope,
+            heading=heading,
+            allow_last_episode=self.catalog != "movie",
+        )
+        try:
+            window.doModal()
+        finally:
+            del window
 
     def _switch_catalog(self, new_catalog: str):
         new_catalog = library_sort.normalize_selection_catalog(new_catalog)
@@ -145,7 +215,21 @@ class LibrarySelect(BaseWindow):
         self._update_catalog_properties()
         self._populate_settings_list()
 
+    def _skip_header(self, direction: int):
+        for _ in range(6):
+            item = self.settings_list.getSelectedItem()
+            if item is None or item.getProperty("header") != "1":
+                return
+            pos = self.settings_list.getSelectedPosition()
+            nxt = pos + (1 if direction >= 0 else -1)
+            if nxt < 0 or nxt >= self.settings_list.size():
+                return
+            self.settings_list.selectItem(nxt)
+
     def handle_action(self, action, control_id=None):
+        if action in (3, 4) and control_id == self.SETTINGS_LIST:
+            self._skip_header(1 if action == 4 else -1)
+            return
         if action != 7:
             return
 

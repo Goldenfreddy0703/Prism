@@ -592,10 +592,19 @@ def show_id_from_args(action_args: dict[str, Any] | None) -> int | None:
     if not args:
         return None
     mediatype = args.get("mediatype")
-    if mediatype == "tvshow":
-        return int(args["simkl_id"]) if args.get("simkl_id") is not None else None
-    if mediatype == "season":
-        return int(args["simkl_id"]) if args.get("simkl_id") is not None else None
+    simkl_id = args.get("simkl_id")
+    if mediatype in ("tvshow", "season") and simkl_id is not None:
+        return int(simkl_id)
+    # Anime films use mediatype movie on the list so the info dialog says movie.
+    # The click is still the show, which opens Specials beside the film.
+    if mediatype == "movie" and simkl_id is not None:
+        catalog = args.get("catalog")
+        if catalog != "anime":
+            from resources.lib.database.session import get_sync_database
+
+            catalog = get_sync_database().show_catalog(int(simkl_id))
+        if catalog == "anime":
+            return int(simkl_id)
     return None
 
 

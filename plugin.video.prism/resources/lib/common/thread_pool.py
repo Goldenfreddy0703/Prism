@@ -37,6 +37,11 @@ _PLUGIN_THREADED_ACTIONS = frozenset(
         "movieGenresMultiGet",
         "showGenresMultiGet",
         "animeGenresMultiGet",
+        # Simkl sync: parallel anime episode prefetch.
+        "syncSimklActivities",
+        "forceSimklSync",
+        "flushSimklActivities",
+        "rebuildSimklDatabase",
     }
 )
 
@@ -220,14 +225,29 @@ def release_global_executors(*, wait: bool = False, cancel_futures: bool = True)
                 pass
         _shared_executor = None
         _provider_executor = None
-    try:
-        from resources.lib.net.http_gateway import get_http_gateway
-        from resources.lib.net.async_runtime import get_async_runtime
 
-        rt = get_async_runtime()
-        rt.run(get_http_gateway().close(), timeout=5.0)
-    except Exception:
-        pass
+
+def stop_sync_db_pools() -> None:
+    """Shut down the sync DB's own worker pools (idle workers otherwise keep the invoker alive)."""
+    from resources.lib.database import session
+
+    db = session._SYNC_DB  # don't open the DB just to stop it
+    if db is None:
+        return
+    abort = g.abort_requested()
+    for pool in (db.task_queue, db.mill_task_queue):
+        if abort:
+            pool.force_stop()
+        elif not (pool._shared or pool._inline):
+            # Kodi waits on these threads anyway; joining here lets them exit before g.deinit()
+            pool.executor.shutdown(wait=True)
+
+
+def log_alive_threads(tag: str) -> None:
+    """Log threads still running at invoker exit (Kodi waits on them; diagnose 'didn't stop in 5 seconds')."""
+    names = [t.name for t in threading.enumerate() if t is not threading.current_thread() and t.is_alive()]
+    if names:
+        g.log(f"{tag} exit: {len(names)} thread(s) still alive: {', '.join(sorted(names))}", "info")
 
 
 def shutdown_all_executors(*, wait: bool = False) -> None:
@@ -304,7 +324,16 @@ class ThreadPool:
         :return:
         :rtype:
         """
-        self.tasks.append(self.executor.submit(func, *args, **kwargs))
+        try:
+            future = self.executor.submit(func, *args, **kwargs)
+        except RuntimeError:
+            if not getattr(self.executor, "_shutdown", False):
+                raise
+            # Plugin exit released the pool while a background verify thread still runs:
+            # finish the work on this thread instead of raising and losing it.
+            g.log("ThreadPool.put after shutdown: running task inline", "debug")
+            future = _INLINE_EXECUTOR.submit(func, *args, **kwargs)
+        self.tasks.append(future)
 
     def force_stop(self) -> None:
         """Cancel pending futures and stop a dedicated executor (Kodi exit / abort)."""

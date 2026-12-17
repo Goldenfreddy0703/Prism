@@ -10,42 +10,6 @@ class CatalogPagePipeline:
     """Vertical slice entry points for browse menus."""
 
     @staticmethod
-    def _render_browse(
-        catalog: str,
-        refs: list[dict],
-        list_builder: Callable,
-        *,
-        list_kwargs: dict | None = None,
-        payload_rows: list[dict] | None = None,
-        **render_kwargs,
-    ) -> None:
-        """Legacy entry — prefer seren_menu_open helpers."""
-        from resources.lib.pipeline.seren_menu_open import open_seren_title_list
-
-        items = payload_rows if payload_rows is not None else []
-        if not items:
-            from resources.lib.meta.list_paint import render_fast_title_list
-
-            merged = dict(list_kwargs or {})
-            render_fast_title_list(
-                catalog,
-                refs,
-                list_builder,
-                list_kwargs=merged,
-                seeded=True,
-                **render_kwargs,
-            )
-            return
-        open_seren_title_list(
-            catalog,
-            refs,
-            list_builder,
-            items=items,
-            list_kwargs=list_kwargs,
-            **render_kwargs,
-        )
-
-    @staticmethod
     def open_genre(
         catalog: str,
         page: Any,

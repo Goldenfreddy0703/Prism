@@ -120,11 +120,11 @@ def preferred_art_source_for_row(row: dict, media_type: str) -> int:
 
     art_profile = artwork_profile_for_row(row, default_media_type=media_type)
     if art_profile in (PROFILE_ANIME_MOVIE, PROFILE_ANIME_SERIES):
-        raw = g.get_int_setting("anime.preferedsource", 1)
+        raw = g.get_int_setting("anime.preferedsource", 3)
     elif media_type == "movie":
-        raw = g.get_int_setting("movies.preferedsource", 1)
+        raw = g.get_int_setting("movies.preferedsource", 3)
     else:
-        raw = g.get_int_setting("tvshows.preferedsource", 1)
+        raw = g.get_int_setting("tvshows.preferedsource", 3)
     return effective_preferred_art_source(raw)
 
 
@@ -276,7 +276,7 @@ def anilist_metadata_enabled() -> bool:
 ART_FANART = 0
 ART_TMDB = 1
 ART_TVDB = 2
-ART_SIMKL = -1
+ART_SIMKL = 3
 
 _ART_PROVIDER = {
     ART_FANART: "fanart",
@@ -330,15 +330,39 @@ def art_provider_usable(provider: str) -> bool:
 
 def effective_preferred_art_source(raw: int) -> int:
     """Use the stored preference when its provider is enabled; else fall back, then Simkl-only."""
+    if raw == ART_SIMKL:
+        return ART_SIMKL
     if raw == ART_FANART:
         order = (ART_FANART, ART_TMDB, ART_TVDB)
     elif raw == ART_TMDB:
         order = (ART_TMDB, ART_TVDB, ART_FANART)
-    else:
+    elif raw == ART_TVDB:
         order = (ART_TVDB, ART_TMDB, ART_FANART)
+    else:
+        # Legacy ART_SIMKL=-1 from builds before spinner value 3
+        return ART_SIMKL
 
     for choice in order:
         provider = _ART_PROVIDER.get(choice)
         if provider and art_provider_usable(provider):
             return choice
     return ART_SIMKL
+
+
+def simkl_artwork_preferred_for_scope(scope: str) -> bool:
+    """True when movies/tv/anime preferedsource is Simkl (value 3)."""
+    from resources.lib.modules.globals import g
+
+    key_by_scope = {
+        "movie": "movies.preferedsource",
+        "tvshow": "tvshows.preferedsource",
+        "tv": "tvshows.preferedsource",
+        "anime": "anime.preferedsource",
+        "anime_movie": "anime.preferedsource",
+        "anime_series": "anime.preferedsource",
+    }
+    key = key_by_scope.get(scope)
+    if not key:
+        return False
+    raw = g.get_int_setting(key, ART_SIMKL)
+    return effective_preferred_art_source(raw) == ART_SIMKL

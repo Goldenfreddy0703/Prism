@@ -45,11 +45,9 @@ def _load_dub_ids() -> set[str]:
     if _dub_ids is not None:
         return _dub_ids
 
+    # Menus only read the file; the service downloads it (maintenance + setting toggle) so
+    # a slow/unreachable GitHub never stalls menu paint.
     payload = _read_dub_payload()
-    if not payload:
-        update_mal_dub_list()
-        payload = _read_dub_payload()
-
     _dub_ids = _payload_to_ids(payload) if payload else set()
     return _dub_ids
 

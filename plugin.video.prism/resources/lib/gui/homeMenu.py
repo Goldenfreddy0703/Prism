@@ -21,7 +21,7 @@ class Menus:
         )
         g.add_directory_item(
             g.get_language_string(30658),  # "Discover Anime"
-            action='discoverAnime',
+            action='animeHome',
             description=g.get_language_string(30659),
             menu_item=g.create_icon_dict("anime", g.ICONS_PATH),
         )

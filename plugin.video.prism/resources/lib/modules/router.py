@@ -258,7 +258,10 @@ def dispatch(params):
                 if saved_stream:
                     g.log("Playing next file from saved pack without scraping", "info")
                     from resources.lib.modules import player
+                    from resources.lib.modules.last_played_source import mark_same_release_playback
+                    from resources.lib.simkl.ids import show_id_from_info
 
+                    mark_same_release_playback(show_id_from_info(item_information.get("info")))
                     try:
                         prism_player = player.PrismPlayer()
                         prism_player.play_source(saved_stream, item_information, resume_time=resume_time)
@@ -448,7 +451,7 @@ def dispatch(params):
         tvshowMenus.Menus().discover_shows()
 
     # ANIME SECTION - Discover Anime (TV Shows + Movies)
-    elif action == "discoverAnime":
+    elif action == "animeHome":
         from resources.lib.gui.animeMenus import Menus
 
         Menus.discover_anime()
@@ -936,6 +939,14 @@ def dispatch(params):
         from resources.lib.simkl.episode_catalog_sync import run_episode_menu_warm
 
         run_episode_menu_warm(get_sync_database())
+
+    elif action == "warmLibraryEpisodeMenus":
+        from resources.lib.database.session import get_sync_database
+        from resources.lib.simkl.episode_catalog_sync import warm_library_episode_catalog
+
+        db = get_sync_database()
+        for catalog in ("tv", "anime"):
+            warm_library_episode_catalog(db, catalog, reason="post_sync")
 
     elif action == "rebuildSimklDatabase":
         from resources.lib.database.session import get_sync_database

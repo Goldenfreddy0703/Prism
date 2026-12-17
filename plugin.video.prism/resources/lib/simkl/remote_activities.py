@@ -41,25 +41,3 @@ def get_activities_payload(*, force: bool = False) -> dict | None:
     return None
 
 
-def library_activity_timestamp(catalog: str, *, force: bool = False) -> str | None:
-    """Latest watchlist-related activity timestamp for a catalog section."""
-    payload = get_activities_payload(force=force)
-    if not isinstance(payload, dict):
-        return None
-    section_key = _CATALOG_ACTIVITY_SECTION.get(catalog, "shows")
-    section = payload.get(section_key) or {}
-    if not isinstance(section, dict):
-        return None
-    timestamps = [
-        value
-        for value in (
-            section.get("all"),
-            section.get("rated_at"),
-            section.get("watchlist"),
-            section.get("dropped_at"),
-            section.get("hold_at"),
-            section.get("completed_at"),
-        )
-        if value
-    ]
-    return max(timestamps) if timestamps else None

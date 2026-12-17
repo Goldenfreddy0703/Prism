@@ -3,20 +3,23 @@ from __future__ import annotations
 
 import time
 
-from resources.lib.meta.list_pipeline import get_list_store, make_list_id
+from resources.lib.meta.list_pipeline import get_list_store
 from resources.lib.modules.globals import g
 from resources.lib.simkl.library_cache import _attach_library_watch_fields, load_library_list_refs
 
 
 def load_library_status_refs(catalog: str, status: str) -> list[dict]:
     """Ordered membership refs for one library bucket (no full sync-row hydrate)."""
+    from resources.lib.simkl.library_sort import library_status_list_id, sort_library_refs
+
     store = get_list_store("library")
-    list_id = make_list_id(status)
-    return store.get_refs(
+    list_id = library_status_list_id(catalog, status)
+    refs = store.get_refs(
         catalog,
         list_id,
         lambda: load_library_list_refs(catalog, status),
     )
+    return sort_library_refs(list(refs), catalog, status)
 
 
 def library_status_page_sync_items(

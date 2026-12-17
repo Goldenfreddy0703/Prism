@@ -1,20 +1,15 @@
 """Post-sync episode catalog warm for library episode menus (Next Up, Continue Watching, etc.)."""
 from __future__ import annotations
 
-import datetime
 import time
 from typing import TYPE_CHECKING, Callable
 
 from resources.lib.modules.globals import g
-from resources.lib.simkl.library import _unwrap_sync_items, sync_entry_media_blob
 
 if TYPE_CHECKING:
     from resources.lib.database.simkl_sync.activities import SimklSyncDatabase
 
 EPISODE_WARM_BATCH_SIZE = 8
-CHANGES_POLL_INTERVAL_SEC = 24 * 60 * 60
-RECENT_WATCHED_SHOW_LIMIT = 100
-WATCHING_WARM_CAP = 50
 LAZY_WARM_SHOW_CAP = 10
 WATCHED_PAGE_SHOW_CAP = 40
 
@@ -56,65 +51,6 @@ def episode_warm_uses_raw_endpoint() -> bool:
     return g.get_bool_setting("simkl.syncEpisodeWarmFast", True)
 
 
-def show_ids_from_payload(payload) -> set[int]:
-    ids: set[int] = set()
-    if not payload:
-        return ids
-    for media_key in ("shows", "anime"):
-        for entry in _unwrap_sync_items(payload, media_key):
-            if not isinstance(entry, dict):
-                continue
-            blob = sync_entry_media_blob(entry, media_key)
-            simkl_id = (blob.get("ids") or {}).get("simkl")
-            if simkl_id is not None:
-                ids.add(int(simkl_id))
-    return ids
-
-
-def _active_watchlist_show_ids(db: "SimklSyncDatabase") -> set[int]:
-    ids: set[int] = set()
-    for status in ("watching", "plantowatch", "hold"):
-        for catalog in ("tv", "anime"):
-            for ref in db.get_shows_by_simkl_status(status, catalog=catalog):
-                if ref.get("simkl_id") is not None:
-                    ids.add(int(ref["simkl_id"]))
-    return ids
-
-
-def fetch_catalog_change_ids(db: "SimklSyncDatabase", *, force: bool = False) -> set[int]:
-    """Return Simkl IDs from GET /changes intersected with active watchlist shows."""
-    db.refresh_activities()
-    last_poll = int(db.activities.get("last_changes_poll") or 0)
-    now = int(time.time())
-    if not force and last_poll and (now - last_poll) < CHANGES_POLL_INTERVAL_SEC:
-        return set()
-
-    date_from = datetime.datetime.utcfromtimestamp(last_poll or (now - CHANGES_POLL_INTERVAL_SEC)).strftime(
-        "%Y-%m-%d"
-    )
-    payload = db.simkl_api.get_changes(date_from=date_from)
-    if not isinstance(payload, dict):
-        g.log(
-            f"Simkl /changes poll skipped (no payload); date_from={date_from}; last_poll unchanged",
-            "debug",
-        )
-        return set()
-
-    db.execute_sql("UPDATE activities SET last_changes_poll=? WHERE sync_id=1", (now,))
-    db.refresh_activities()
-
-    changed: set[int] = set()
-    for key in ("shows", "anime"):
-        for simkl_id in payload.get(key) or []:
-            try:
-                changed.add(int(simkl_id))
-            except (TypeError, ValueError):
-                continue
-
-    active = _active_watchlist_show_ids(db)
-    return changed & active
-
-
 def _show_row(db: "SimklSyncDatabase", simkl_id: int) -> dict | None:
     from resources.lib.database.simkl_sync.serial_sync import serial_tables
 
@@ -147,93 +83,6 @@ def show_catalog_is_warm(db: "SimklSyncDatabase", simkl_id: int) -> bool:
         (int(simkl_id),),
     )
     return row is not None
-
-
-def resolve_warm_targets(
-    db: "SimklSyncDatabase",
-    *,
-    delta_show_ids: set[int] | None = None,
-    changes_show_ids: set[int] | None = None,
-) -> list[tuple[dict, str]]:
-    """Return (show_row, bucket) pairs deduped by simkl_id (first bucket wins)."""
-    delta_show_ids = delta_show_ids or set()
-    changes_show_ids = changes_show_ids or set()
-    ordered: list[tuple[int, str]] = []
-
-    def add(ids: set[int], bucket: str) -> None:
-        seen = {show_id for show_id, _ in ordered}
-        for show_id in ids:
-            if show_id not in seen:
-                ordered.append((int(show_id), bucket))
-
-    watching_candidates: list[int] = []
-    for catalog in ("tv", "anime"):
-        rows = db.fetchall(
-            """
-            SELECT simkl_id, watched_episodes, needs_milling
-            FROM shows
-            WHERE COALESCE(simkl_status, '') = 'watching'
-              AND catalog = ?
-            """,
-            (catalog,),
-        )
-        for row in rows or []:
-            show_id = row.get("simkl_id")
-            if show_id is None:
-                continue
-            sid = int(show_id)
-            if show_catalog_is_warm(db, sid) and not row.get("needs_milling"):
-                continue
-            watching_candidates.append(sid)
-    add(set(watching_candidates[:WATCHING_WARM_CAP]), BUCKET_NEXT_UP)
-
-    bookmark_rows = db.fetchall(
-        """
-        SELECT DISTINCT e.simkl_show_id AS simkl_id, e.catalog AS catalog
-        FROM bookmarks AS b
-                 INNER JOIN episodes AS e ON e.simkl_id = b.simkl_id AND e.catalog = b.catalog
-        WHERE b.type = 'episode'
-        """
-    )
-    add({int(row["simkl_id"]) for row in bookmark_rows if row.get("simkl_id") is not None}, BUCKET_CONTINUE)
-
-    recent_rows = db.fetchall(
-        f"""
-        SELECT DISTINCT simkl_show_id AS simkl_id, catalog
-        FROM episodes
-        WHERE watched > 0 AND catalog IN ('tv', 'anime')
-        ORDER BY last_watched_at DESC
-        LIMIT {RECENT_WATCHED_SHOW_LIMIT}
-        """
-    )
-    add({int(row["simkl_id"]) for row in recent_rows if row.get("simkl_id") is not None}, BUCKET_WATCHED)
-
-    completed_rows = db.fetchall(
-        """
-        SELECT simkl_id
-        FROM shows
-        WHERE catalog IN ('tv', 'anime')
-          AND COALESCE(simkl_status, '') = 'completed'
-          AND COALESCE(watched_episodes, 0) > 0
-        """
-    )
-    add({int(row["simkl_id"]) for row in completed_rows if row.get("simkl_id") is not None}, BUCKET_WATCHED)
-
-    add(delta_show_ids, BUCKET_DELTA)
-    add(changes_show_ids, BUCKET_CATALOG)
-
-    targets: list[tuple[dict, str]] = []
-    for show_id, bucket in ordered:
-        if bucket not in (BUCKET_DELTA, BUCKET_CATALOG) and show_catalog_is_warm(db, show_id):
-            continue
-        if bucket == BUCKET_CATALOG and show_catalog_is_warm(db, show_id):
-            continue
-        row = _show_row(db, show_id)
-        if row:
-            targets.append((row, bucket))
-        else:
-            targets.append(({"simkl_id": show_id}, bucket))
-    return targets
 
 
 def _show_title(show_row: dict) -> str:
@@ -379,12 +228,12 @@ def warm_episode_catalogs(
 
 def _nextup_episode_rows_for_catalog(db: "SimklSyncDatabase", catalog: str) -> list[dict]:
     from resources.lib.database.simkl_sync.serial_sync import serial_profile_scope
-    from resources.lib.modules.globals import g
-
+    from resources.lib.simkl.library_sort import get_nextup_sort
     from resources.lib.simkl.menu_helpers import nextup_is_limited, nextup_list_is_paged, nextup_page_size
 
     profile = "anime" if catalog == "anime" else "tv"
-    sort_last = g.get_int_setting("nextup.sort") == 1
+
+    sort_last = get_nextup_sort(catalog) == 1
     limit = nextup_page_size() if nextup_is_limited() or nextup_list_is_paged() else 50
     with serial_profile_scope(db, profile):
         rows = db.get_nextup_episodes(sort_last, catalog=catalog) or []
@@ -664,6 +513,32 @@ def refresh_scoped_parent_shows_for_paint(db: "SimklSyncDatabase", catalog: str)
     return stats
 
 
+_post_sync_episode_menu_warm = False
+
+
+def mark_post_sync_episode_menu_warm() -> None:
+    """Foundation or episode-delta sync finished; warm the three episode menus after the dialog closes."""
+    global _post_sync_episode_menu_warm
+    _post_sync_episode_menu_warm = True
+
+
+def start_post_sync_episode_menu_warm_if_pending() -> None:
+    """Queue the listed-episode warm after the sync dialog has already closed.
+
+    A new plugin run does the work. The sync invoker does not keep background threads,
+    and the progress dialog is not held open for this.
+    """
+    global _post_sync_episode_menu_warm
+    if not _post_sync_episode_menu_warm:
+        return
+    _post_sync_episode_menu_warm = False
+    import xbmc
+
+    xbmc.executebuiltin(
+        'RunPlugin("plugin://plugin.video.prism/?action=warmLibraryEpisodeMenus")'
+    )
+
+
 def warm_library_episode_catalog(
     db: "SimklSyncDatabase",
     catalog: str,
@@ -727,38 +602,12 @@ def refresh_nextup_listed_episodes(db: "SimklSyncDatabase", catalog: str) -> int
     return refresh_listed_episodes_for_menu_bucket(db, catalog, BUCKET_NEXT_UP)
 
 
-def run_post_sync_episode_warm(
-    db: "SimklSyncDatabase",
-    *,
-    payload,
-    force: bool = False,
-    notify_silent: bool = False,
-    on_progress: Callable[[int, int, str, str], None] | None = None,
-) -> int:
-    changes_ids = fetch_catalog_change_ids(db, force=force)
-    delta_ids = show_ids_from_payload(payload)
-    targets = resolve_warm_targets(
-        db,
-        delta_show_ids=delta_ids,
-        changes_show_ids=changes_ids,
-    )
-    if targets:
-        g.log(f"Simkl episode catalog warm: {len(targets)} show(s)", "info")
-    warmed = warm_episode_catalogs(
-        db,
-        targets,
-        on_progress=on_progress,
-        notify_silent=notify_silent,
-    )
-    return warmed
 
 
 def schedule_lazy_episode_warm(db: "SimklSyncDatabase", show_ids: set[int] | list[int]) -> None:
     """On-demand episode catalog warm for Next Up / Continue Watching menus."""
     if not show_ids:
         return
-
-    import threading
 
     ids = [int(show_id) for show_id in show_ids if show_id is not None]
     unwarmed = [show_id for show_id in ids if not show_catalog_is_warm(db, show_id)]
@@ -783,7 +632,7 @@ def schedule_lazy_episode_warm(db: "SimklSyncDatabase", show_ids: set[int] | lis
 
     from resources.lib.common.thread_pool import defer_background
 
-    defer_background(_warm)
+    defer_background(_warm, name="lazy-episode-warm")
 
 
 def run_episode_menu_warm(db: "SimklSyncDatabase") -> None:

@@ -35,31 +35,6 @@ class SimklSyncDatabase(database.SimklSyncDatabase):
     def remove_bookmark(self, simkl_id):
         self.execute_sql("DELETE FROM bookmarks WHERE simkl_id=?", (simkl_id,))
 
-    def get_all_bookmark_items(self, mediatype):
-        """Legacy accessor — prefer get_continue_watching(catalog)."""
-        if mediatype == "movie":
-            return self._continue_watching_movies(set())
-        rows = self.fetchall(
-            """
-            SELECT ep.simkl_show_id   AS simkl_show_id,
-                   ep.simkl_id        AS simkl_id,
-                   ep.season          AS season_x,
-                   ep.number          AS episode_x,
-                   bm.resume_time     AS progress,
-                   em.value           AS episode,
-                   sm.value           AS show
-            FROM bookmarks AS bm
-                     INNER JOIN episodes AS ep
-                                ON bm.simkl_id = ep.simkl_id AND bm.catalog = ep.catalog
-                     LEFT JOIN episodes_meta AS em
-                               ON ep.simkl_id = em.id AND em.type = 'simkl'
-                     LEFT JOIN shows_meta AS sm
-                               ON ep.simkl_show_id = sm.id AND sm.type = 'simkl'
-            WHERE bm.type = 'episode'
-            ORDER BY Datetime(bm.paused_at) DESC
-            """
-        )
-        return self.wrap_in_simkl_object(rows)
 
     def get_bookmarked_episode_for_show(self, simkl_show_id: int) -> tuple[int, int] | None:
         """Most recent in-progress episode for a show (resume helper)."""

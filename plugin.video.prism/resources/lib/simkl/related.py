@@ -1,6 +1,7 @@
 """Simkl detail recommendations and anime franchise relations."""
 from __future__ import annotations
 
+import re
 from typing import Any
 from urllib.parse import quote
 from urllib.parse import urlencode
@@ -56,6 +57,76 @@ def detail_target_from_action_args(action_args: dict[str, Any] | None) -> tuple[
     return catalog, int(show_id)
 
 
+_SEASON_ONE_RELATION = re.compile(r"^season\s*1(?:\b|$)", re.IGNORECASE)
+
+
+def _relation_entry_simkl_id(entry: dict[str, Any]) -> int | None:
+    ids = entry.get("ids") or {}
+    raw = ids.get("simkl_id") if ids.get("simkl_id") is not None else ids.get("simkl")
+    if raw is None:
+        return None
+    try:
+        return int(raw)
+    except (TypeError, ValueError):
+        return None
+
+
+def _relation_art_path(entry: dict[str, Any], field: str) -> str | None:
+    value = entry.get(field)
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+def art_path_from_anime_relations(detail: dict[str, Any] | None, field: str) -> str | None:
+    """
+    Simkl anime detail ``relations`` often carry franchise art on season 1 (or lowest
+    related simkl id). Use when the current part/season row has no ``logo`` / ``fanart``.
+    """
+    if not isinstance(detail, dict) or field not in ("logo", "fanart", "poster"):
+        return None
+    relations = detail.get("relations")
+    if not isinstance(relations, list) or not relations:
+        return None
+
+    for entry in relations:
+        if not isinstance(entry, dict):
+            continue
+        path = _relation_art_path(entry, field)
+        if not path:
+            continue
+        relation_type = str(entry.get("relation_type") or "").strip()
+        if relation_type and _SEASON_ONE_RELATION.match(relation_type):
+            return path
+
+    best_id: int | None = None
+    best_path: str | None = None
+    for entry in relations:
+        if not isinstance(entry, dict):
+            continue
+        path = _relation_art_path(entry, field)
+        if not path:
+            continue
+        sid = _relation_entry_simkl_id(entry)
+        if sid is None:
+            if best_path is None:
+                best_path = path
+            continue
+        if best_id is None or sid < best_id:
+            best_id = sid
+            best_path = path
+    return best_path
+
+
+def logo_path_from_anime_relations(detail: dict[str, Any] | None) -> str | None:
+    return art_path_from_anime_relations(detail, "logo")
+
+
+def fanart_path_from_anime_relations(detail: dict[str, Any] | None) -> str | None:
+    return art_path_from_anime_relations(detail, "fanart")
+
+
 def _fetch_detail(catalog: str, simkl_id: int, *, prefer_anime: bool = False) -> dict[str, Any] | None:
     from resources.lib.simkl.ids import anime_api_path, movie_api_path, show_api_path
 
@@ -91,6 +162,8 @@ def _related_entry_to_sync(entry: dict[str, Any], *, relation_label: bool = Fals
         "year": entry.get("year"),
         "release_date": f"{entry.get('year')}-01-01" if entry.get("year") else None,
         "poster": entry.get("poster"),
+        "fanart": entry.get("fanart"),
+        "logo": entry.get("logo"),
         "url": entry.get("url"),
         "type": entry.get("type"),
         "anime_type": entry.get("anime_type"),

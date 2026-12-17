@@ -7,6 +7,24 @@ if TYPE_CHECKING:
     from resources.lib.database.simkl_sync.database import SimklSyncDatabase
 
 
+def decode_info_blob(raw: Any) -> dict[str, Any]:
+    """Stored info/art blob as a dict (the DB layer unpickles; older rows may still hold JSON text)."""
+    if isinstance(raw, dict):
+        return raw
+    if not raw:
+        return {}
+    import json
+    import pickle
+
+    for loader in (pickle.loads, json.loads):
+        try:
+            parsed = loader(raw)
+            return parsed if isinstance(parsed, dict) else {}
+        except (TypeError, ValueError, pickle.UnpicklingError):
+            continue
+    return {}
+
+
 def profile_for_catalog(catalog: str | None) -> str:
     return "anime" if (catalog or "").lower() == "anime" else "tv"
 
@@ -34,10 +52,6 @@ def paint_cache_type_for_media_type(media_type: str, catalog: str | None = None)
 
 def sync_show_table_for_catalog(catalog: str | None) -> str:
     return "shows"
-
-
-def catalog_for_profile(profile: str | None) -> str:
-    return "anime" if (profile or "").lower() == "anime" else "tv"
 
 
 def partition_simkl_ids(
@@ -101,36 +115,6 @@ def fetch_show_row(
             f"SELECT {columns} FROM {st.show} WHERE simkl_id=?{cat_sql}",
             (int(simkl_id),) + cat_params,
         )
-
-
-def episode_table_for_catalog(catalog: str | None) -> str:
-    return "episodes"
-
-
-def fetch_episode_watched_row(
-    db: SimklSyncDatabase,
-    catalog: str,
-    *,
-    episode_id: int | None = None,
-    show_id: int | None = None,
-    season: int | None = None,
-    episode: int | None = None,
-) -> dict[str, Any] | None:
-    from resources.lib.database.simkl_sync.serial_sync import catalog_filter_sql, serial_tables
-
-    st = serial_tables(profile_for_catalog(catalog))
-    cat_sql, cat_params = catalog_filter_sql(st)
-    if show_id is not None and season is not None and episode is not None:
-        return db.fetchone(
-            f"SELECT watched FROM {st.episode} WHERE simkl_show_id = ? AND season = ? AND number = ?{cat_sql}",
-            (int(show_id), int(season), int(episode)) + cat_params,
-        )
-    if episode_id is not None:
-        return db.fetchone(
-            f"SELECT watched FROM {st.episode} WHERE simkl_id = ?{cat_sql}",
-            (int(episode_id),) + cat_params,
-        )
-    return None
 
 
 def fetch_show_rows_by_ids(

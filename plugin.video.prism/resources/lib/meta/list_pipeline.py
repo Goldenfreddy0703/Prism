@@ -8,6 +8,7 @@ from typing import Callable
 
 from resources.lib.discover.catalog_store import (
     CATALOG_CACHE_TTL,
+    DISCOVER_LIST_ORDER_TTL,
     get_list_order,
     save_list_order,
     sync_items_for_refs,
@@ -92,6 +93,18 @@ class PaginatedListStore:
         for key in list(_ITEMS_RAM_CACHE.keys()):
             if key[:2] == prefix:
                 _ITEMS_RAM_CACHE.pop(key, None)
+
+    def forget_order(self, catalog: str | None = None) -> None:
+        """Drop cached list order so the next open rebuilds it."""
+        if catalog is None:
+            for key in list(_ORDER_RAM_CACHE):
+                if key[0] == self.namespace:
+                    _ORDER_RAM_CACHE.pop(key, None)
+            return
+        prefix = (self.namespace, catalog)
+        for key in list(_ORDER_RAM_CACHE):
+            if key[:2] == prefix:
+                _ORDER_RAM_CACHE.pop(key, None)
 
     def load_page_items(
         self,
@@ -261,6 +274,28 @@ class PaginatedListStore:
             persist_order=persist_order,
         )
         return simkl_refs(sync_items)
+
+    def load_refs_from_order_or(
+        self,
+        catalog: str,
+        list_id: str,
+        refs_loader: Callable[[], list[dict]],
+        *,
+        persist_order: bool = True,
+    ) -> list[dict]:
+        """Return saved menu order, or build refs via refs_loader without normalizing full payloads."""
+        refs = self._memory_order(catalog, list_id)
+        if refs is None and persist_order and self.namespace == "discover":
+            refs = get_list_order(catalog, list_id)
+        if refs:
+            self._remember_order(catalog, list_id, refs)
+            return refs
+        refs = refs_loader() or []
+        if refs and persist_order and self.namespace == "discover":
+            save_list_order(catalog, list_id, refs)
+        if refs:
+            self._remember_order(catalog, list_id, refs)
+        return refs
 
     def get_refs(
         self,
@@ -515,7 +550,8 @@ _STORES: dict[str, PaginatedListStore] = {}
 def get_list_store(namespace: str) -> PaginatedListStore:
     store = _STORES.get(namespace)
     if store is None:
-        store = PaginatedListStore(namespace)
+        ttl = DISCOVER_LIST_ORDER_TTL if namespace == "discover" else LIST_CACHE_TTL
+        store = PaginatedListStore(namespace, ttl=ttl)
         _STORES[namespace] = store
     return store
 
@@ -537,34 +573,6 @@ def clear_ram_cache(namespace: str | None = None) -> None:
     with _materialize_lock:
         _materialized_keys.difference_update(key for key in _materialized_keys if key[0] == namespace)
         _catalog_upsert_keys.difference_update(key for key in _catalog_upsert_keys if key[0] == namespace)
-
-
-def defer_browse_page_persist(
-    catalog: str,
-    rows: list[dict],
-    *,
-    profile: str = "browse",
-) -> None:
-    """Background seed simkl_sync + display_meta stamp after menu returns."""
-    if not rows:
-        return
-    snapshot = [dict(row) for row in rows if isinstance(row, dict)]
-
-    def _work() -> None:
-        from resources.lib.modules.globals import g
-
-        g.ensure_addon()
-        try:
-            seed_browse_page(catalog, snapshot)
-            from resources.lib.meta.page_materialize import schedule_browse_page_stamp_background
-
-            schedule_browse_page_stamp_background(catalog, simkl_refs(snapshot), profile=profile)
-        except Exception:
-            g.log_stacktrace()
-
-    from resources.lib.common.thread_pool import defer_background
-
-    defer_background(_work, name="prism-browse-persist")
 
 
 def defer_drilldown_persist(
@@ -615,6 +623,13 @@ def defer_drilldown_persist(
                 db.prune_orphan_anime_seasons(show_id_local)
             if scope_local == "seasons":
                 db._format_seasons_local(show_id_local)
+                from resources.lib.pipeline.drilldown_page import warm_episode_drilldown_caches_for_show
+
+                warm_episode_drilldown_caches_for_show(
+                    show_id_local,
+                    catalog_local,
+                    db=db,
+                )
             elif scope_local == "episodes" and season is not None:
                 db._format_episodes_local(show_id_local, season_key(show_id_local, int(season)))
             elif scope_local == "flat":
@@ -627,15 +642,6 @@ def defer_drilldown_persist(
     from resources.lib.common.thread_pool import defer_background
 
     defer_background(_work, name="prism-drilldown-persist")
-
-
-def defer_mixed_browse_persist(rows: list[dict], *, profile: str = "browse") -> None:
-    from resources.lib.simkl.media_ref import partition_by_catalog
-
-    movies, tv, anime = partition_by_catalog(rows)
-    for catalog, group in (("movie", movies), ("tv", tv), ("anime", anime)):
-        if group:
-            defer_browse_page_persist(catalog, group, profile=profile)
 
 
 def seed_browse_page(catalog: str, items: list[dict]) -> list[dict]:
@@ -691,48 +697,3 @@ def resolve_list_flags(
     return flags
 
 
-def render_list_page(
-    strategy: str,
-    catalog: str,
-    items: list[dict],
-    list_builder,
-    *,
-    list_kwargs: dict | None = None,
-    refs: list[dict] | None = None,
-    payload_rows: list[dict] | None = None,
-    seeded: bool = True,
-    **kwargs,
-) -> None:
-    """Route browse menus through paint-first (Seren sync) path."""
-    from resources.lib.modules.globals import g
-
-    if not items and not refs:
-        g.cancel_directory()
-        return
-
-    merged = dict(list_kwargs or {})
-    merged.update(kwargs)
-    flags = resolve_list_flags(
-        merged,
-        seeded=seeded,
-        preloaded=bool(merged.get("preloaded_paint_rows")),
-        preloaded_paint_complete=bool(merged.get("preloaded_paint_complete")),
-    )
-    merged.update(flags)
-
-    if strategy == "paint_first":
-        from resources.lib.discover.sync_bridge import simkl_refs
-        from resources.lib.meta.list_paint import render_fast_title_list
-        from resources.lib.pipeline.catalog_page import CatalogPagePipeline
-
-        page_refs = refs or simkl_refs(items)
-        CatalogPagePipeline.open_discover(
-            catalog,
-            page_refs,
-            list_builder,
-            list_kwargs=merged,
-            payload_rows=payload_rows or items,
-        )
-        return
-
-    raise ValueError(f"Unknown list pipeline strategy: {strategy}")

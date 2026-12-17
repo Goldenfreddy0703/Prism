@@ -29,12 +29,15 @@ _PARENT_REFRESH_POLL_INTERVAL_SEC = 1.0
 
 def _service_shutdown() -> None:
     """Service exit hook."""
+    g.log("Service shutdown: start", "info")
     try:
-        from resources.lib.common.thread_pool import release_global_executors
+        from resources.lib.common.thread_pool import log_alive_threads, release_global_executors, stop_sync_db_pools
 
         release_global_executors(wait=False, cancel_futures=True)
+        stop_sync_db_pools()
+        log_alive_threads("Service")
     except Exception:
-        pass
+        g.log_stacktrace()
 
 
 def _run_kodi_watched_bridge_poller(monitor: PrismMonitor) -> None:
@@ -127,6 +130,13 @@ try:
 except Exception:
     g.log_stacktrace()
 
+try:
+    from resources.lib.discover.cdn_warm import maybe_warm_discover_cdn
+
+    maybe_warm_discover_cdn()
+except Exception:
+    g.log_stacktrace()
+
 monitor = PrismMonitor()
 _bridge_poller_thread: threading.Thread | None = None
 _parent_refresh_poller_thread: threading.Thread | None = None
@@ -167,15 +177,19 @@ try:
 
     _run_plugin("torrentCacheCleanup")
 
+    # Wait on the long-lived monitor: throwaway Monitors (g.wait_for_abort) don't wake on Kodi exit.
     while not monitor.abortRequested():
         _run_plugin("runMaintenance")
-        if not g.wait_for_abort(15):
-            _run_plugin("syncSimklActivities")
-        if not g.wait_for_abort(15):
-            _run_plugin("cleanOrphanedMetadata")
-        if not g.wait_for_abort(15):
-            _run_plugin("updateLocalTimezone")
-        if g.wait_for_abort(60 * randint(13, 17)):
+        if monitor.waitForAbort(15):
+            break
+        _run_plugin("syncSimklActivities")
+        if monitor.waitForAbort(15):
+            break
+        _run_plugin("cleanOrphanedMetadata")
+        if monitor.waitForAbort(15):
+            break
+        _run_plugin("updateLocalTimezone")
+        if monitor.waitForAbort(60 * randint(13, 17)):
             break
 finally:
     _service_shutdown()

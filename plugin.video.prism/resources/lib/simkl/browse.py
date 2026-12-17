@@ -376,7 +376,8 @@ def get_tmdb_genres(catalog: str) -> list[dict[str, Any]]:
         return []
     tmdb = TMDBAPI()
     media_type = "movie" if catalog == "movie" else "tv"
-    payload = tmdb.get_json_cached(
+    # Uncached: @use_cache above already caches successes; the inner cache kept None from failed calls.
+    payload = tmdb.get_json(
         f"genre/{media_type}/list",
         raw=True,
         language=tmdb.lang_full_code,

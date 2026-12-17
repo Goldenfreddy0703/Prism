@@ -38,18 +38,6 @@ def _catalog_for_info(info: dict[str, Any]) -> str:
     return "show"
 
 
-def library_status_catalog(info: dict[str, Any]) -> str:
-    """Simkl sync table key for list status (movie, tv, or anime)."""
-    from resources.lib.simkl.catalog import is_anime_movie_info
-
-    if is_anime_movie_info(info):
-        return "anime"
-    mediatype = (info.get("mediatype") or "").lower()
-    if mediatype in ("movie", "movies"):
-        return "movie"
-    return library_hub_catalog(info)
-
-
 def library_hub_catalog(info: dict[str, Any]) -> str:
     """My Library hub key: movie, tv, or anime (for list cache + menus)."""
     from resources.lib.simkl.catalog import is_anime_movie_info
@@ -233,16 +221,15 @@ def resolved_watched_status_from_response(
     return None
 
 
-def resolved_status_from_response(response: dict[str, Any] | None, info: dict[str, Any]) -> str | None:
-    """Backward-compatible alias for mark-watched flows."""
-    return resolved_watched_status_from_response(response, info)
-
-
 def library_row_id(info: dict[str, Any]) -> int | None:
     """Simkl row id used in movies/shows table for list status updates."""
     mediatype = (info.get("mediatype") or "").lower()
     if mediatype in ("movie", "movies"):
         return int(info["simkl_id"]) if info.get("simkl_id") else None
+    # Episodes and seasons use the parent show id, same as TV. Anime episode ids are not show rows.
+    if mediatype in ("episode", "season"):
+        show_id = show_id_from_info(info)
+        return int(show_id) if show_id else None
     if mediatype == "tvshow" or library_hub_catalog(info) == "anime":
         return int(info["simkl_id"]) if info.get("simkl_id") else None
     show_id = show_id_from_info(info)

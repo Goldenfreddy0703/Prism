@@ -10,51 +10,8 @@ _SESSION_TTL_SEC = 30 * 60
 _MAX_PAYLOAD_BYTES = 180000
 _PROP_PREFIX = "prism_list_cache_"
 _EXPIRE_PREFIX = "prism_list_cache_exp_"
-_BROWSE_MAT_PREFIX = "prism_browse_mat_"
-_BROWSE_MAT_EXPIRE = "prism_browse_mat_exp_"
 _EPISODE_PAGE_PREFIX = "prism_episode_page_"
 _EPISODE_PAGE_EXPIRE = "prism_episode_page_exp_"
-
-
-def page_list_window_key(
-    catalog: str,
-    refs: list[dict],
-    *,
-    mixed_list: bool,
-    paint_profile: str,
-    hide_unaired: bool,
-    hide_watched: bool,
-    prefer_rich_payload: bool = False,
-) -> str:
-    """Stable key for Otaku-style Kodi window list cache (survives plugin invoker exit)."""
-    from resources.lib.meta.paint_cache import page_cache_catalog, page_paint_cache_key
-
-    cache_catalog = page_cache_catalog(catalog, refs, mixed_list=mixed_list)
-    key_tuple = page_paint_cache_key(
-        cache_catalog,
-        refs,
-        hide_unaired=hide_unaired,
-        hide_watched=hide_watched,
-        paint_profile=paint_profile,
-        prefer_rich_payload=prefer_rich_payload,
-    )
-    return hashlib.sha1(repr(key_tuple).encode("utf-8")).hexdigest()
-
-
-def serialize_page_rows_for_window(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Slim rows for window property storage (pre-built list payloads, no cast blobs)."""
-    from resources.lib.meta.profiles import MetaProfile
-    from resources.lib.meta.storage import slim_db_row
-
-    packed: list[dict[str, Any]] = []
-    for row in rows:
-        if not isinstance(row, dict):
-            continue
-        slim = slim_db_row(row, profile=MetaProfile.LIST, slim_art=False)
-        slim.pop("simkl_object", None)
-        slim["_menu_display_ready"] = True
-        packed.append(slim)
-    return packed
 
 
 def serialize_episode_page_rows_for_window(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -87,6 +44,19 @@ def _home_window():
 
 
 def _read_window_payload(
+    disk_key: str,
+    *,
+    prop_prefix: str,
+    expire_prefix: str,
+) -> list[dict[str, Any]] | None:
+    from resources.lib.meta.menu_perf import note_cache_lookup
+
+    payload = _read_window_payload_uncounted(disk_key, prop_prefix=prop_prefix, expire_prefix=expire_prefix)
+    note_cache_lookup("window_cache", payload is not None)
+    return payload
+
+
+def _read_window_payload_uncounted(
     disk_key: str,
     *,
     prop_prefix: str,
@@ -170,55 +140,6 @@ def set_window_page_items(disk_key: str, items: list[dict[str, Any]]) -> None:
         items,
         prop_prefix=_PROP_PREFIX,
         expire_prefix=_EXPIRE_PREFIX,
-    )
-
-
-def clear_window_page(disk_key: str) -> None:
-    _clear_window_payload(
-        disk_key,
-        prop_prefix=_PROP_PREFIX,
-        expire_prefix=_EXPIRE_PREFIX,
-    )
-
-
-def browse_materialize_window_key(
-    source: str,
-    catalog: str,
-    list_id: str | None,
-    page: int | None,
-) -> str:
-    """Stable key for materialized browse pages (survives plugin invoker exit)."""
-    return "bmat|{0}|{1}|{2}|{3}".format(
-        str(source or ""),
-        str(catalog or ""),
-        str(list_id or ""),
-        max(1, int(page or 1)),
-    )
-
-
-def get_browse_materialized_items(disk_key: str) -> list[dict[str, Any]] | None:
-    from resources.lib.modules.globals import g
-
-    if not g.kodi_menu_caching_enabled():
-        return None
-    return _read_window_payload(
-        disk_key,
-        prop_prefix=_BROWSE_MAT_PREFIX,
-        expire_prefix=_BROWSE_MAT_EXPIRE,
-    )
-
-
-def set_browse_materialized_items(disk_key: str, items: list[dict[str, Any]]) -> None:
-    from resources.lib.modules.globals import g
-
-    if not g.kodi_menu_caching_enabled() or not items:
-        return
-    slim = serialize_page_rows_for_window(items)
-    _write_window_payload(
-        disk_key,
-        slim,
-        prop_prefix=_BROWSE_MAT_PREFIX,
-        expire_prefix=_BROWSE_MAT_EXPIRE,
     )
 
 

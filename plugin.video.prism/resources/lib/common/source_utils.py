@@ -630,7 +630,7 @@ def _parse_anime_pack_episode_index(release_title: str, simple_info: dict) -> in
     """
     if not simple_info.get("isanime"):
         return None
-    cleaned = clean_title(release_title)
+    cleaned = _strip_release_number_noise(release_title)
     if not cleaned:
         return None
     haystack = f" {cleaned} "
@@ -642,12 +642,16 @@ def _parse_anime_pack_episode_index(release_title: str, simple_info: dict) -> in
             if not candidate or len(candidate) < 2:
                 continue
             for title_variant in _cour_episode_title_variants(candidate):
-                match = re.search(
-                    rf"(?:^|\s){re.escape(title_variant)}(?:\s|[\-\[\(])+(\d{{1,4}})(?!\d)",
-                    haystack,
+                # A folder range such as "01-25" is cleaned to a number before the
+                # filename. The file's own number is the later one, so use that.
+                matches = list(
+                    re.finditer(
+                        rf"(?:^|\s){re.escape(title_variant)}(?:\s|[\-\[\(])+(\d{{1,4}})(?!\d)",
+                        haystack,
+                    )
                 )
-                if match:
-                    return int(match.group(1))
+                if matches:
+                    return int(matches[-1].group(1))
     if _release_show_title_loose(release_title, simple_info):
         dash = re.search(
             r" - (\d{1,4})(?!\d)(?:\.(?:mkv|mp4|avi|wmv|m4v|ts|m2ts|webm|iso)|\s|\[|$)",
@@ -864,7 +868,7 @@ def _release_matches_anime_pack_episode_token(
         return False
     if not _release_show_title_loose(release_title, simple_info):
         return False
-    haystack = f" {clean_title(release_title)} "
+    haystack = f" {_strip_release_number_noise(release_title)} "
     ep_int = str(int(episode))
     ep_fill = str(episode).zfill(2)
     ep_fill3 = str(episode).zfill(3)
@@ -919,12 +923,61 @@ def _release_matches_specials_menu_episode(release_title: str, episode: str) -> 
     return False
 
 
+_RELEASE_RESOLUTION_NOISE = re.compile(r"\b(?:2160|1440|1080|720|576|480)p\b|\b(?:4|8)k\b", re.IGNORECASE)
+_RELEASE_AUDIO_CHANNEL_NOISE = re.compile(r"\b(?:2 0|5 1|7 1)(?: ?ch)?\b|\b(?:2|6|8)ch\b", re.IGNORECASE)
+_RELEASE_SIZE_NOISE = re.compile(r"\b\d+(?: \d+)? ?(?:gb|mb|kib|mib|gib)\b", re.IGNORECASE)
+_EXPLICIT_SEASON_EPISODE = re.compile(r"s0*(\d{1,2})((?:e0*\d{1,4})+)(?!\d)", re.IGNORECASE)
+_EXPLICIT_X_EPISODE = re.compile(r"(?<!\d)(\d{1,2})x0*(\d{1,4})(?!\d)", re.IGNORECASE)
+
+
+def _strip_release_number_noise(release_title: str) -> str:
+    """Drop resolution, audio-channel, and size tags so they are not read as episode numbers."""
+    text = clean_title(release_title)
+    text = _RELEASE_RESOLUTION_NOISE.sub(" ", text)
+    text = _RELEASE_AUDIO_CHANNEL_NOISE.sub(" ", text)
+    text = _RELEASE_SIZE_NOISE.sub(" ", text)
+    return _WHITESPACE.sub(" ", text).strip()
+
+
+def _explicit_season_episode_pairs(release_title: str) -> set[tuple[int, int]]:
+    compact = clean_title(release_title).replace(" ", "")
+    pairs: set[tuple[int, int]] = set()
+    for match in _EXPLICIT_SEASON_EPISODE.finditer(compact):
+        season = int(match.group(1))
+        for episode in re.findall(r"e0*(\d{1,4})", match.group(2), re.IGNORECASE):
+            pairs.add((season, int(episode)))
+    for match in _EXPLICIT_X_EPISODE.finditer(compact):
+        pairs.add((int(match.group(1)), int(match.group(2))))
+    return pairs
+
+
+def _requested_season_episode_pairs(simple_info: dict) -> set[tuple[int, int]]:
+    pairs: set[tuple[int, int]] = set()
+    for _label, season, episode in _anime_cloud_coordinate_sets(simple_info):
+        try:
+            pairs.add((int(season), int(episode)))
+        except (TypeError, ValueError):
+            continue
+    return pairs
+
+
+def _explicit_coordinates_conflict(release_title: str, simple_info: dict) -> bool:
+    """True when the filename states a season/episode that is not the one requested."""
+    found = _explicit_season_episode_pairs(release_title)
+    if not found:
+        return False
+    requested = _requested_season_episode_pairs(simple_info)
+    if not requested:
+        return False
+    return found.isdisjoint(requested)
+
+
 def _release_matches_absolute_episode(release_title: str, absolute_number: str) -> bool:
     if absolute_number in (None, ""):
         return False
     abs_num = str(absolute_number).lstrip("0") or "0"
     padded = str(absolute_number).zfill(3)
-    haystack = f" {release_title} "
+    haystack = f" {_strip_release_number_noise(release_title)} "
     for needle in (
         f" {padded} ",
         f" {abs_num} ",
@@ -961,6 +1014,8 @@ def _anime_cloud_coordinate_sets(simple_info: dict) -> list[tuple[str, str, str]
 
 def cloud_loose_episode_match(release_title: str, simple_info: dict) -> bool:
     """Loose episode matching for cloud files when release-group prefixes break anchored regex."""
+    if _explicit_coordinates_conflict(release_title, simple_info):
+        return False
     release_title = clean_title(release_title)
     if simple_info.get("isanime"):
         if not _release_show_title_loose(release_title, simple_info):
@@ -1029,6 +1084,8 @@ def cloud_episode_item_matches(
     file_title: str | None = None,
 ) -> bool:
     """Return True when a cloud file path matches the requested episode."""
+    if _explicit_coordinates_conflict(file_title or release_title, simple_info):
+        return False
     match_title = clean_title(release_title)
     file_title_clean = clean_title(file_title) if file_title else match_title
 
@@ -1544,9 +1601,10 @@ def get_best_episode_match_cloud(dict_key, dictionary_list, item_information, si
 
     if not matches:
         legacy = get_best_episode_match(dict_key, dictionary_list, item_information)
+        token = None if legacy is not None else _pick_file_by_episode_token(dict_key, dictionary_list, simple_info)
         if legacy is not None:
             return legacy
-        return _pick_file_by_episode_token(dict_key, dictionary_list, simple_info)
+        return token
 
     menu_ep = _menu_episode_int(simple_info)
 

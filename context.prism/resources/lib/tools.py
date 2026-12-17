@@ -51,7 +51,7 @@ def anime_source_from_list_context() -> bool:
     if "list_id=anime_" in combined:
         return True
     anime_actions = (
-        "discoveranime",
+        "animehome",
         "myanime",
         "ondeckanime",
         "animenextup",

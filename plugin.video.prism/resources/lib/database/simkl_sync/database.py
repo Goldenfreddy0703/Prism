@@ -12,7 +12,6 @@ import xbmcgui
 from resources.lib.common import tools
 from resources.lib.common.thread_pool import ThreadPool
 from resources.lib.database import Database
-from resources.lib.modules.exceptions import InvalidMediaTypeException
 from resources.lib.modules.exceptions import UnsupportedProviderType
 from resources.lib.modules.globals import g
 from resources.lib.discover.normalize import _int_or_none
@@ -290,8 +289,7 @@ class SimklSyncDatabase(Database):
         if int(getattr(g, "PLUGIN_HANDLE", 0) or 0) <= 0:
             self._migrate_provider_cast_art_only_policy()
             self._migrate_episode_watch_state_repair()
-            self._migrate_anime_title_slots_repair()
-            self._migrate_anime_title_slots_repair_v2()
+            self._migrate_anime_title_slots_v3()
         self._migrate_activities_slim_schema()
         self._migrate_season_composite_identity()
 
@@ -322,13 +320,6 @@ class SimklSyncDatabase(Database):
 
         ensure_catalog_tables(self)
         ensure_library_cache_tables(self)
-
-    def consume_list_enrichment_refs(self) -> tuple[list[dict], str | None]:
-        """Return and clear the first refs batch queued during the last paint-first list load."""
-        batches = self.consume_list_enrichment_batches()
-        if not batches:
-            return [], None
-        return batches[0]
 
     def consume_list_enrichment_batches(self) -> list[tuple[list[dict], str]]:
         """Return and clear all refs batches queued during the last paint-first list load."""
@@ -393,6 +384,31 @@ class SimklSyncDatabase(Database):
             }
         return row
 
+    def _prefetch_page_casts(self, rows: list, entity: str) -> None:
+        """Simkl detail wave first (thin rows learn their imdb/mal ids), then one IMDb + one AniList batch."""
+        from resources.lib.simkl.detail_gates import simkl_detail_needed
+
+        thin = []
+        for row in rows or []:
+            if not isinstance(row, dict):
+                continue
+            # Decide noop before the wave mutates the row, so fetched detail still gets persisted.
+            row["_sync_noop"] = self.metadataHandler._sync_update_noop(row, entity)
+            if not row["_sync_noop"] and simkl_detail_needed(row):
+                thin.append(row)
+        if len(thin) > 1:
+            for row in thin:
+                self.task_queue.put(self.metadataHandler._ensure_sync_simkl_bundle, row, entity)
+            self.task_queue.wait_completion()
+        self._prefetch_imdb_cast(rows)
+        self._prefetch_anilist_cast(rows)
+
+    def _row_sync_noop(self, row: dict, entity: str) -> bool:
+        noop = row.pop("_sync_noop", None)
+        if noop is None:
+            noop = self.metadataHandler._sync_update_noop(row, entity)
+        return noop
+
     def _prefetch_imdb_cast(self, rows: list) -> None:
         """One IMDb cast request for the page. Workers must not call GraphQL per title."""
         from resources.lib.indexers.imdb import thread_imdb_api
@@ -410,15 +426,18 @@ class SimklSyncDatabase(Database):
         for row in rows:
             if not isinstance(row, dict):
                 continue
-            row["_imdb_cast_batched"] = True
             cast = row.get("cast")
             if isinstance(cast, list) and cast:
+                row["_imdb_cast_batched"] = True
                 continue
-            if isinstance(row.get("imdb_object"), dict):
+            imdb_obj = row.get("imdb_object")
+            if isinstance(imdb_obj, dict) and imdb_obj.get("cast"):
+                row["_imdb_cast_batched"] = True
                 continue
             imdb_id = _normalize_imdb_id(external_ids_from_row(row).get("imdb_id") or row.get("imdb_id"))
             if not imdb_id:
                 continue
+            row["_imdb_cast_batched"] = True
             id_to_rows.setdefault(imdb_id, []).append(row)
         if not id_to_rows:
             return
@@ -451,11 +470,13 @@ class SimklSyncDatabase(Database):
             profile = artwork_profile_for_row(row, info.get("mediatype") or "tvshow")
             if profile not in (PROFILE_ANIME_SERIES, PROFILE_ANIME_MOVIE) and info.get("catalog") != "anime":
                 continue
-            row["_anilist_cast_batched"] = True
             cast = row.get("cast")
             if isinstance(cast, list) and cast:
+                row["_anilist_cast_batched"] = True
                 continue
-            if isinstance(row.get("anilist_object"), dict):
+            anilist_obj = row.get("anilist_object")
+            if isinstance(anilist_obj, dict) and anilist_obj.get("cast"):
+                row["_anilist_cast_batched"] = True
                 continue
             ids = external_ids_from_row(row)
             mal_id = self.metadataHandler._coerce_int_id(ids.get("mal_id"))
@@ -463,6 +484,7 @@ class SimklSyncDatabase(Database):
             simkl_id = self.metadataHandler._coerce_int_id(row.get("simkl_id") or info.get("simkl_id"))
             if simkl_id is None or (mal_id is None and anilist_id is None):
                 continue
+            row["_anilist_cast_batched"] = True
             queue.append((simkl_id, row, mal_id, anilist_id))
         if not queue:
             return
@@ -565,6 +587,62 @@ class SimklSyncDatabase(Database):
             if isinstance(row, dict) and row.get("simkl_id") is not None
         }
 
+    def merge_stored_info(self, table: str, pairs: list[tuple[int, dict | None]]) -> list[dict | None]:
+        """The one merge-on-write rule for movies/shows info: new keys win, stored keys survive.
+
+        Paint/list copies are slimmer than the stored row (title_en, detail flags, relations...);
+        replacing info wholesale dropped those keys and forced Simkl refetches.
+        """
+        from resources.lib.database.simkl_sync.serial_access import decode_info_blob
+
+        ids = sorted({int(sid) for sid, info in pairs if info})
+        stored: dict[int, dict] = {}
+        if ids:
+            ids_sql = ",".join(str(sid) for sid in ids)
+            for r in self.fetchall(f"SELECT simkl_id, info FROM {table} WHERE simkl_id IN ({ids_sql})") or []:
+                if isinstance(r, dict):
+                    stored[int(r["simkl_id"])] = decode_info_blob(r.get("info"))
+        return [{**stored[int(sid)], **info} if info and stored.get(int(sid)) else info for sid, info in pairs]
+
+    def patch_stored_info(
+        self,
+        table: str,
+        simkl_id: int,
+        updates: dict | None = None,
+        *,
+        drop: tuple = (),
+        columns: dict | None = None,
+        create: bool = True,
+        catalog: str | None = None,
+        select: str = "",
+    ) -> dict | None:
+        """Read-modify-write a few keys on one stored info blob (plus plain ``columns``).
+
+        ``create=False`` leaves a row with no info blob untouched. Returns the row as it was before
+        the patch (``select`` adds columns to it), or None when the row is missing.
+        """
+        from resources.lib.database.simkl_sync.serial_access import decode_info_blob
+
+        where = "simkl_id=?" + (" AND catalog=?" if catalog else "")
+        params = (int(simkl_id),) + ((catalog,) if catalog else ())
+        extra = f", {select}" if select else ""
+        row = self.fetchone(f"SELECT simkl_id, info{extra} FROM {table} WHERE {where}", params)
+        if not row:
+            return None
+        raw = row.get("info")
+        if not create and not raw:
+            return row
+        info = dict(decode_info_blob(raw))
+        for key, value in (updates or {}).items():
+            info[key] = value
+        for key in drop:
+            info.pop(key, None)
+        sets = dict(columns or {})
+        sets["info"] = info
+        assignments = ", ".join(f"{name}=?" for name in sets)
+        self.execute_sql(f"UPDATE {table} SET {assignments} WHERE {where}", tuple(sets.values()) + params)
+        return row
+
     def upsert_paint_rows_batch(self, media_type: str, rows: list[dict]) -> int:
         """Persist paint-complete info/art/cast into movies/shows without full metadata update."""
         if not rows:
@@ -627,6 +705,8 @@ class SimklSyncDatabase(Database):
             )
         if not payload_rows:
             return 0
+        merged_info = self.merge_stored_info(table, [(row[0], row[1]) for row in payload_rows])
+        payload_rows = [(row[0], info) + row[2:] for row, info in zip(payload_rows, merged_info)]
         if table == "movies":
             query = """
                 INSERT INTO movies(simkl_id, info, art, cast, tmdb_id, tvdb_id, imdb_id, args, watched, needs_update)
@@ -662,25 +742,6 @@ class SimklSyncDatabase(Database):
         from resources.lib.indexers.simkl import SimklAPI
 
         return SimklAPI()
-
-    def clear_specific_item_meta(self, simkl_id, media_type):
-        if media_type in ["tvshow", "show"]:
-            media_type = "shows"
-        elif media_type == "movie":
-            media_type = "movies"
-        elif media_type == "episode":
-            media_type = "episodes"
-        elif media_type == "season":
-            media_type = "seasons"
-
-        if media_type not in ["shows", "movies", "seasons", "episodes"]:
-            raise InvalidMediaTypeException(media_type)
-
-        self.execute_sql(f"DELETE from {media_type}_meta where id=?", (simkl_id,))
-        self.execute_sql(
-            f"UPDATE {media_type} SET info=null, art=null, cast=null, meta_hash=null where simkl_id=?",
-            (simkl_id,),
-        )
 
     def _purge_meta_table_ids(self, meta_table: str, ids: list[int] | set[int]) -> None:
         unique = sorted({int(i) for i in ids if i is not None})
@@ -1093,32 +1154,43 @@ class SimklSyncDatabase(Database):
             "info",
         )
 
-    def _migrate_anime_title_slots_repair(self) -> None:
-        """Repair swapped anime title_en/title_romaji slots persisted in show rows."""
-        flag = "anime_title_slots_repair_v1"
+    def _migrate_anime_title_slots_v3(self) -> None:
+        """Reset anime title slots written by the old language-guessing heuristics.
+
+        Rows with a stored Simkl ``en_title`` get exact slots; the rest drop ``title_en`` so the
+        detail gate (anime_title_slots_need_detail) fetches the English title once, lazily.
+        """
+        flag = "anime_title_slots_v3"
         if g.get_bool_runtime_setting(flag):
             return
 
-        from resources.lib.simkl.field_map import ensure_anime_title_slots, repair_inverted_anime_title_slots
-
         updated = 0
-        rows = self.fetchall("SELECT simkl_id, info FROM shows WHERE info IS NOT NULL") or []
-        for row in rows:
-            info = row.get("info")
-            if not isinstance(info, dict):
-                continue
-            if info.get("catalog") != "anime" and not info.get("mal_id"):
-                continue
-            prior = (info.get("title_en"), info.get("title_romaji"))
-            changed = repair_inverted_anime_title_slots(info)
-            ensure_anime_title_slots(info)
-            after = (info.get("title_en"), info.get("title_romaji"))
-            if changed or prior != after:
-                self.execute_sql(
-                    "UPDATE shows SET info=? WHERE simkl_id=?",
-                    (info, int(row["simkl_id"])),
-                )
-                updated += 1
+        for table in ("shows", "movies"):
+            rows = self.fetchall(f"SELECT simkl_id, info FROM {table} WHERE info IS NOT NULL") or []
+            for row in rows:
+                info = row.get("info")
+                if not isinstance(info, dict):
+                    continue
+                if info.get("catalog") != "anime" and not info.get("mal_id"):
+                    continue
+                prior = (info.get("title_en"), info.get("title_romaji"))
+                en_title = info.get("en_title")
+                if en_title:
+                    # Stored Simkl detail: the romaji is whichever stored title is not the English one.
+                    romaji = next(
+                        (t for t in (info.get("title"), info.get("title_romaji")) if t and t != en_title),
+                        en_title,
+                    )
+                    info["title_en"] = en_title
+                    info["title_romaji"] = romaji
+                else:
+                    info.pop("title_en", None)
+                if prior != (info.get("title_en"), info.get("title_romaji")):
+                    self.execute_sql(
+                        f"UPDATE {table} SET info=? WHERE simkl_id=?",
+                        (info, int(row["simkl_id"])),
+                    )
+                    updated += 1
 
         if updated:
             try:
@@ -1129,45 +1201,7 @@ class SimklSyncDatabase(Database):
                 g.log_stacktrace()
 
         g.set_runtime_setting(flag, True)
-        g.log(f"SimklSync: anime title slot repair complete ({updated} show row(s) updated)", "info")
-
-    def _migrate_anime_title_slots_repair_v2(self) -> None:
-        """Re-run anime title slot repair with expanded Pattern B heuristics."""
-        flag = "anime_title_slots_repair_v2"
-        if g.get_bool_runtime_setting(flag):
-            return
-
-        from resources.lib.simkl.field_map import ensure_anime_title_slots, repair_inverted_anime_title_slots
-
-        updated = 0
-        rows = self.fetchall("SELECT simkl_id, info FROM shows WHERE info IS NOT NULL") or []
-        for row in rows:
-            info = row.get("info")
-            if not isinstance(info, dict):
-                continue
-            if info.get("catalog") != "anime" and not info.get("mal_id"):
-                continue
-            prior = (info.get("title_en"), info.get("title_romaji"), info.get("title"))
-            changed = repair_inverted_anime_title_slots(info)
-            ensure_anime_title_slots(info)
-            after = (info.get("title_en"), info.get("title_romaji"), info.get("title"))
-            if changed or prior != after:
-                self.execute_sql(
-                    "UPDATE shows SET info=? WHERE simkl_id=?",
-                    (info, int(row["simkl_id"])),
-                )
-                updated += 1
-
-        if updated:
-            try:
-                from resources.lib.meta.display_store import get_display_meta_store
-
-                get_display_meta_store().clear_all()
-            except Exception:
-                g.log_stacktrace()
-
-        g.set_runtime_setting(flag, True)
-        g.log(f"SimklSync: anime title slot repair v2 complete ({updated} show row(s) updated)", "info")
+        g.log(f"SimklSync: anime title slots v3 complete ({updated} row(s) updated)", "info")
 
     def _migrate_episode_watch_state_repair(self) -> None:
         """Backfill episode watched flags cleared by episode-catalog warm upserts."""
@@ -1973,11 +2007,10 @@ class SimklSyncDatabase(Database):
 
             if row.get("simkl_status"):
                 merged_info["simkl_status"] = row["simkl_status"]
-            if media_type == "movie":
-                if int(row.get("watched") or 0) > 0:
-                    merged_info["playcount"] = int(row.get("watched") or 0)
-            elif int(row.get("watched_episodes") or 0) > 0:
-                merged_info["playcount"] = int(row.get("watched_episodes") or 0)
+            # Show/season ticks are never persisted in the info blob — simkl.watch_state
+            # stamps them at paint time from the episode rows.
+            if media_type == "movie" and int(row.get("watched") or 0) > 0:
+                merged_info["playcount"] = 1
 
             self.execute_sql(
                 f"UPDATE {table} SET info=?, art=? WHERE simkl_id=?",
@@ -2581,7 +2614,22 @@ class SimklSyncDatabase(Database):
                 FROM shows AS s
                 WHERE s.simkl_id IN ({ids_to_mill_check})
                   AND EXISTS (SELECT 1 FROM seasons AS se WHERE se.simkl_show_id = s.simkl_id)
-                  AND NOT EXISTS (SELECT 1 FROM seasons AS se WHERE se.simkl_show_id = s.simkl_id AND se.season = 0)
+                  AND (
+                        NOT EXISTS (
+                            SELECT 1 FROM seasons AS se
+                            WHERE se.simkl_show_id = s.simkl_id AND se.season = 0
+                        )
+                        OR EXISTS (
+                            SELECT 1 FROM seasons AS se
+                            WHERE se.simkl_show_id = s.simkl_id
+                              AND se.season = 0
+                              AND COALESCE(se.episode_count, 0) > 0
+                              AND NOT EXISTS (
+                                    SELECT 1 FROM episodes AS e
+                                    WHERE e.simkl_show_id = s.simkl_id AND e.season = 0
+                              )
+                        )
+                  )
                 """
             )
             if missing_specials:
@@ -2961,7 +3009,8 @@ class SimklSyncDatabase(Database):
         from resources.lib.simkl.catalog import is_anime_movie_info
 
         row = self.fetchone("SELECT info FROM shows WHERE simkl_id = ?", (int(show_id),))
-        if row and is_anime_movie_info(row.get("info")):
+        anime_movie = bool(row and is_anime_movie_info(row.get("info")))
+        if anime_movie and not mill_episodes:
             g.log(f"Skipping season mill for anime movie show_id={show_id}", "debug")
             return {show_id: []}
 
@@ -3158,7 +3207,16 @@ class SimklSyncDatabase(Database):
         from resources.lib.simkl.ids import movie_api_path, show_api_path
 
         if media_type == "shows":
-            api_url = show_api_path(int(simkl_id))
+            catalog = "tv"
+            show_catalog = getattr(self, "show_catalog", None)
+            if callable(show_catalog):
+                catalog = show_catalog(int(simkl_id)) or "tv"
+            if catalog == "anime":
+                from resources.lib.simkl.ids import anime_api_path
+
+                api_url = anime_api_path(int(simkl_id))
+            else:
+                api_url = show_api_path(int(simkl_id))
         elif media_type == "movies":
             api_url = movie_api_path(int(simkl_id))
         else:
@@ -3184,6 +3242,8 @@ class SimklSyncDatabase(Database):
             item = {}
         if simkl_object(item) is None or simkl_object(item) == {}:
             catalog = {"shows": "tv", "movies": "movie"}.get(media_type, media_type)
+            if str(api_url).startswith("/anime/"):
+                catalog = "anime"
             new_object = self.simkl_api.get_catalog_json(api_url)
             if not new_object:
                 g.log(f"Simkl meta fetch failed: {api_url}", "warning")
@@ -3333,7 +3393,7 @@ class SimklSyncDatabase(Database):
             return season_num, episode_num
 
         from resources.lib.database.simkl_sync.milling import fetch_raw_show_episodes
-        from resources.lib.simkl.field_map import anime_menu_episode_number, resolve_anime_watch_stub_season
+        from resources.lib.simkl.field_map import resolve_anime_watch_stub_coords
 
         if show_id not in anime_raw_cache:
             anime_slug_cache[show_id] = self._meta_slug(show_id, "shows")
@@ -3341,14 +3401,14 @@ class SimklSyncDatabase(Database):
                 show_id, "anime", slug=anime_slug_cache[show_id]
             )
 
-        menu_season = resolve_anime_watch_stub_season(
+        menu_season, menu_episode = resolve_anime_watch_stub_coords(
             show_id,
             episode,
             season_num,
+            episode_num,
             slug=anime_slug_cache.get(show_id),
             raw_episodes=anime_raw_cache.get(show_id),
         )
-        menu_episode = anime_menu_episode_number(episode, menu_season, episode_num)
         if menu_episode is None:
             menu_episode = episode_num
         return int(menu_season), int(menu_episode)
@@ -3362,8 +3422,13 @@ class SimklSyncDatabase(Database):
         catalog: str,
         anime_raw_cache: dict[int, list[dict]],
         anime_slug_cache: dict[int, str | None],
+        episode_index: dict | None = None,
     ) -> tuple[int, int]:
-        """Map Simkl watch payload coords onto local episode rows (anime + TV)."""
+        """Map Simkl watch payload coords onto local episode rows (anime + TV).
+
+        ``episode_index`` caches each show's episode rows across calls (one query per show).
+        """
+        by_simkl_id, coords = self._show_episode_index(int(show_id), episode_index)
         candidates: list[tuple[int, int]] = []
         if catalog == "anime":
             resolved = self._resolve_anime_watch_episode_coords(
@@ -3381,25 +3446,37 @@ class SimklSyncDatabase(Database):
         ep_ids = episode.get("ids") or {}
         ep_simkl = ep_ids.get("simkl_id") or ep_ids.get("simkl")
         if ep_simkl is not None:
-            row = self.fetchone(
-                "SELECT season, number FROM episodes WHERE simkl_show_id=? AND simkl_id=?",
-                (int(show_id), int(ep_simkl)),
-            )
-            if row:
-                candidates.insert(0, (int(row["season"]), int(row["number"])))
+            row_coords = by_simkl_id.get(int(ep_simkl))
+            if row_coords:
+                candidates.insert(0, row_coords)
 
         for season, number in candidates:
-            exists = self.fetchone(
-                """
-                SELECT 1 AS ok
-                FROM episodes
-                WHERE simkl_show_id=? AND season=? AND number=?
-                """,
-                (int(show_id), int(season), int(number)),
-            )
-            if exists:
+            if (int(season), int(number)) in coords:
                 return int(season), int(number)
         return candidates[0]
+
+    def _show_episode_index(
+        self, show_id: int, episode_index: dict | None
+    ) -> tuple[dict[int, tuple[int, int]], set[tuple[int, int]]]:
+        """({episode simkl_id: (season, number)}, {(season, number)}) for one show's episode rows."""
+        if episode_index is not None and show_id in episode_index:
+            return episode_index[show_id]
+        by_simkl_id: dict[int, tuple[int, int]] = {}
+        coords: set[tuple[int, int]] = set()
+        rows = self.fetchall(
+            "SELECT simkl_id, season, number FROM episodes WHERE simkl_show_id=?",
+            (show_id,),
+        )
+        for row in rows or []:
+            if row.get("season") is None or row.get("number") is None:
+                continue
+            key = (int(row["season"]), int(row["number"]))
+            coords.add(key)
+            if row.get("simkl_id") is not None:
+                by_simkl_id.setdefault(int(row["simkl_id"]), key)
+        if episode_index is not None:
+            episode_index[show_id] = (by_simkl_id, coords)
+        return by_simkl_id, coords
 
     def apply_episode_watch_state_from_entries(self, entries, shows) -> bool:
         """Apply Simkl per-episode watched and unwatched flags when episode rows are present."""
@@ -3407,6 +3484,7 @@ class SimklSyncDatabase(Database):
         rows = []
         anime_raw_cache: dict[int, list[dict]] = {}
         anime_slug_cache: dict[int, str | None] = {}
+        episode_index: dict = {}
 
         for entry in entries or []:
             if not self._entry_has_full_episode_watch_detail(entry):
@@ -3443,6 +3521,7 @@ class SimklSyncDatabase(Database):
                         show_catalog,
                         anime_raw_cache,
                         anime_slug_cache,
+                        episode_index,
                     )
                     watched = 1 if self._episode_marked_watched(episode, entry) else 0
                     last_watched_at = None
@@ -3508,8 +3587,7 @@ class SimklSyncDatabase(Database):
                 """
             )
 
-        for show_id in show_id_list:
-            self._refresh_show_and_season_statistics(int(show_id))
+        self._refresh_many_show_and_season_statistics(show_id_list)
         self.apply_show_watch_counters(entries)
         return True
 
@@ -3532,13 +3610,46 @@ class SimklSyncDatabase(Database):
         if partial:
             self.apply_watched_episodes_from_entries(partial, shows)
 
-    @staticmethod
-    def _simkl_airable_unwatched(total: int, watched: int, not_aired: int = 0) -> int:
-        """Match Simkl UI: unwatched excludes episodes that have not aired yet."""
-        return max(0, int(total) - int(watched) - int(not_aired or 0))
+    def apply_show_last_watched(self, entries) -> None:
+        """Keep shows.last_watched_at aligned with Simkl.
+
+        Library upserts skip a row when its date added has not changed, and the
+        info blob does not keep this field, so last-watched sort was using only
+        the few shows played inside Kodi.
+        """
+        rows = []
+        for entry in entries or []:
+            if not isinstance(entry, dict):
+                continue
+            raw = entry.get("last_watched_at")
+            if not raw:
+                continue
+            simkl_id = self._entry_show_simkl_id(entry)
+            if simkl_id is None:
+                continue
+            stamp = g.validate_date(raw)
+            if not stamp:
+                continue
+            rows.append((stamp, int(simkl_id), stamp))
+        if not rows:
+            return
+        self.execute_sql(
+            """
+            UPDATE shows
+            SET last_watched_at=?
+            WHERE simkl_id=?
+              AND (
+                    last_watched_at IS NULL
+                    OR last_watched_at = ''
+                    OR last_watched_at < ?
+              )
+            """,
+            rows,
+        )
 
     def apply_show_watch_counters(self, entries):
         """Apply Simkl summary progress (watched/total episode counts) to show rows for list indicators."""
+        self.apply_show_last_watched(entries)
         rows = []
         for entry in entries or []:
             if not isinstance(entry, dict):
@@ -3551,46 +3662,25 @@ class SimklSyncDatabase(Database):
             watched = int(watched) if watched is not None else 0
             total = int(total)
             not_aired = int(entry.get("not_aired_episodes_count") or 0)
-            unwatched = self._simkl_airable_unwatched(total, watched, not_aired)
             aired = max(0, total - not_aired)
+            watched = min(watched, aired) if aired > 0 else watched
+            unwatched = max(0, aired - watched)
             rows.append((watched, aired, unwatched, simkl_id))
 
         if not rows:
             return
 
+        # Simkl's summary is authoritative for show totals (no MAX(): a remote unwatch
+        # must be able to lower the counters).
         self.execute_sql(
             """
             UPDATE shows
-            SET watched_episodes = MAX(watched_episodes, ?),
-                episode_count = MAX(episode_count, ?),
+            SET watched_episodes = ?,
+                episode_count = ?,
                 unwatched_episodes = ?
             WHERE simkl_id = ?
             """,
             rows,
-        )
-
-    def _reconcile_show_unwatched_counts(self, show_ids=None) -> None:
-        """Fill missing unwatched_episodes from episode_count - watched_episodes (legacy rows)."""
-        clause = ""
-        params: tuple = ()
-        if show_ids:
-            ids = [int(sid) for sid in show_ids if sid is not None]
-            if not ids:
-                return
-            placeholders = ",".join("?" for _ in ids)
-            clause = f" WHERE simkl_id IN ({placeholders})"
-            params = tuple(ids)
-        self.execute_sql(
-            f"""
-            UPDATE shows
-            SET unwatched_episodes = MAX(
-                0,
-                COALESCE(episode_count, 0) - COALESCE(watched_episodes, 0)
-            )
-            {clause}
-            AND (unwatched_episodes IS NULL OR unwatched_episodes = 0)
-            """,
-            params if params else None,
         )
 
     def apply_sync_episode_stubs_from_entries(self, entries, shows, catalog: str | None = None, *, selective: bool = False):
@@ -3599,7 +3689,7 @@ class SimklSyncDatabase(Database):
         if not show_ids:
             return
 
-        from resources.lib.simkl.field_map import anime_menu_episode_number, resolve_anime_watch_stub_season
+        from resources.lib.simkl.field_map import _match_anime_watch_raw, resolve_anime_watch_stub_coords
         from resources.lib.simkl.ids import attach_tv_context, season_key, synthetic_episode_id
 
         season_items: dict[tuple[int, int], dict] = {}
@@ -3635,11 +3725,13 @@ class SimklSyncDatabase(Database):
 
                 for episode in episodes:
                     season_num = watch_season_num
+                    ep_num = episode.get("number") if episode.get("number") is not None else episode.get("episode")
                     if entry_catalog == "anime":
-                        season_num = resolve_anime_watch_stub_season(
+                        season_num, ep_num = resolve_anime_watch_stub_coords(
                             show_id,
                             episode,
                             season_num,
+                            ep_num,
                             slug=anime_slug_cache.get(show_id),
                             raw_episodes=anime_raw_cache.get(show_id),
                         )
@@ -3663,9 +3755,6 @@ class SimklSyncDatabase(Database):
                             "simkl_object": {"info": season_info},
                         }
 
-                    ep_num = episode.get("number") if episode.get("number") is not None else episode.get("episode")
-                    if entry_catalog == "anime":
-                        ep_num = anime_menu_episode_number(episode, season_num, ep_num)
                     if ep_num is None:
                         continue
                     ep_num = int(ep_num)
@@ -3683,6 +3772,10 @@ class SimklSyncDatabase(Database):
 
                     ep_ids = episode.get("ids") or {}
                     ep_simkl_id = ep_ids.get("simkl_id") or ep_ids.get("simkl")
+                    if ep_simkl_id is None and entry_catalog == "anime":
+                        raw_match = _match_anime_watch_raw(episode, anime_raw_cache.get(show_id))
+                        raw_ids = (raw_match or {}).get("ids") or {}
+                        ep_simkl_id = raw_ids.get("simkl_id") or raw_ids.get("simkl")
                     if ep_simkl_id is None:
                         ep_simkl_id = synthetic_episode_id(show_id, season_num, ep_num)
                     else:
@@ -3742,13 +3835,118 @@ class SimklSyncDatabase(Database):
                 self.prune_orphan_anime_seasons(int(stub_show_id))
 
 
+    def _fold_simkl_numbered_anime_watch_rows(self, show_id: int, raw_episodes: list[dict]) -> int:
+        """Move watch flags from synthetic rows keyed by Simkl episode numbers onto TVDB-keyed menu rows."""
+        from resources.lib.simkl.field_map import anime_menu_episode_number, anime_menu_season
+        from resources.lib.simkl.ids import is_synthetic_episode_id
+
+        valid_coords: set[tuple[int, int]] = set()
+        simkl_number_to_menu: dict[int, tuple[int, int]] = {}
+        for raw in raw_episodes or []:
+            if not isinstance(raw, dict):
+                continue
+            season = anime_menu_season(raw)
+            number = raw.get("episode") if raw.get("episode") is not None else raw.get("number")
+            menu_ep = anime_menu_episode_number(raw, season, int(number) if number is not None else None)
+            if menu_ep is None:
+                continue
+            valid_coords.add((int(season), int(menu_ep)))
+            if number is not None and raw.get("type") != "special":
+                simkl_number_to_menu[int(number)] = (int(season), int(menu_ep))
+
+        rows = self.fetchall(
+            "SELECT simkl_id, season, number, watched, last_watched_at FROM episodes WHERE simkl_show_id=?",
+            (show_id,),
+        )
+        folded = 0
+        for row in rows or []:
+            if row.get("simkl_id") is None or not is_synthetic_episode_id(int(row["simkl_id"])):
+                continue
+            if row.get("season") is None or row.get("number") is None:
+                continue
+            if (int(row["season"]), int(row["number"])) in valid_coords:
+                continue
+            target = simkl_number_to_menu.get(int(row["number"]))
+            if target is None:
+                continue
+            target_row = self.fetchone(
+                "SELECT simkl_id FROM episodes WHERE simkl_show_id=? AND season=? AND number=? AND simkl_id != ?",
+                (show_id, target[0], target[1], int(row["simkl_id"])),
+            )
+            if not target_row:
+                continue
+            if int(row.get("watched") or 0) > 0:
+                self.execute_sql(
+                    """
+                    UPDATE episodes
+                    SET watched = MAX(COALESCE(watched, 0), ?),
+                        last_watched_at = COALESCE(last_watched_at, ?)
+                    WHERE simkl_id = ?
+                    """,
+                    (int(row["watched"]), row.get("last_watched_at"), int(target_row["simkl_id"])),
+                )
+            self.execute_sql("DELETE FROM episodes WHERE simkl_id=?", (int(row["simkl_id"]),))
+            folded += 1
+        bucket_sizes: dict[int, int] = {}
+        for season, _ in valid_coords:
+            bucket_sizes[season] = bucket_sizes.get(season, 0) + 1
+        for season, size in bucket_sizes.items():
+            self.execute_sql(
+                "UPDATE seasons SET episode_count=? WHERE simkl_show_id=? AND season=? AND episode_count>?",
+                (size, show_id, season, size),
+            )
+        if folded:
+            self._refresh_show_and_season_statistics(show_id)
+        return folded
+
+    def drop_orphan_season_rows(self, show_id: int) -> int:
+        """Delete anime season rows that own no episodes and have no storage season to absorb.
+
+        Offline (no episode-catalog fetch): uses the same folder mapping as the watch
+        resolver, so a display-season row (e.g. Bookworm "Season 3") that duplicates the
+        storage season holding the episodes (stored under TVDB season 1) is removed.
+        """
+        show_id = int(show_id)
+        if (self.show_catalog(show_id) or "tv") != "anime":
+            return 0
+        from resources.lib.simkl.watch_state import (
+            episode_folder_stats,
+            orphan_season_numbers,
+            season_row_numbers,
+        )
+
+        storage = episode_folder_stats(self, [show_id]).get(show_id, {})
+        row_seasons = season_row_numbers(self, [show_id]).get(show_id, set())
+        orphans = orphan_season_numbers(row_seasons, storage)
+        for season_num in orphans:
+            self.execute_sql(
+                """
+                DELETE FROM seasons
+                WHERE simkl_show_id=? AND season=?
+                  AND NOT EXISTS (
+                    SELECT 1 FROM episodes AS e
+                    WHERE e.simkl_show_id = seasons.simkl_show_id AND e.season = seasons.season
+                  )
+                """,
+                (show_id, int(season_num)),
+            )
+        if orphans:
+            g.log(f"Dropped orphan anime season row(s) {orphans} for show {show_id}", "debug")
+        return len(orphans)
+
     def prune_orphan_anime_seasons(self, show_id: int) -> int:
         """Remove anime season rows that only exist from Simkl watch-sync cour numbering."""
         show_id = int(show_id)
         catalog = self.show_catalog(show_id) or "tv"
         if catalog != "anime":
             return 0
+        try:
+            return self._prune_orphan_anime_seasons_by_catalog(show_id)
+        finally:
+            self.drop_orphan_season_rows(show_id)
 
+    def _prune_orphan_anime_seasons_by_catalog(self, show_id: int) -> int:
+        """Catalog-based cleanup (needs the raw Simkl episode list)."""
         from resources.lib.database.simkl_sync.milling import fetch_raw_show_episodes
         from resources.lib.simkl.field_map import anime_menu_season
 
@@ -3757,6 +3955,7 @@ class SimklSyncDatabase(Database):
         valid = {anime_menu_season(ep) for ep in raw_episodes if isinstance(ep, dict)}
         if not valid:
             return 0
+        self._fold_simkl_numbered_anime_watch_rows(show_id, raw_episodes)
 
         rows = self.fetchall(
             "SELECT season FROM seasons WHERE simkl_show_id=? AND catalog='anime'",
@@ -3811,30 +4010,13 @@ class SimklSyncDatabase(Database):
         self._refresh_show_and_season_statistics(show_id)
         return len(stale)
 
-    @staticmethod
-    def _milled_catalog_season_guard_sql(episode_alias: str = "e") -> str:
-        """SQL guard: keep full drilldown-milled season catalogs out of stub prune."""
-        return f"""
-              AND NOT EXISTS (
-                SELECT 1
-                FROM seasons AS se
-                WHERE se.simkl_show_id = {episode_alias}.simkl_show_id
-                  AND se.season = {episode_alias}.season
-                  AND se.season > 0
-                  AND (
-                    SELECT COUNT(*)
-                    FROM episodes AS ec
-                    WHERE ec.simkl_show_id = se.simkl_show_id
-                      AND ec.season = se.season
-                  ) >= CASE
-                    WHEN COALESCE(se.episode_count, 0) > 1 THEN se.episode_count
-                    ELSE 2
-                  END
-              )
-        """
-
     def prune_library_episodes(self) -> None:
-        """Drop episode rows not needed for Continue Watching / Next Up / Watched Episodes."""
+        """Drop episode rows for shows that are not in the user's Simkl library.
+
+        Library shows (any Simkl list) keep every milled episode row: season and show
+        watch indicators are rolled up from the full folder of episodes (watch_state.py),
+        so deleting unwatched rows would make season totals too small.
+        """
         bookmarked = self.fetchall("SELECT simkl_id FROM bookmarks WHERE type='episode'")
         bookmark_ids = {int(row["simkl_id"]) for row in bookmarked if row.get("simkl_id") is not None}
         bookmark_clause = ""
@@ -3843,48 +4025,16 @@ class SimklSyncDatabase(Database):
             placeholders = ",".join("?" * len(bookmark_ids))
             bookmark_clause = f" AND e.simkl_id NOT IN ({placeholders})"
             bookmark_params = tuple(bookmark_ids)
-        milled_guard = self._milled_catalog_season_guard_sql("e")
 
         self.execute_sql(
             f"""
             DELETE FROM episodes AS e
             WHERE e.simkl_show_id IN (
                 SELECT s.simkl_id FROM shows AS s
-                WHERE COALESCE(s.simkl_status, '') NOT IN ('watching', 'completed')
+                WHERE COALESCE(s.simkl_status, '') NOT IN (
+                    'watching', 'completed', 'hold', 'dropped', 'plantowatch'
+                )
             ){bookmark_clause}
-            """,
-            bookmark_params or None,
-        )
-
-        self.execute_sql(
-            f"""
-            DELETE FROM episodes AS e
-            WHERE COALESCE(e.watched, 0) = 0
-              AND e.simkl_show_id IN (
-                SELECT s.simkl_id FROM shows AS s
-                WHERE s.simkl_status = 'completed'
-            ){bookmark_clause}
-            """,
-            bookmark_params or None,
-        )
-
-        self.execute_sql(
-            f"""
-            DELETE FROM episodes AS e
-            WHERE COALESCE(e.watched, 0) = 0
-              AND e.simkl_show_id IN (
-                SELECT s.simkl_id FROM shows AS s
-                WHERE s.simkl_status = 'watching'
-            )
-              AND e.simkl_id NOT IN (
-                SELECT e2.simkl_id
-                FROM episodes AS e2
-                WHERE e2.simkl_show_id = e.simkl_show_id
-                  AND COALESCE(e2.watched, 0) = 0
-                  AND e2.season > 0
-                ORDER BY e2.season ASC, e2.number ASC
-                LIMIT 1
-            ){milled_guard}{bookmark_clause}
             """,
             bookmark_params or None,
         )
@@ -4160,6 +4310,7 @@ class SimklSyncDatabase(Database):
         rows = []
         anime_raw_cache: dict[int, list[dict]] = {}
         anime_slug_cache: dict[int, str | None] = {}
+        episode_index: dict = {}
 
         for entry in entries or []:
             show_id = self._entry_show_simkl_id(entry)
@@ -4190,6 +4341,7 @@ class SimklSyncDatabase(Database):
                         show_catalog,
                         anime_raw_cache,
                         anime_slug_cache,
+                        episode_index,
                     )
                     rows.append(
                         {
@@ -4235,14 +4387,33 @@ class SimklSyncDatabase(Database):
                 """.format(show_ids=show_id_list),
             )
 
-        for show_id in show_ids.keys():
-            self._refresh_show_and_season_statistics(int(show_id))
+        self._refresh_many_show_and_season_statistics(show_ids.keys())
         self.apply_show_watch_counters(entries)
+
+    def _refresh_many_show_and_season_statistics(self, show_ids) -> None:
+        """Same result as ``_refresh_show_and_season_statistics`` per show, in a few statements for big batches."""
+        show_ids = [int(sid) for sid in show_ids]
+        if len(show_ids) <= 20:
+            for show_id in show_ids:
+                self._refresh_show_and_season_statistics(show_id)
+            return
+        # Every show is recomputed independently, so one unfiltered pass covers all of them.
+        self._update_all_shows_statisics()
+        sync_counters = getattr(self, "_sync_show_watch_counters_from_episodes", None)
+        if callable(sync_counters):
+            for show_id in show_ids:
+                sync_counters(show_id)
+        self._update_all_season_statistics()
 
     def _refresh_show_and_season_statistics(self, simkl_show_id: int) -> None:
         """Recompute show + season counters from episode watch rows."""
         show_id = int(simkl_show_id)
         self.update_shows_statistics([{"simkl_id": show_id}])
+        sync_counters = getattr(self, "_sync_show_watch_counters_from_episodes", None)
+        if callable(sync_counters):
+            # update_shows_statistics keeps MAX(stored, live); this re-derives the show
+            # counters from a complete episode catalog (or keeps the Simkl summary).
+            sync_counters(show_id)
         seasons = self.fetchall(
             "SELECT simkl_show_id, season FROM seasons WHERE simkl_show_id=?",
             (show_id,),
@@ -4335,21 +4506,24 @@ class SimklSyncDatabase(Database):
                 except (TypeError, ValueError):
                     total_int = 0
                 if total_int > 0:
-                    watched_int = int(watched) if watched is not None else total_int
+                    not_aired = int(entry.get("not_aired_episodes_count") or 0)
+                    aired = max(1, total_int - not_aired)
+                    watched_int = int(watched) if watched is not None else aired
+                    watched_int = min(max(watched_int, 0), aired)
                     self.execute_sql(
                         """
                         UPDATE shows
-                        SET watched_episodes=MAX(watched_episodes, ?),
-                            episode_count=MAX(episode_count, ?),
-                            unwatched_episodes=0
+                        SET watched_episodes=?,
+                            episode_count=?,
+                            unwatched_episodes=?
                         WHERE simkl_id=?
                         """,
-                        (max(watched_int, total_int), total_int, show_id),
+                        (watched_int, aired, max(0, aired - watched_int), show_id),
                     )
 
             # Do not bulk-mark every episode row watched from show-level counters alone.
             # Per-episode Simkl flags (apply_watched_episodes_from_entries) are authoritative;
-            # list UI uses _apply_completed_watched_display for completed-show indicators.
+            # list indicators come from simkl.watch_state (episode -> season -> show rule).
 
     def apply_movie_watch_flags(self, entries):
         """Align movies.watched with Simkl list status, not prior watch history alone."""
@@ -4406,48 +4580,18 @@ class SimklSyncDatabase(Database):
 
     def set_simkl_status(self, simkl_id: int, catalog: str, status: str | None) -> None:
         """Persist Simkl list status on a movie or show row for My Library menus."""
-        if catalog == "movie":
-            table = "movies"
-            row = self.fetchone(f"SELECT simkl_status, info FROM {table} WHERE simkl_id=?", (int(simkl_id),))
-            if not row:
-                return
-            prior_status = row.get("simkl_status")
-            info = row.get("info")
-            if not isinstance(info, dict):
-                info = {}
-            if status:
-                info["simkl_status"] = status
-            else:
-                info.pop("simkl_status", None)
-            self.execute_sql(
-                f"UPDATE {table} SET info=?, simkl_status=? WHERE simkl_id=?",
-                (info, status, int(simkl_id)),
-            )
-        else:
-            from resources.lib.database.simkl_sync.serial_sync import serial_profile_scope
-
-            profile = "anime" if catalog == "anime" else "tv"
-            with serial_profile_scope(self, profile):
-                table = self._st().show
-                cat_sql, cat_params = (" AND catalog = ?", (catalog,)) if catalog in ("tv", "anime") else ("", ())
-                row = self.fetchone(
-                    f"SELECT simkl_status, info FROM {table} WHERE simkl_id=?{cat_sql}",
-                    (int(simkl_id),) + cat_params,
-                )
-                if not row:
-                    return
-                prior_status = row.get("simkl_status")
-                info = row.get("info")
-                if not isinstance(info, dict):
-                    info = {}
-                if status:
-                    info["simkl_status"] = status
-                else:
-                    info.pop("simkl_status", None)
-                self.execute_sql(
-                    f"UPDATE {table} SET info=?, simkl_status=? WHERE simkl_id=?{cat_sql}",
-                    (info, status, int(simkl_id)) + cat_params,
-                )
+        row = self.patch_stored_info(
+            "movies" if catalog == "movie" else "shows",
+            simkl_id,
+            {"simkl_status": status} if status else None,
+            drop=() if status else ("simkl_status",),
+            columns={"simkl_status": status},
+            catalog=catalog if catalog in ("tv", "anime") else None,
+            select="simkl_status",
+        )
+        if row is None:
+            return
+        prior_status = row.get("simkl_status")
         if str(status or "") != str(prior_status or ""):
             from resources.lib.simkl.library_cache import invalidate_library_cache
 
@@ -4464,17 +4608,10 @@ class SimklSyncDatabase(Database):
             f"UPDATE {table} SET user_rating=? WHERE simkl_id=?",
             (rating, int(simkl_id)),
         )
-        row = self.fetchone(f"SELECT info FROM {table} WHERE simkl_id=?", (int(simkl_id),))
-        if not row:
-            return
-        info = row.get("info")
-        if not isinstance(info, dict):
-            return
         if rating is not None:
-            info["user_rating"] = rating
+            self.patch_stored_info(table, simkl_id, {"user_rating": rating}, create=False)
         else:
-            info.pop("user_rating", None)
-        self.execute_sql(f"UPDATE {table} SET info=? WHERE simkl_id=?", (info, int(simkl_id)))
+            self.patch_stored_info(table, simkl_id, drop=("user_rating",), create=False)
 
     def apply_show_library_status(self, entries):
         """Merge Simkl list status into shows.info for My Library menus."""
@@ -4705,69 +4842,33 @@ class SimklSyncDatabase(Database):
                                         )
                                     ELSE 0
                                     END as is_airing,
-                                CASE
-                                    WHEN coalesce(
-                                            CASE
-                                                WHEN max(e.simkl_id) is not null
-                                                    THEN sum(
-                                                        CASE
-                                                            WHEN e.air_date IS NULL
-                                                                OR datetime(e.air_date) < datetime('{now}')
-                                                                THEN 1
-                                                            ELSE 0
-                                                            END
-                                                    )
-                                                END,
-                                            seasons.episode_count
-                                        ) IS NOT NULL
-                                        THEN MAX(
-                                            COALESCE(seasons.episode_count, 0),
-                                            COALESCE(
-                                                CASE
-                                                    WHEN max(e.simkl_id) is not null
-                                                        THEN sum(
-                                                            CASE
-                                                                WHEN e.air_date IS NULL
-                                                                    OR datetime(e.air_date) < datetime('{now}')
-                                                                    THEN 1
-                                                                ELSE 0
-                                                                END
-                                                        )
-                                                    END,
-                                                0
-                                            )
-                                        )
-                                    ELSE COALESCE(seasons.episode_count, 0)
-                                    END AS episode_count,
-                                CASE
-                                    WHEN coalesce(
-                                            CASE
-                                                WHEN max(e.simkl_id) IS NOT NULL
-                                                    THEN sum(
-                                                        CASE
-                                                            WHEN e.watched > 0
-                                                                THEN 1
-                                                            ELSE 0
-                                                            END
-                                                    )
-                                                END,
-                                            seasons.watched_episodes
-                                        ) IS NOT NULL
-                                        THEN coalesce(
-                                            CASE
-                                                WHEN max(e.simkl_id) IS NOT NULL
-                                                    THEN sum(
-                                                        CASE
-                                                            WHEN e.watched > 0
-                                                                THEN 1
-                                                            ELSE 0
-                                                            END
-                                                    )
-                                                END,
-                                            seasons.watched_episodes
-                                        )
-                                    ELSE 0
-                                    END AS watched_episodes,
+                                -- Live counts from the season's episode rows (rows are no longer
+                                -- pruned for library shows, so no MAX() with the stale value).
+                                COALESCE(
+                                    sum(
+                                        CASE
+                                            WHEN e.air_date IS NULL
+                                                OR datetime(e.air_date) < datetime('{now}')
+                                                THEN 1
+                                            ELSE 0
+                                            END
+                                    ),
+                                    0
+                                ) AS episode_count,
+                                COALESCE(
+                                    sum(
+                                        CASE
+                                            WHEN e.watched > 0
+                                                AND (
+                                                    e.air_date IS NULL
+                                                    OR datetime(e.air_date) < datetime('{now}')
+                                                )
+                                                THEN 1
+                                            ELSE 0
+                                            END
+                                    ),
+                                    0
+                                ) AS watched_episodes,
                                 CASE
                                     WHEN coalesce(
                                             CASE

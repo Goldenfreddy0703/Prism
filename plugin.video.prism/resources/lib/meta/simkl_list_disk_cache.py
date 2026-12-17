@@ -67,6 +67,14 @@ def get_cached_page(namespace: str, cache_key: str) -> list[dict[str, Any]] | No
     return payload
 
 
+def clear_all_pages() -> None:
+    from resources.lib.database.session import get_sync_database
+
+    db = get_sync_database()
+    _ensure_table(db)
+    db.execute_sql(f"DELETE FROM {_TABLE}")
+
+
 def set_cached_page(namespace: str, cache_key: str, items: list[dict[str, Any]]) -> None:
     from resources.lib.database.session import get_sync_database
     from resources.lib.meta.list_window_cache import set_window_page_items

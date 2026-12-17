@@ -482,8 +482,7 @@ class PrismPlayer(xbmc.Player):
             self.smart_module.ensure_binge_playlist_expanded()
 
         catalog = locale_playback.catalog_from_item(self.item_information)
-        if catalog == "anime":
-            playback_streams.apply_anime_streams(self, catalog=catalog)
+        playback_streams.apply_anime_streams(self, catalog=catalog)
 
     def _end_playback(self):
         g.clear_runtime_setting("playback.session_busy")
@@ -670,17 +669,16 @@ class PrismPlayer(xbmc.Player):
 
         if self.mediatype == "episode":
             from resources.lib.database.session import get_sync_database
-            from resources.lib.simkl.ids import show_id_from_info
+            from resources.lib.simkl.watch_toggle import _apply_episode_watch_local
 
-            show_id = show_id_from_info(self.item_information["info"])
-            season = self.item_information["info"]["season"]
-            episode = self.item_information["info"]["episode"]
             db = get_sync_database()
-            db.mark_episode_watched(
-                show_id,
-                season,
-                episode,
-            )
+            # Same storage coordinates as the manual toggle (anime: TVDB bucket + cour row),
+            # not the display season/episode on the ListItem.
+            if not _apply_episode_watch_local(db, self.item_information, watched=True):
+                from resources.lib.simkl.ids import show_id_from_info
+
+                info = self.item_information["info"]
+                db.mark_episode_watched(show_id_from_info(info), info["season"], info["episode"])
             db.stamp_local_playback(self.simkl_id, self.mediatype)
             self.bookmark_sync.remove_bookmark(self.simkl_id)
         if self.mediatype == "movie":
@@ -692,6 +690,12 @@ class PrismPlayer(xbmc.Player):
         from resources.lib.simkl.library_status import apply_local_status_after_watch
 
         apply_local_status_after_watch(self.item_information)
+        try:
+            from resources.lib.simkl.watch_toggle import clear_watch_paint_caches
+
+            clear_watch_paint_caches(self.item_information)
+        except Exception:
+            g.log_stacktrace()
 
     def _build_simkl_object(self, offset=None):
         if offset:
@@ -733,6 +737,15 @@ class PrismPlayer(xbmc.Player):
 
             if self.dialogs_enabled and not self.dialogs_triggered and time_left <= self.playing_next_time:
                 self._run_player_dialogs_plugin("time_left")
+
+            if (
+                self.mediatype == "episode"
+                and self.total_time
+                and 0 <= time_left <= self.playing_next_time
+                and time.time() - getattr(self, "_release_tracks_at", 0) >= 2
+            ):
+                self._release_tracks_at = time.time()
+                playback_streams.capture_release_tracks(self.item_information)
 
         if not self._playback_has_stopped():  # Kodi does not fire the onPlaybackStopped event if early in playback
             self._end_playback()

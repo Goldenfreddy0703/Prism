@@ -33,7 +33,6 @@ _META_VACUUM_LAST_RUN_KEY = "cache_maintenance.meta_vacuum.last_run"
 _ENRICH_IN_FLIGHT_KEY = "meta_enrich.in_flight"
 _MIGRATIONS_READY_AT_KEY = "cache_maintenance.migrations_ready_at"
 _FOREGROUND_READY_KEY = "cache_maintenance.service_foreground_ready"
-_TORRENT_CLEANUP_PENDING_KEY = "cache_maintenance.torrent_cleanup_pending"
 _FOREGROUND_GRACE_SEC_ANDROID = 12
 _FOREGROUND_GRACE_SEC_DEFAULT = 8
 
@@ -73,31 +72,6 @@ def service_background_ready() -> bool:
     return True
 
 
-def queue_torrent_cache_cleanup() -> None:
-    g.set_runtime_setting(_TORRENT_CLEANUP_PENDING_KEY, True)
-
-
-def process_pending_torrent_cache_cleanup() -> bool:
-    """Service hook: run torrent cache cleanup after the foreground gate opens."""
-    if not g.get_bool_runtime_setting(_TORRENT_CLEANUP_PENDING_KEY):
-        return False
-    if not service_background_ready():
-        return False
-    try:
-        from resources.lib.modules.page_prefetch import foreground_browse_busy
-
-        if foreground_browse_busy():
-            return False
-    except Exception:
-        pass
-    g.clear_runtime_setting(_TORRENT_CLEANUP_PENDING_KEY)
-    try:
-        from resources.lib.database import torrentCache
-
-        torrentCache.TorrentCache().do_cleanup()
-    except Exception:
-        g.log_stacktrace()
-    return True
 
 
 def trim_api_cache(max_rows: int = API_CACHE_MAX_ROWS) -> int:
@@ -378,6 +352,9 @@ def invalidate_all_menu_caches(
             clear_raw_episodes_cache()
             g.CACHE.clear_all()
             g._init_cache()
+            from resources.lib.meta.simkl_list_disk_cache import clear_all_pages
+
+            clear_all_pages()
         except Exception:
             g.log_stacktrace()
 

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import datetime
+import threading
+import time
 from collections import OrderedDict
 from concurrent.futures import as_completed
 from functools import cached_property
@@ -16,6 +18,22 @@ ART_TVDB = 2
 
 # Simkl metadata is authoritative. TMDB, TVDB, MDBList, and Fanart only gap-fill empty fields.
 # All merges into info/art use keep_original=True so Simkl values are never overwritten.
+
+# Per-process cache of the anime parent show detail used for episode/season display meta.
+# Episode rows in one update batch each carry a SQL snapshot of show_info taken before the
+# first fetch persisted, so without this every episode re-fetched GET /anime/{show_id}.
+_ANIME_PARENT_DETAIL_TTL = 600
+_ANIME_PARENT_DETAIL_CACHE: dict = {}
+_ANIME_PARENT_DETAIL_LOCKS: dict = {}
+_ANIME_PARENT_DETAIL_GUARD = threading.Lock()
+
+
+def _anime_parent_detail_lock(show_id: int) -> threading.Lock:
+    with _ANIME_PARENT_DETAIL_GUARD:
+        lock = _ANIME_PARENT_DETAIL_LOCKS.get(show_id)
+        if lock is None:
+            lock = _ANIME_PARENT_DETAIL_LOCKS[show_id] = threading.Lock()
+        return lock
 
 
 class MetadataHandler:
@@ -112,9 +130,9 @@ class MetadataHandler:
                 g.get_bool_setting("season.landscape", True),
                 g.get_bool_setting("season.fanart", True),
                 g.get_bool_setting("episode.fanart", True),
-                g.get_int_setting("tvshows.preferedsource", 1),
-                g.get_int_setting("movies.preferedsource", 1),
-                g.get_int_setting("anime.preferedsource", 1),
+                g.get_int_setting("tvshows.preferedsource", 3),
+                g.get_int_setting("movies.preferedsource", 3),
+                g.get_int_setting("anime.preferedsource", 3),
                 self._effective_preferred_art_source("movie"),
                 self._effective_preferred_art_source("tvshow"),
                 self._effective_preferred_art_source("tvshow", "anime_series"),
@@ -205,6 +223,10 @@ class MetadataHandler:
         self._add_season_show_info(result, season_info, show_info)
         self._add_season_show_art(result, season_art, show_art)
         self._add_season_show_cast(result, season_cast, show_cast)
+        if not result.get("cast"):
+            stored_cast = db_object.get("cast")
+            if isinstance(stored_cast, list) and stored_cast:
+                result["cast"] = stored_cast
         if result["info"].get("mediatype") == "tvshow" and result["info"].get("simkl_id"):
             from resources.lib.simkl.ids import attach_show_identity, slug_from_info
 
@@ -249,7 +271,7 @@ class MetadataHandler:
         if not simkl_art:
             return
         art = result.setdefault("art", {})
-        for key in ("poster", "fanart", "thumb", "icon"):
+        for key in ("poster", "fanart", "thumb", "icon", "clearlogo", "tvshow.clearlogo"):
             if simkl_art.get(key):
                 art[key] = simkl_art[key]
 
@@ -349,6 +371,7 @@ class MetadataHandler:
             from resources.lib.simkl.field_map import inherit_show_fields
 
             inherit_show_fields(result["info"], show_info)
+            result["info"]["show_info"] = show_info
             result["info"].update({f"tvshow.{key}": value for key, value in show_info.items() if key.endswith("_id")})
 
     @staticmethod
@@ -622,11 +645,11 @@ class MetadataHandler:
         from resources.lib.meta.provider_settings import effective_preferred_art_source
 
         if art_profile in (PROFILE_ANIME_MOVIE, PROFILE_ANIME_SERIES):
-            raw = g.get_int_setting("anime.preferedsource", 1)
+            raw = g.get_int_setting("anime.preferedsource", 3)
         elif media_type == "movie":
-            raw = g.get_int_setting("movies.preferedsource", 1)
+            raw = g.get_int_setting("movies.preferedsource", 3)
         else:
-            raw = g.get_int_setting("tvshows.preferedsource", 1)
+            raw = g.get_int_setting("tvshows.preferedsource", 3)
         return effective_preferred_art_source(raw)
 
     def _is_fanart_artwork_selected(self, media_type, art_profile=None):
@@ -723,47 +746,12 @@ class MetadataHandler:
             return None
         return self.fanarttv_api.get_show(db_object.get("tvdb_id"))
 
-    def _merge_supplementary_fanart_movie_art(self, db_object):
-        """Fanart.tv supplies discart/clearart/banner etc. when TMDB/TVDB is preferred (Seren parity)."""
-        from resources.lib.meta.provider_settings import ART_FANART, ART_SIMKL
-
-        preferred = self._preferred_art_source_for_db_object(db_object)
-        if preferred in (ART_SIMKL, ART_FANART):
-            return
-        patch = self._fetch_movie_fanart_patch(db_object)
-        if patch:
-            tools.smart_merge_dictionary(db_object, patch)
-
-    def _merge_supplementary_fanart_tvshow_art(self, db_object):
-        from resources.lib.meta.provider_settings import ART_FANART, ART_SIMKL
-
-        preferred = self._preferred_art_source_for_db_object(db_object)
-        if preferred in (ART_SIMKL, ART_FANART):
-            return
-        patch = self._fetch_tvshow_fanart_patch(db_object)
-        if patch:
-            tools.smart_merge_dictionary(db_object, patch)
-
-    def _merge_tmdb_movie_art(self, db_object):
-        if not self._provider_enabled("tmdb") or not self._tmdb_id_valid(db_object):
-            return
-        if self._tmdb_art_meta_up_to_par("movie", db_object) and not self._force_update(db_object):
-            return
-        tools.smart_merge_dictionary(db_object, self.tmdb_api.get_movie_art(db_object["tmdb_id"]))
-
     def _merge_tvdb_movie_art(self, db_object):
         if not self._provider_enabled("tvdb") or not self._tvdb_id_valid(db_object):
             return
         if self._tvdb_art_meta_up_to_par("movie", db_object) and not self._force_update(db_object):
             return
         tools.smart_merge_dictionary(db_object, self.tvdb_api.get_movie_art(db_object["tvdb_id"]))
-
-    def _merge_tmdb_tvshow_art(self, db_object):
-        if not self._provider_enabled("tmdb") or not self._tmdb_id_valid(db_object):
-            return
-        if self._tmdb_art_meta_up_to_par("tvshow", db_object) and not self._force_update(db_object):
-            return
-        tools.smart_merge_dictionary(db_object, self.tmdb_api.get_show_art(db_object["tmdb_id"]))
 
     def _merge_tvdb_tvshow_art(self, db_object):
         if not self._provider_enabled("tvdb") or not self._tvdb_id_valid(db_object):
@@ -1055,6 +1043,8 @@ class MetadataHandler:
 
         if media_type in ("movie", "tvshow"):
             self._ensure_sync_simkl_bundle(db_object, media_type)
+        if media_type in ("season", "episode"):
+            self._ensure_anime_parent_simkl_detail_for_display(db_object)
 
         if media_type in ("movie", "tvshow") and self._sync_update_noop(db_object, media_type):
             g.log(
@@ -1091,6 +1081,116 @@ class MetadataHandler:
             return
         if isinstance(merged, dict):
             tools.smart_merge_dictionary(db_object, merged, keep_original=True)
+
+    def _ensure_anime_parent_simkl_detail_for_display(self, db_object: dict) -> None:
+        """GET /anime/{show_id} for season/episode **info meta** (cached after first fetch)."""
+        from resources.lib.anime.display_season import (
+            SIMKL_DETAIL_META_FETCHED,
+            anime_show_detail_from_meta,
+            persist_anime_meta_detail_show,
+        )
+        from resources.lib.simkl.detail_gates import row_info_art
+        from resources.lib.simkl.enrich import _fetch_simkl_detail
+        from resources.lib.simkl.field_map import inherit_show_fields
+
+        info, _ = row_info_art(db_object)
+        catalog = info.get("catalog") or db_object.get("catalog")
+        if catalog != "anime" and not info.get("mal_id") and not info.get("mal_show_id"):
+            return
+
+        show_id = db_object.get("simkl_show_id") or info.get("simkl_show_id")
+        if show_id is None:
+            return
+        show_id = int(show_id)
+
+        show_info = db_object.get("show_info")
+        passed_info = show_info if isinstance(show_info, dict) else {}
+        # A cached page row carries an old show_info copy without the fetched flag; the stored row may have it.
+        if not passed_info or not anime_show_detail_from_meta(passed_info):
+            from resources.lib.database.session import get_sync_database
+            from resources.lib.database.simkl_sync.serial_access import fetch_show_row
+
+            row = fetch_show_row(get_sync_database(), "anime", show_id)
+            if row:
+                import json
+
+                blob = row.get("simkl_object")
+                if isinstance(blob, str):
+                    try:
+                        blob = json.loads(blob)
+                    except (TypeError, ValueError):
+                        blob = {}
+                if not isinstance(blob, dict):
+                    blob = {}
+                show_info = blob.get("info") if isinstance(blob.get("info"), dict) else {}
+                row_info = row.get("info")
+                if isinstance(row_info, str):
+                    try:
+                        row_info = json.loads(row_info)
+                    except (TypeError, ValueError):
+                        row_info = {}
+                if isinstance(row_info, dict):
+                    for key, value in row_info.items():
+                        if value is not None and show_info.get(key) is None:
+                            show_info[key] = value
+                for key, value in passed_info.items():
+                    if value is not None and show_info.get(key) is None:
+                        show_info[key] = value
+                show_info.setdefault("simkl_id", show_id)
+                show_info.setdefault("catalog", "anime")
+                db_object["show_info"] = show_info
+
+        if not isinstance(show_info, dict):
+            show_info = {"simkl_id": show_id, "catalog": "anime", "mediatype": "tvshow"}
+            db_object["show_info"] = show_info
+
+        parent_item = {
+            "simkl_id": show_id,
+            "catalog": "anime",
+            "simkl_object": {"info": dict(show_info)},
+            "info": dict(show_info),
+        }
+
+        def _apply_fresh_show(fresh_show: dict) -> None:
+            db_object["show_info"] = fresh_show
+            child_info = tools.safe_dict_get(db_object, "simkl_object", "info") or info
+            if isinstance(child_info, dict):
+                inherit_show_fields(child_info, fresh_show)
+                child_info["show_info"] = fresh_show
+
+        # One fetch per show per batch: parallel episode workers wait on the same lock.
+        with _anime_parent_detail_lock(show_id):
+            cached = _ANIME_PARENT_DETAIL_CACHE.get(show_id)
+            if cached and time.time() - cached[0] < _ANIME_PARENT_DETAIL_TTL:
+                _apply_fresh_show(dict(cached[1]))
+                return
+
+            if anime_show_detail_from_meta(show_info):
+                # Stored row already holds GET /anime/{id} fields; simkl_detail_needed stays true
+                # forever for shows Simkl has no plot/English title for, so it must not force a refetch.
+                _ANIME_PARENT_DETAIL_CACHE[show_id] = (time.time(), dict(show_info))
+                _apply_fresh_show(dict(show_info))
+                return
+
+            try:
+                merged = _fetch_simkl_detail(parent_item, force=True)
+            except Exception:
+                g.log_stacktrace()
+                inherit_show_fields(info, show_info)
+                return
+
+            if not isinstance(merged, dict):
+                inherit_show_fields(info, show_info)
+                return
+
+            fresh_show = tools.safe_dict_get(merged, "simkl_object", "info") or merged.get("info") or show_info
+            if isinstance(fresh_show, dict):
+                if fresh_show.get("simkl_detail_checked"):
+                    fresh_show[SIMKL_DETAIL_META_FETCHED] = True
+                    fresh_show.setdefault("relations", [])
+                persist_anime_meta_detail_show(show_id, fresh_show)
+                _ANIME_PARENT_DETAIL_CACHE[show_id] = (time.time(), dict(fresh_show))
+                _apply_fresh_show(fresh_show)
 
     def _write_log(self, db_object, media_type):
         if (media_type == "movie" and not db_object.get("tmdb_object") and not db_object.get("tvdb_object")) or (
@@ -1286,14 +1386,6 @@ class MetadataHandler:
         if cast:
             self._merge_imdb_cast(db_object, cast)
 
-    def _movie_needs_tmdb_bundle(self, db_object):
-        if not self._provider_enabled("tmdb") or not self._tmdb_id_valid(db_object):
-            return False
-        return (
-            not self._tmdb_art_meta_up_to_par("movie", db_object)
-            or self._provider_cast_missing(db_object, "tmdb")
-        )
-
     def _merge_tmdb_movie_bundle(self, db_object):
         if not self._provider_enabled("tmdb") or not self._tmdb_id_valid(db_object):
             return
@@ -1315,14 +1407,6 @@ class MetadataHandler:
         if self._provider_cast_missing(db_object, "tvdb"):
             tools.smart_merge_dictionary(db_object, self.tvdb_api.get_movie(db_object["tvdb_id"]))
         self._merge_tvdb_movie_art(db_object)
-
-    def _tvshow_needs_tmdb_bundle(self, db_object):
-        if not self._provider_enabled("tmdb") or not self._tmdb_id_valid(db_object):
-            return False
-        return (
-            not self._tmdb_art_meta_up_to_par("tvshow", db_object)
-            or self._provider_cast_missing(db_object, "tmdb")
-        )
 
     def _merge_tmdb_tvshow_bundle(self, db_object):
         if not self._provider_enabled("tmdb") or not self._tmdb_id_valid(db_object):
@@ -1352,24 +1436,20 @@ class MetadataHandler:
         from resources.lib.meta.provider_settings import ART_FANART, ART_SIMKL, ART_TMDB, ART_TVDB
 
         preferred = self._preferred_art_source_for_db_object(db_object)
+        if preferred == ART_SIMKL:
+            self._update_movie_cast(db_object)
+            return
         if preferred == ART_FANART:
             tools.smart_merge_dictionary(db_object, self._fetch_movie_fanart_patch(db_object) or {})
         elif preferred == ART_TMDB:
             self._merge_tmdb_movie_bundle(db_object)
         elif preferred == ART_TVDB:
             self._merge_tvdb_movie_bundle(db_object)
-        if preferred != ART_SIMKL:
-            self._update_movie_art_fallback(db_object)
+        self._update_movie_art_fallback(db_object)
         self._merge_tmdb_movie_bundle(db_object)
         self._merge_tvdb_movie_bundle(db_object)
         self._update_movie_fanart(db_object)
         self._update_movie_cast(db_object)
-
-    def _update_movie_tmdb(self, db_object):
-        self._merge_tmdb_movie_bundle(db_object)
-
-    def _update_movie_tvdb(self, db_object):
-        self._merge_tvdb_movie_bundle(db_object)
 
     def _update_movie_fanart(self, db_object):
         if not self._fanart_art_usable():
@@ -1377,15 +1457,17 @@ class MetadataHandler:
         tools.smart_merge_dictionary(db_object, self._fetch_movie_fanart_patch(db_object) or {})
 
     def _update_movie_cast(self, db_object):
+        from resources.lib.meta.provider_settings import ART_SIMKL, ART_TVDB
+
         self._fetch_imdb_cast_for_object(db_object)
         if db_object.get("cast"):
             return
         self._fetch_anilist_cast_for_object(db_object)
         if db_object.get("cast"):
             return
-        from resources.lib.meta.provider_settings import ART_TVDB
-
         preferred = self._preferred_art_source_for_db_object(db_object)
+        if preferred == ART_SIMKL:
+            return
         if preferred == ART_TVDB and self._provider_enabled("tvdb") and self._tvdb_id_valid(db_object):
             if self._provider_cast_missing(db_object, "tvdb"):
                 tools.smart_merge_dictionary(db_object, self.tvdb_api.get_movie(db_object["tvdb_id"]))
@@ -1406,7 +1488,10 @@ class MetadataHandler:
             PROFILE_MOVIE,
             artwork_profile_for_row,
         )
-        from resources.lib.meta.provider_settings import art_option_enabled
+        from resources.lib.meta.provider_settings import ART_SIMKL, art_option_enabled
+
+        if self._preferred_art_source_for_db_object(db_object) == ART_SIMKL:
+            return False
 
         profile = db_object.get("_art_profile")
         if not profile:
@@ -1554,24 +1639,20 @@ class MetadataHandler:
         from resources.lib.meta.provider_settings import ART_FANART, ART_SIMKL, ART_TMDB, ART_TVDB
 
         preferred = self._preferred_art_source_for_db_object(db_object)
+        if preferred == ART_SIMKL:
+            self._update_tvshow_cast(db_object)
+            return
         if preferred == ART_FANART:
             tools.smart_merge_dictionary(db_object, self._fetch_tvshow_fanart_patch(db_object) or {})
         elif preferred == ART_TMDB:
             self._merge_tmdb_tvshow_bundle(db_object)
         elif preferred == ART_TVDB:
             self._merge_tvdb_tvshow_bundle(db_object)
-        if preferred != ART_SIMKL:
-            self._update_tvshow_art_fallback(db_object)
+        self._update_tvshow_art_fallback(db_object)
         self._merge_tmdb_tvshow_bundle(db_object)
         self._merge_tvdb_tvshow_bundle(db_object)
         self._update_tvshow_fanart(db_object)
         self._update_tvshow_cast(db_object)
-
-    def _update_tvshow_tmdb(self, db_object):
-        self._merge_tmdb_tvshow_bundle(db_object)
-
-    def _update_tvshow_tvdb(self, db_object):
-        self._merge_tvdb_tvshow_bundle(db_object)
 
     def _update_tvshow_fanart(self, db_object):
         if not self._fanart_art_usable():
@@ -1579,15 +1660,17 @@ class MetadataHandler:
         tools.smart_merge_dictionary(db_object, self._fetch_tvshow_fanart_patch(db_object) or {})
 
     def _update_tvshow_cast(self, db_object):
+        from resources.lib.meta.provider_settings import ART_SIMKL, ART_TMDB, ART_TVDB
+
         self._fetch_imdb_cast_for_object(db_object)
         if db_object.get("cast"):
             return
         self._fetch_anilist_cast_for_object(db_object)
         if db_object.get("cast"):
             return
-        from resources.lib.meta.provider_settings import ART_TMDB, ART_TVDB
-
         preferred = self._preferred_art_source_for_db_object(db_object)
+        if preferred == ART_SIMKL:
+            return
         if preferred == ART_TVDB:
             if (
                 self._provider_enabled("tvdb")
@@ -1714,52 +1797,6 @@ class MetadataHandler:
             if patch:
                 self._merge_season_external(db_object, patch)
         self._update_season_fallback(db_object)
-
-    def _update_season_tmdb(self, db_object):
-        if not self._provider_enabled("tmdb"):
-            return
-        if not self._tmdb_show_id_valid(db_object):
-            return
-        season_num = self._simkl_season_lookup(db_object)
-        if season_num is None:
-            return
-        needs_refresh = self._tmdb_needs_update(db_object) or self._force_update(db_object)
-        if needs_refresh or not self._tmdb_art_meta_up_to_par("season", db_object):
-            self._merge_season_external(
-                db_object,
-                self.tmdb_api.get_season_art(db_object["tmdb_show_id"], season_num),
-            )
-
-    def _update_season_tvdb(self, db_object):
-        if not self._provider_enabled("tvdb"):
-            return
-        if not self._tvdb_show_id_valid(db_object):
-            return
-        season_num = self._simkl_season_lookup(db_object)
-        if season_num is None:
-            return
-        needs_refresh = self._tvdb_needs_update(db_object) or self._force_update(db_object)
-        if needs_refresh or not self._tvdb_art_meta_up_to_par("season", db_object):
-            self._merge_season_external(
-                db_object,
-                self.tvdb_api.get_season_art(db_object["tvdb_show_id"], season_num),
-            )
-
-    def _update_season_fanart(self, db_object):
-        if not self._fanart_art_usable():
-            return
-        if (
-            self.fanarttv_api.fanart_support
-            and (self._fanart_needs_update(db_object) or self._force_update(db_object))
-            and self._tvdb_show_id_valid(db_object)
-        ):
-            tools.smart_merge_dictionary(
-                db_object,
-                self.fanarttv_api.get_season(
-                    db_object.get("tvdb_show_id"),
-                    tools.safe_dict_get(db_object, "simkl_object", "info", "season"),
-                ),
-            )
 
     def _update_season_fallback(self, db_object):
         season_num = self._simkl_season_lookup(db_object)
@@ -1964,20 +2001,6 @@ class MetadataHandler:
         from resources.lib.meta.provider_settings import fanart_art_usable
 
         return fanart_art_usable()
-
-    @staticmethod
-    def _cast_has_photos(cast: list) -> bool:
-        for member in cast:
-            if not isinstance(member, dict):
-                continue
-            if (
-                member.get("thumbnail")
-                or member.get("thumb")
-                or member.get("profile")
-                or member.get("profile_path")
-            ):
-                return True
-        return False
 
     @staticmethod
     def _row_needs_refresh(row: dict, media_type: str) -> bool:
@@ -2280,193 +2303,6 @@ class MetadataHandler:
                 db.save_to_meta_table([db_object], table, "imdb", "imdb_id")
             if db_object.get("fanart_object"):
                 db.save_to_meta_table([db_object], table, "fanart", fanart_id_col)
-
-    def fill_list_art_online(
-        self,
-        rows,
-        media_type: str,
-        *,
-        db=None,
-        gap_scope: str = "full",
-    ) -> list:
-        """Deduped extended art lookup via ArtBatchCoordinator."""
-        if not rows:
-            return rows
-
-        if db is None:
-            from resources.lib.database.session import get_sync_database
-
-            db = get_sync_database()
-
-        from resources.lib.meta.artwork import artwork_profile_for_row, provider_media_type
-
-        provider_cache: dict[int, dict] = {}
-        movie_rows = [
-            row
-            for row in rows
-            if isinstance(row, dict)
-            and provider_media_type(artwork_profile_for_row(row, default_media_type=media_type)) == "movie"
-        ]
-        show_rows = [
-            row
-            for row in rows
-            if isinstance(row, dict)
-            and provider_media_type(artwork_profile_for_row(row, default_media_type=media_type)) != "movie"
-        ]
-        if movie_rows:
-            provider_cache.update(db.load_cached_provider_meta_batch("movies", movie_rows))
-        if show_rows:
-            provider_cache.update(db.load_cached_provider_meta_batch("shows", show_rows))
-
-        merged_rows, _stats = self._apply_art_gaps_to_rows(
-            rows,
-            media_type,
-            db=db,
-            provider_cache=provider_cache,
-            gap_scope=gap_scope,
-        )
-        try:
-            from resources.lib.meta.display_store import get_display_meta_store
-
-            paint_type = "movie" if str(media_type).lower() in ("movie", "movies") else "tvshow"
-            to_persist = [
-                row
-                for row in merged_rows
-                if isinstance(row, dict) and row.get("simkl_id") is not None and row.get("art")
-            ]
-            if to_persist:
-                get_display_meta_store().merge_art_cast_rows_batch(paint_type, to_persist)
-        except Exception:
-            g.log_stacktrace()
-        return merged_rows
-
-    def fill_list_cast_online(self, rows, media_type: str, *, db=None) -> list:
-        """POV-style per-item cast lookup for visible list rows missing cached cast."""
-        if not rows:
-            return rows
-
-        if db is None:
-            from resources.lib.database.session import get_sync_database
-
-            db = get_sync_database()
-
-        from resources.lib.meta.artwork import artwork_profile_for_row, provider_media_type
-
-        pending: list[tuple[int, dict]] = []
-        for row in rows:
-            if not isinstance(row, dict):
-                continue
-            profile = artwork_profile_for_row(row, default_media_type=media_type)
-            provider_type = provider_media_type(profile)
-            gaps = self._row_meta_gaps(row, provider_type, art_profile=profile)
-            if "cast" not in gaps or not self._can_fetch_provider_meta(row):
-                continue
-            simkl_id = row.get("simkl_id") or (row.get("info") or {}).get("simkl_id")
-            if simkl_id is None:
-                continue
-            db_object = self._db_object_for_row(row, provider_type)
-            db_object["_entity"] = "movie" if provider_type == "movie" else "tvshow"
-            db_object["_art_profile"] = profile
-            pending.append((int(simkl_id), db_object))
-
-        if not pending:
-            return rows
-
-        provider_type = "movie" if str(media_type).lower() in ("movie", "movies") else "tvshow"
-
-        imdb_pending: list[tuple[int, dict, str]] = []
-        fallback_pending: list[tuple[int, dict]] = []
-        if self._provider_enabled("imdb"):
-            from resources.lib.meta.provider_settings import external_ids_from_row
-            from resources.lib.simkl.field_map import _normalize_imdb_id
-
-            for simkl_id, db_object in pending:
-                imdb_id = _normalize_imdb_id(external_ids_from_row(db_object).get("imdb_id"))
-                if imdb_id:
-                    imdb_pending.append((simkl_id, db_object, imdb_id))
-                else:
-                    fallback_pending.append((simkl_id, db_object))
-        else:
-            fallback_pending = list(pending)
-
-        cast_by_id: dict[int, list] = {}
-        if imdb_pending:
-            from resources.lib.indexers.imdb import thread_imdb_api
-
-            imdb_ids = [item[2] for item in imdb_pending]
-            cast_map = thread_imdb_api().get_cast_batch(imdb_ids)
-            for simkl_id, db_object, imdb_id in imdb_pending:
-                cast = cast_map.get(imdb_id)
-                if cast:
-                    self._merge_imdb_cast(db_object, cast)
-                    cast_by_id[simkl_id] = cast
-                else:
-                    fallback_pending.append((simkl_id, db_object))
-            try:
-                for simkl_id, db_object, _ in imdb_pending:
-                    if db_object.get("imdb_object"):
-                        self._persist_list_provider_blobs(db_object, db, provider_type)
-            except Exception:
-                g.log_stacktrace()
-
-        studio_by_id: dict[int, str] = {}
-        fallback_pending, anilist_cast_map, anilist_studio_map, _anilist_blobs = self._fill_anilist_cast_batch(fallback_pending)
-        cast_by_id.update(anilist_cast_map)
-        studio_by_id.update(anilist_studio_map)
-
-        from resources.lib.common.thread_pool import ThreadPool
-
-        pool = ThreadPool()
-        for _, db_object in fallback_pending:
-            pool.put(self._fetch_cast_patch, db_object)
-
-        if pool.tasks:
-            import concurrent.futures
-
-            for task in concurrent.futures.as_completed(pool.tasks):
-                try:
-                    db_object = task.result()
-                except Exception:
-                    g.log_stacktrace()
-                    continue
-                if not isinstance(db_object, dict):
-                    continue
-                sid = db_object.get("simkl_id") or (db_object.get("info") or {}).get("simkl_id")
-                if sid is None:
-                    continue
-                formatted = self.format_meta(db_object)
-                cast = formatted.get("cast")
-                if cast:
-                    cast_by_id[int(sid)] = cast
-                if db_object.get("imdb_object"):
-                    try:
-                        self._persist_list_provider_blobs(db_object, db, provider_type)
-                    except Exception:
-                        g.log_stacktrace()
-            pool.tasks.clear()
-
-        if not cast_by_id and not studio_by_id:
-            return rows
-
-        merged_rows = self._merge_cast_studio_into_rows(rows, cast_by_id, studio_by_id)
-
-        try:
-            from resources.lib.meta.display_store import get_display_meta_store
-
-            paint_type = "movie" if str(media_type).lower() in ("movie", "movies") else "tvshow"
-            to_persist = [
-                row
-                for row in merged_rows
-                if isinstance(row, dict) and row.get("simkl_id") is not None and row.get("cast")
-            ]
-            if to_persist:
-                store = get_display_meta_store()
-                for paint_row in to_persist:
-                    store.merge_art_cast_row(paint_type, paint_row)
-        except Exception:
-            g.log_stacktrace()
-
-        return merged_rows
 
     def _apply_cast_gaps_to_rows(
         self,
@@ -3090,8 +2926,14 @@ class MetadataHandler:
         }
 
     def _persist_list_rows(self, rows, media_type: str, *, db, skip_ids: set[int] | None = None) -> None:
+        from resources.lib.database.sync_meta_cache import SyncMetaCache
+        from resources.lib.meta.display_store import get_display_meta_store
+        from resources.lib.meta.profiles import current_profile
+        from resources.lib.meta.storage import slim_db_row
+
         table = "movies" if media_type == "movie" else "shows"
         skip_ids = skip_ids or set()
+        slims: list[tuple[int, dict]] = []
         for row in rows:
             if not isinstance(row, dict):
                 continue
@@ -3103,14 +2945,13 @@ class MetadataHandler:
             cast = row.get("cast")
             if not isinstance(info, dict) or not isinstance(art, dict):
                 continue
-            from resources.lib.meta.profiles import current_profile
-            from resources.lib.meta.storage import slim_db_row
-
-            slim = slim_db_row({"info": info, "art": art, "cast": cast}, profile=current_profile())
+            slims.append((int(simkl_id), slim_db_row({"info": info, "art": art, "cast": cast}, profile=current_profile())))
+        merged_info = db.merge_stored_info(table, [(sid, slim["info"]) for sid, slim in slims])
+        for (simkl_id, slim), info in zip(slims, merged_info):
             db.execute_sql(
                 f"UPDATE {table} SET info=?, art=?, cast=?, meta_hash=?, last_updated=? WHERE simkl_id=?",
                 (
-                    slim["info"],
+                    info,
                     slim["art"],
                     slim.get("cast") if isinstance(slim.get("cast"), list) else [],
                     self.meta_hash,
@@ -3118,8 +2959,6 @@ class MetadataHandler:
                     int(simkl_id),
                 ),
             )
-            from resources.lib.database.sync_meta_cache import SyncMetaCache
-
             SyncMetaCache().set_row(
                 media_type,
                 {
@@ -3129,8 +2968,6 @@ class MetadataHandler:
                     "cast": slim.get("cast") if isinstance(slim.get("cast"), list) else [],
                 },
             )
-            from resources.lib.meta.display_store import get_display_meta_store
-
             get_display_meta_store().merge_art_cast_row(media_type, slim)
 
     # endregion
@@ -3156,6 +2993,12 @@ class MetadataHandler:
         from resources.lib.meta.provider_settings import ART_FANART, ART_SIMKL, ART_TMDB, ART_TVDB
 
         preferred = self._preferred_art_source_for_db_object(db_object)
+        if preferred == ART_SIMKL:
+            from resources.lib.simkl.detail_gates import simkl_clearlogo_needed, simkl_fanart_needed
+
+            if simkl_clearlogo_needed(db_object) or simkl_fanart_needed(db_object):
+                return False
+            return not self._sync_cast_refresh_needed(db_object, media_type)
         if (
             preferred == ART_TMDB
             and self._provider_enabled("tmdb")
@@ -3183,7 +3026,11 @@ class MetadataHandler:
         return True
 
     def _fanart_clearlogo_pending(self, db_object, art: dict) -> bool:
-        """Simkl only stores poster and fanart. A missing clearlogo still needs Fanart."""
+        """A missing clearlogo may need Fanart when an external source is preferred."""
+        from resources.lib.meta.provider_settings import ART_SIMKL
+
+        if self._preferred_art_source_for_db_object(db_object) == ART_SIMKL:
+            return False
         if not self._fanart_art_usable() or art.get("clearlogo"):
             return False
         if not self._fanart_needs_update(db_object):
@@ -3197,7 +3044,11 @@ class MetadataHandler:
         return bool(ids.get("tmdb_id") or ids.get("imdb_id") or ids.get("tvdb_id"))
 
     def _provider_art_blob_pending(self, db_object) -> bool:
-        """Enabled TMDB/TVDB still fetch when Simkl only stored poster and fanart."""
+        """Enabled TMDB/TVDB still fetch when an external artwork source is preferred."""
+        from resources.lib.meta.provider_settings import ART_SIMKL
+
+        if self._preferred_art_source_for_db_object(db_object) == ART_SIMKL:
+            return False
         if self._provider_enabled("tmdb") and self._tmdb_id_valid(db_object) and self._tmdb_needs_update(db_object):
             return True
         if self._provider_enabled("tvdb") and self._tvdb_id_valid(db_object) and self._tvdb_needs_update(db_object):
@@ -3210,9 +3061,9 @@ class MetadataHandler:
         if isinstance(cast, list) and cast:
             return False
         if self._provider_enabled("imdb") and self._imdb_id_valid(db_object):
-            if db_object.get("imdb_object") is None:
+            imdb_obj = db_object.get("imdb_object")
+            if not (isinstance(imdb_obj, dict) and imdb_obj.get("cast")):
                 return True
-            return False
         if self._provider_enabled("anilist"):
             from resources.lib.meta.artwork import artwork_profile_for_row
 
@@ -3220,9 +3071,8 @@ class MetadataHandler:
             from resources.lib.meta.artwork import PROFILE_ANIME_MOVIE, PROFILE_ANIME_SERIES
 
             if profile in (PROFILE_ANIME_MOVIE, PROFILE_ANIME_SERIES):
-                if isinstance(cast, list) and cast:
-                    return False
-                if db_object.get("anilist_object") is not None:
+                anilist_obj = db_object.get("anilist_object")
+                if isinstance(anilist_obj, dict) and anilist_obj.get("cast"):
                     return False
                 return True
         if cast is None and self._provider_enabled("imdb"):
@@ -3234,9 +3084,6 @@ class MetadataHandler:
 
     def _tvdb_art_meta_up_to_par(self, media_type, item):
         return self.art_meta_up_to_par(media_type, MetadataHandler.tvdb_object(item))
-
-    def _fanart_art_meta_up_to_par(self, media_type, item):
-        return self.art_meta_up_to_par(media_type, MetadataHandler.fanart_object(item))
 
     @staticmethod
     def art_meta_up_to_par(media_type, item):
@@ -3255,10 +3102,6 @@ class MetadataHandler:
 
         except KeyError:
             return False
-
-    @staticmethod
-    def _info_meta_up_to_par(item):
-        return tools.safe_dict_get(item, "info", "title") and tools.safe_dict_get(item, "info", "plot")
 
     @staticmethod
     def full_meta_up_to_par(media_type, item):
@@ -3344,55 +3187,6 @@ class MetadataHandler:
     def get_simkl_info(data, key, default=None):
         try:
             return MetadataHandler.simkl_info(data).get(key, default)
-        except Exception:
-            return default
-
-    @staticmethod
-    def get_tmdb_info(data, key, default=None):
-        try:
-            return MetadataHandler.tmdb_info(data).get(key, default)
-        except Exception:
-            return default
-
-    @staticmethod
-    def get_tvdb_info(data, key, default=None):
-        try:
-            return MetadataHandler.tvdb_info(data).get(key, default)
-        except Exception:
-            return default
-
-    @staticmethod
-    def get_fanart_info(data, key, default=None):
-        try:
-            return MetadataHandler.fanart_info(data).get(key, default)
-        except Exception:
-            return default
-
-    @staticmethod
-    def pop_simkl_info(data, key, default=None):
-        try:
-            return MetadataHandler.simkl_info(data).pop(key, default)
-        except Exception:
-            return default
-
-    @staticmethod
-    def pop_tmdb_info(data, key, default=None):
-        try:
-            return MetadataHandler.tmdb_info(data).pop(key, default)
-        except Exception:
-            return default
-
-    @staticmethod
-    def pop_tvdb_info(data, key, default=None):
-        try:
-            return MetadataHandler.tvdb_info(data).pop(key, default)
-        except Exception:
-            return default
-
-    @staticmethod
-    def pop_fanart_info(data, key, default=None):
-        try:
-            return MetadataHandler.fanart_info(data).pop(key, default)
         except Exception:
             return default
 

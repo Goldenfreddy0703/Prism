@@ -30,40 +30,6 @@ def _release_materialize(key: str) -> None:
         _materialize_inflight.discard(key)
 
 
-def stamp_page_rows_to_display_meta(catalog: str, rows: list[dict[str, Any]], *, profile: str = "browse") -> int:
-    """Persist paint-complete rows into display_meta with trust stamps."""
-    if not rows:
-        return 0
-    from resources.lib.meta.paint_complete import partition_paint_rows
-
-    paint_media = "movie" if catalog == "movie" else ("anime" if catalog == "anime" else "tvshow")
-    movies = [row for row in rows if isinstance(row, dict) and row.get("catalog") == "movie"]
-    tv_rows = [row for row in rows if isinstance(row, dict) and row.get("catalog") == "tv"]
-    anime_rows = [row for row in rows if isinstance(row, dict) and row.get("catalog") == "anime"]
-    written = 0
-    from resources.lib.meta.display_store import get_display_meta_store
-
-    store = get_display_meta_store()
-    if movies:
-        complete, _ = partition_paint_rows(movies, "movie", profile=profile)
-        if complete:
-            written += store.set_stamped_rows_batch("movie", complete)
-    if tv_rows:
-        complete, _ = partition_paint_rows(tv_rows, "tvshow", profile=profile)
-        if complete:
-            written += store.set_stamped_rows_batch("tvshow", complete)
-    if anime_rows:
-        complete, _ = partition_paint_rows(anime_rows, "anime", profile=profile)
-        if complete:
-            written += store.set_stamped_rows_batch("anime", complete)
-    if not movies and not tv_rows and not anime_rows and rows:
-        complete, _ = partition_paint_rows(rows, paint_media, profile=profile)
-        store_media = "movie" if catalog == "movie" else paint_media
-        if complete:
-            written += store.set_stamped_rows_batch(store_media, complete)
-    return written
-
-
 def materialize_browse_page_rows(
     catalog: str,
     refs: list[dict],
@@ -78,15 +44,6 @@ def materialize_browse_page_rows(
 
     warmup_sync_page_refs(catalog, refs)
     return sync_db_rows_for_refs(catalog, refs) or rows
-
-
-def materialize_refs_stamp_from_sync_db(
-    catalog: str,
-    refs: list[dict],
-    *,
-    profile: str = "browse",
-) -> list[dict]:
-    return materialize_browse_page_rows(catalog, refs, [], profile=profile, skip_detail_if_plot_ready=True)
 
 
 def materialize_refs_from_sync_db(
@@ -145,32 +102,3 @@ def schedule_browse_page_materialize_background(
     schedule_browse_page_materialize(catalog, refs, profile=profile)
 
 
-def schedule_browse_page_stamp_background(
-    catalog: str,
-    refs: list[dict],
-    *,
-    profile: str = "browse",
-) -> None:
-    """After genre menu open: full art + stamps without repeating Simkl detail."""
-    if not refs:
-        return
-
-    key = f"stamp:{_materialize_dedupe_key(catalog, refs)}"
-    if not _try_acquire_materialize(key):
-        return
-
-    def _work() -> None:
-        from resources.lib.modules.globals import g
-        from resources.lib.net.request_policy import policy_from_settings
-
-        g.ensure_addon()
-        try:
-            policy_from_settings().reset_menu_budget()
-            materialize_refs_stamp_from_sync_db(catalog, refs, profile=profile)
-        except Exception:
-            g.log_stacktrace()
-        finally:
-            _release_materialize(key)
-
-    if not _schedule_materialize_background(_work):
-        _work()

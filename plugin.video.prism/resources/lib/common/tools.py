@@ -282,9 +282,31 @@ def _show_sync_row(db, show_id: int, catalog: str):
     with _serial_profile_scope(db, catalog):
         st = db._st()
         return db.fetchone(
-            f"SELECT info, imdb_id, tmdb_id, tvdb_id FROM {st.show} WHERE simkl_id = ?",
+            f"SELECT info, art, imdb_id, tmdb_id, tvdb_id FROM {st.show} WHERE simkl_id = ?",
             (int(show_id),),
         )
+
+
+def _fill_missing_parent_art(item, show_art):
+    """Copy show fanart and logo onto an episode that only stored its still.
+
+    The episode menu does this when it paints. The sources window reads the
+    episode row, so the same fill has to happen when that row is loaded.
+    """
+    if not isinstance(item, dict) or not isinstance(show_art, dict) or not show_art:
+        return
+    art = item.get("art")
+    if not isinstance(art, dict):
+        art = {}
+        item["art"] = art
+    for key in ("poster", "fanart", "clearlogo", "landscape", "banner", "clearart"):
+        value = show_art.get(key)
+        if not value:
+            continue
+        if not art.get(f"tvshow.{key}"):
+            art[f"tvshow.{key}"] = value
+        if key != "poster" and not art.get(key):
+            art[key] = value
 
 
 def _resolve_episode_show_id(db, action_args, episode_id):
@@ -497,6 +519,11 @@ def get_item_information(action_args):
     def _finalize(item: dict) -> dict:
         info = item.get("info")
         if isinstance(info, dict):
+            mt = str(info.get("mediatype") or "").lower()
+            if mt in ("season", "episode"):
+                from resources.lib.anime.display_season import ensure_anime_meta_detail_for_info
+
+                ensure_anime_meta_detail_for_info(info)
             finalize_playback_info(info)
             info["catalog"] = catalog_profiles.resolve_catalog_from_item_information(
                 {**item, "action_args": action_args}
@@ -522,7 +549,26 @@ def get_item_information(action_args):
             )
         else:
             rows = db.get_season_list(show_id, season=season_num, hide_unaired=False, hide_watched=False)
+        if not rows and catalog == "anime" and show_id is not None and season_num is not None:
+            # Menu season is the Simkl season. The seasons table stores the TVDB season.
+            from resources.lib.pipeline.drilldown_page import build_season_menu_rows
+
+            menu_rows = build_season_menu_rows(int(show_id), "anime", db=db) or []
+            rows = [
+                row
+                for row in menu_rows
+                if int(row.get("season") or (row.get("info") or {}).get("season") or -1) == int(season_num)
+            ]
         item_information.update(rows[0] if rows else {})
+        if item_information.get("simkl_id") is None and action_args.get("simkl_id") is not None:
+            item_information["simkl_id"] = int(action_args["simkl_id"])
+            info = item_information.get("info")
+            if not isinstance(info, dict):
+                info = {"mediatype": "season", "catalog": catalog, "season": season_num}
+                item_information["info"] = info
+            info.setdefault("simkl_id", item_information["simkl_id"])
+            info.setdefault("mediatype", "season")
+            info.setdefault("season", season_num)
         return _finalize(item_information)
 
     if mediatype == "episode":
@@ -581,6 +627,8 @@ def get_item_information(action_args):
                             if isinstance(show_row, dict) and show_row.get(col) and not show_info.get(col):
                                 show_info[col] = show_row[col]
                         attach_show_scraper_context(item_information, show_info)
+                    if isinstance(show_row, dict):
+                        _fill_missing_parent_art(item_information, show_row.get("art"))
                 return _finalize(item_information)
 
         episode_id = episode_id_from_args(action_args)
@@ -606,6 +654,7 @@ def get_item_information(action_args):
         if episode_row:
             item_information.update(episode_row)
         info = item_information.get("info")
+        show_info = None
         if isinstance(info, dict) and show_id:
             catalog = _catalog_from_action_args(action_args)
             show_row = _show_sync_row(db, int(show_id), catalog)
@@ -615,7 +664,14 @@ def get_item_information(action_args):
                     if show_row.get(col) and not show_info.get(col):
                         show_info[col] = show_row[col]
                 attach_show_scraper_context(item_information, show_info)
-        return _finalize(item_information)
+            if isinstance(show_row, dict):
+                _fill_missing_parent_art(item_information, show_row.get("art"))
+        finalized = _finalize(item_information)
+        if isinstance(show_info, dict):
+            from resources.lib.anime.single_episode import present_anime_movie_feature
+
+            present_anime_movie_feature(finalized, show_info)
+        return finalized
 
     if mediatype == "movie":
         from resources.lib.database.session import get_sync_database

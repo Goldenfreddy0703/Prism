@@ -1,0 +1,455 @@
+"""One-episode anime plays immediately, with Specials beside it when that list is visible."""
+
+from __future__ import annotations
+
+from typing import Any
+
+
+def single_episode_open_mode(
+    feature_count: int,
+    special_count: int,
+    *,
+    hide_specials: bool,
+) -> str:
+    """play, menu, or passthrough.
+
+    One non-special episode is the feature. Season 0 specials do not count as that feature.
+    More than one feature keeps the normal season menu.
+    play and menu both leave a directory row. Scraping starts only when that row is clicked,
+    so the context menu can open on it.
+    """
+    if feature_count == 1 and special_count > 0 and not hide_specials:
+        return "menu"
+    if feature_count == 1:
+        return "play"
+    if feature_count == 0 and special_count == 1:
+        return "play"
+    return "passthrough"
+
+
+def _row_season(row: dict[str, Any]) -> int | None:
+    info = row.get("info") if isinstance(row.get("info"), dict) else {}
+    for value in (row.get("season"), info.get("season"), info.get("season_number")):
+        if value is None or value == "":
+            continue
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            continue
+    return None
+
+
+def _episode_sort_key(episode: dict[str, Any]) -> int:
+    info = episode.get("info") if isinstance(episode.get("info"), dict) else {}
+    for value in (info.get("number"), info.get("episode"), episode.get("number")):
+        if value is None or value == "":
+            continue
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            continue
+    return 0
+
+
+def _is_special(episode: dict[str, Any]) -> bool:
+    if episode.get("type") == "special" or episode.get("episode_type") == "special":
+        return True
+    info = episode.get("info") if isinstance(episode.get("info"), dict) else {}
+    if info.get("type") == "special" or info.get("episode_type") == "special":
+        return True
+    return _row_season(episode) == 0 and bool(info or episode.get("mediatype") == "episode")
+
+
+def _classify_raw(raw: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    features: list[dict[str, Any]] = []
+    specials: list[dict[str, Any]] = []
+    for episode in raw:
+        if not isinstance(episode, dict):
+            continue
+        if episode.get("type") == "special" or episode.get("episode_type") == "special":
+            specials.append(episode)
+        else:
+            features.append(episode)
+    return features, specials
+
+
+def _show_slug(db, show_id: int) -> str | None:
+    try:
+        return db._meta_slug(int(show_id), "shows")
+    except Exception:
+        return None
+
+
+def _season_episodes(db, show_id: int, season: int, show_ctx, slug: str | None) -> list[dict[str, Any]]:
+    """Playable rows for one menu season. The raw tree is already cached from the click."""
+
+    def _keep(episode: dict[str, Any]) -> bool:
+        number = _row_season(episode)
+        if season == 0:
+            return number == 0 or _is_special(episode)
+        return number is None or number == season
+
+    from resources.lib.pipeline.drilldown_page import build_episode_menu_rows
+
+    built = build_episode_menu_rows(
+        int(show_id),
+        "anime",
+        int(season),
+        db=db,
+        show_ctx=show_ctx if isinstance(show_ctx, dict) else None,
+        slug=slug,
+        paint_kwargs={
+            "hide_unaired": False,
+            "hide_watched": False,
+            "hide_specials": False,
+            "skip_watch_refresh": True,
+        },
+    ) or []
+    episodes = [episode for episode in built if isinstance(episode, dict) and _keep(episode)]
+    if episodes:
+        return sorted(episodes, key=_episode_sort_key)
+
+    getter = db.get_anime_episode_list
+    stored = getter(
+        show_id,
+        season=season,
+        hide_unaired=False,
+        hide_watched=False,
+        hide_specials=False,
+        skip_airing_refresh=True,
+        skip_update=True,
+    ) or []
+    episodes = [episode for episode in stored if isinstance(episode, dict) and _keep(episode)]
+    return sorted(episodes, key=_episode_sort_key)
+
+
+def _feature_season_number(show_id: int, rows: list[dict], slug: str | None) -> int | None:
+    numbers = sorted({number for number in (_row_season(row) for row in rows) if number is not None and number > 0})
+    if len(numbers) == 1:
+        return numbers[0]
+    from resources.lib.database.simkl_sync.milling import pull_show_seasons
+
+    seasons = pull_show_seasons(
+        int(show_id),
+        "anime",
+        False,
+        slug=slug,
+        group_by_display_season=True,
+    ) or []
+    numbers = sorted(
+        {
+            int(season["season"])
+            for season in seasons
+            if isinstance(season, dict) and season.get("season") is not None and int(season["season"]) > 0
+        }
+    )
+    if len(numbers) == 1:
+        return numbers[0]
+    return numbers[0] if numbers else None
+
+
+def _open_label(show_info: dict[str, Any], show_ctx: dict[str, Any] | None) -> str:
+    from resources.lib.anime.paint import menu_display_name
+
+    fallback = None
+    if isinstance(show_ctx, dict):
+        fallback = show_ctx.get("title")
+    if not fallback:
+        fallback = show_info.get("title") or show_info.get("tvshowtitle")
+    name = menu_display_name(show_info, fallback=fallback)
+    return str(name or fallback or "Anime")
+
+
+def _action_args(item: dict[str, Any]) -> dict[str, Any] | None:
+    from resources.lib.simkl.ids import build_action_args, parse_stored_action_args
+
+    raw = item.get("args")
+    parsed = parse_stored_action_args(raw)
+    if parsed is None and isinstance(raw, dict):
+        parsed = raw
+    if parsed is None and item.get("simkl_id") is not None:
+        parsed = build_action_args(item)
+    if not isinstance(parsed, dict) or parsed.get("simkl_id") is None or not parsed.get("mediatype"):
+        return None
+    if parsed.get("catalog") not in ("movie", "tv", "anime"):
+        parsed = dict(parsed)
+        parsed["catalog"] = "anime"
+    return parsed
+
+
+def _display_copy(
+    source: dict[str, Any],
+    label: str,
+    show_info: dict[str, Any],
+    show_art: dict[str, Any],
+) -> dict[str, Any]:
+    from resources.lib.simkl.field_map import real_synopsis_text
+
+    item = dict(source)
+    info = dict(item.get("info") or {})
+    info["title"] = label
+    info["tvshowtitle"] = label
+    if not real_synopsis_text(info):
+        show_text = real_synopsis_text(show_info)
+        if show_text:
+            info["plot"] = show_text
+            info["overview"] = show_text
+    art = dict(item.get("art") or {})
+    for key in ("fanart", "clearlogo", "landscape", "banner", "poster"):
+        if not art.get(key) and show_art.get(key):
+            art[key] = show_art[key]
+    item["info"] = info
+    item["art"] = art
+    return item
+
+
+def _movie_dialog_item(
+    source: dict[str, Any],
+    label: str,
+    show_info: dict[str, Any],
+    show_art: dict[str, Any],
+) -> dict[str, Any]:
+    """List item for an anime film: show metadata, not the episode record."""
+    item = _display_copy(source, label, show_info, show_art)
+    info = item["info"]
+    for key in ("season", "episode", "tvshowtitle"):
+        info.pop(key, None)
+    info["mediatype"] = "movie"
+    info["catalog"] = "movie"
+    info["title"] = label
+    for key in (
+        "genre",
+        "genres",
+        "mpaa",
+        "studio",
+        "country",
+        "country_origin",
+        "rating",
+        "ratings",
+        "votes",
+        "year",
+        "status",
+        "premiered",
+    ):
+        if show_info.get(key):
+            info[key] = show_info[key]
+    return item
+
+
+def _episode_menu_item(
+    source: dict[str, Any],
+    label: str,
+    show_info: dict[str, Any],
+    show_art: dict[str, Any],
+) -> dict[str, Any]:
+    """Playable episode row labeled with the anime title. Season and episode stay for the scrape."""
+    from resources.lib.simkl.field_map import real_synopsis_text
+
+    item = dict(source)
+    info = dict(item.get("info") or {})
+    info["title"] = label
+    if not real_synopsis_text(info):
+        show_text = real_synopsis_text(show_info)
+        if show_text:
+            info["plot"] = show_text
+            info["overview"] = show_text
+    info["tvshowtitle"] = label
+    art = dict(item.get("art") or {})
+    for key in ("fanart", "clearlogo", "landscape", "banner", "poster"):
+        if not art.get(key) and show_art.get(key):
+            art[key] = show_art[key]
+    item["info"] = info
+    item["art"] = art
+    return item
+
+
+def _add_row(name: str, item: dict[str, Any], *, action: str, playable: bool, special_sort: str) -> bool:
+    from resources.lib.modules.globals import g
+
+    args = _action_args(item)
+    if not args:
+        return False
+    g.add_directory_item(
+        name,
+        action=action,
+        menu_item=item,
+        action_args=args,
+        is_playable=playable,
+        is_folder=not playable,
+        special_sort=special_sort,
+    )
+    return True
+
+
+def _reshape_as_movie(item: dict[str, Any], show_info: dict[str, Any]) -> bool:
+    """Turn a loaded episode into a movie scrape item. The playback URL stays an episode."""
+    from resources.lib.simkl.field_map import real_synopsis_text
+
+    info = item.get("info")
+    if not isinstance(info, dict):
+        return False
+    label = _open_label(show_info, None)
+    year = show_info.get("year")
+    if not year:
+        premiered = str(
+            show_info.get("premiered")
+            or show_info.get("aired")
+            or info.get("premiered")
+            or info.get("aired")
+            or ""
+        )
+        year = premiered[:4] if len(premiered) >= 4 and premiered[:4].isdigit() else None
+    for key in ("season", "episode", "tvshowtitle", "tvshow.year"):
+        info.pop(key, None)
+    info["mediatype"] = "movie"
+    info["catalog"] = "movie"
+    info["title"] = label
+    info["originaltitle"] = show_info.get("originaltitle") or label
+    for key in ("title_en", "title_romaji"):
+        if show_info.get(key):
+            info[key] = show_info[key]
+    if year:
+        info["year"] = year
+    show_plot = real_synopsis_text(show_info)
+    if show_plot:
+        info["plot"] = show_plot
+        info["overview"] = show_plot
+    for key in ("mpaa", "imdb_id", "tmdb_id", "aliases", "genre", "rating"):
+        if show_info.get(key):
+            info[key] = show_info[key]
+    item["catalog"] = "movie"
+    return True
+
+
+def present_anime_movie_feature(item: dict[str, Any], show_info: dict[str, Any] | None) -> bool:
+    """Scrape and resolve an anime film as a movie. Season 0 specials stay episodes."""
+    if not isinstance(item, dict) or not isinstance(show_info, dict):
+        return False
+    from resources.lib.simkl.catalog import is_anime_movie_info
+
+    if not is_anime_movie_info(show_info):
+        return False
+    info = item.get("info")
+    if not isinstance(info, dict) or str(info.get("mediatype") or "").lower() != "episode":
+        return False
+    season = info.get("season", item.get("season"))
+    try:
+        if int(season) == 0:
+            return False
+    except (TypeError, ValueError):
+        return False
+    return _reshape_as_movie(item, show_info)
+
+
+def _painted_source(db, episode: dict[str, Any]) -> dict[str, Any]:
+    from resources.lib.modules.globals import g
+    from resources.lib.meta.list_paint import paint_drilldown_rows
+
+    try:
+        painted = paint_drilldown_rows(
+            [dict(episode)],
+            "episode",
+            db,
+            hide_unaired=False,
+            hide_watched=False,
+        )
+    except Exception:
+        g.log_stacktrace()
+        painted = []
+    return painted[0] if painted else episode
+
+
+def _playable_menu_item(
+    source: dict[str, Any],
+    label: str,
+    show_info: dict[str, Any],
+    show_art: dict[str, Any],
+    *,
+    as_movie: bool,
+) -> dict[str, Any]:
+    if as_movie:
+        return _movie_dialog_item(source, label, show_info, show_art)
+    return _episode_menu_item(source, label, show_info, show_art)
+
+
+def render_single_episode_open(show_id: int, rows: list[dict], show_ctx, db, *, catalog: str) -> bool:
+    """Show one playable row, or Specials beside it. False leaves the season menu alone."""
+    if catalog != "anime":
+        return False
+
+    show_info = {}
+    show_art = {}
+    if isinstance(show_ctx, dict):
+        if isinstance(show_ctx.get("show_info"), dict):
+            show_info = show_ctx["show_info"]
+        if isinstance(show_ctx.get("show_art"), dict):
+            show_art = show_ctx["show_art"]
+
+    from resources.lib.modules.globals import g
+    from resources.lib.pipeline.drilldown_page import load_raw_episode_tree
+    from resources.lib.simkl.catalog import is_anime_movie_info
+
+    slug = _show_slug(db, int(show_id))
+    try:
+        raw = load_raw_episode_tree(int(show_id), "anime", slug=slug, db=db) or []
+    except Exception:
+        g.log_stacktrace()
+        return False
+    features, specials = _classify_raw(raw)
+    hide_specials = bool(g.get_bool_setting("general.hideSpecials"))
+    mode = single_episode_open_mode(
+        len(features),
+        len(specials),
+        hide_specials=hide_specials,
+    )
+    if mode == "passthrough":
+        return False
+
+    g.log(
+        f"Single episode open show_id={show_id} mode={mode} features={len(features)} specials={len(specials)}",
+        "info",
+    )
+    label = _open_label(show_info, show_ctx if isinstance(show_ctx, dict) else None)
+    play_special = len(features) == 0
+    try:
+        if play_special:
+            episodes = _season_episodes(db, int(show_id), 0, show_ctx, slug)
+        else:
+            feature_season = _feature_season_number(int(show_id), rows or [], slug)
+            if feature_season is None:
+                return False
+            episodes = _season_episodes(db, int(show_id), feature_season, show_ctx, slug)
+    except Exception:
+        g.log_stacktrace()
+        return False
+    if not episodes:
+        return False
+
+    source = _painted_source(db, episodes[0])
+    feature_item = _playable_menu_item(
+        source,
+        label,
+        show_info,
+        show_art,
+        as_movie=is_anime_movie_info(show_info) and not play_special,
+    )
+    if mode == "menu":
+        specials_row = next((row for row in rows or [] if isinstance(row, dict) and _row_season(row) == 0), None)
+        if specials_row is None:
+            return False
+        specials_info = specials_row.get("info") if isinstance(specials_row.get("info"), dict) else {}
+        specials_name = str(specials_info.get("title") or "Specials")
+        if not _add_row(
+            specials_name,
+            specials_row,
+            action="seasonEpisodes",
+            playable=False,
+            special_sort="top",
+        ):
+            return False
+    if not _add_row(label, feature_item, action="getSources", playable=True, special_sort="bottom"):
+        g.close_directory(g.CONTENT_SEASON, sort=False)
+        return True
+
+    g.close_directory(g.CONTENT_SEASON, sort=False)
+    return True

@@ -225,6 +225,39 @@ def refresh_library_watch_counters(catalog: str, status: str, *, force: bool = F
     return True
 
 
+def refresh_show_last_watched(catalog: str, status: str) -> bool:
+    """Pull Simkl last-watched times before a last-watched sort.
+
+    One summary request per list per session. Rows already in the database
+    keep the newer of the stored time and Simkl's time.
+    """
+    if catalog not in ("tv", "anime") or not status:
+        return False
+    flag = f"library.lastwatched.v1.{catalog}.{status}"
+    if g.get_runtime_setting(flag):
+        return False
+
+    from resources.lib.database.session import get_sync_database
+    from resources.lib.indexers.simkl import SimklAPI
+
+    if not SimklAPI().is_authenticated():
+        return False
+
+    db = get_sync_database()
+    try:
+        payload = db.simkl_api.get_all_items(_media_key(catalog), status=status)
+    except Exception:
+        g.log_stacktrace()
+        return False
+
+    entries = [entry for entry in _unwrap_sync_items(payload, _media_key(catalog)) if isinstance(entry, dict)]
+    if not entries:
+        return False
+    db.apply_show_last_watched(entries)
+    g.set_runtime_setting(flag, "1")
+    return True
+
+
 def _ingest_remote_status_payload(
     db,
     catalog: str,
@@ -274,31 +307,6 @@ def _ingest_remote_status_payload(
     materialize_library_status_metadata(catalog, status)
 
 
-def materialize_library_priority_page_one(catalog: str) -> int:
-    """Hub/sync helper: stamp page-1 priority library buckets for one catalog."""
-    from resources.lib.meta.menu_paint_profile import MenuPaintProfile
-    from resources.lib.meta.page_materialize import materialize_refs_from_sync_db
-    from resources.lib.simkl.library_cache import _load_refs_from_sync_db
-    from resources.lib.simkl.menu_helpers import library_list_page
-
-    total = 0
-    profile = MenuPaintProfile.LIBRARY.value
-    warm_statuses = frozenset({"watching", "plantowatch", "completed", "dropped"})
-    for status in _statuses_for_catalog(catalog):
-        if status not in warm_statuses:
-            continue
-        refs = _load_refs_from_sync_db(catalog, status)
-        if not refs:
-            continue
-        page_refs, _ = library_list_page(refs)
-        if page_refs:
-            materialize_refs_from_sync_db(catalog, page_refs, profile=profile)
-            total += len(page_refs)
-    return total
-
-
-def schedule_library_hub_background_warm(catalog: str) -> None:
-    """Reserved for API compatibility — hub warm removed (Seren-style: sync + list open only)."""
 
 
 def materialize_library_catalog_metadata(catalog: str) -> int:
@@ -326,108 +334,6 @@ def materialize_library_status_metadata(catalog: str, status: str) -> int:
     return len(page_refs)
 
 
-def warm_library_watchlist_pages_post_sync(catalog: str) -> int:
-    """Blocking Simkl detail prep for page-1 library status rows (tv/anime/movie)."""
-    from resources.lib.simkl.library_cache import _load_refs_from_sync_db
-    from resources.lib.simkl.library_list_cache import library_status_page_sync_items
-    from resources.lib.simkl.menu_helpers import library_list_page
-
-    warm_statuses = frozenset({"watching", "plantowatch", "completed", "dropped"})
-    total = 0
-    for status in _statuses_for_catalog(catalog):
-        if status not in warm_statuses:
-            continue
-        refs = _load_refs_from_sync_db(catalog, status)
-        if not refs:
-            continue
-        page_refs, _ = library_list_page(refs)
-        if not page_refs:
-            continue
-        page_items = library_status_page_sync_items(catalog, status, page_refs)
-        if page_items:
-            prepare_library_browse_page(catalog, page_items)
-            total += len(page_items)
-    if total:
-        g.log(
-            f"Library watchlist page warm post-sync: {catalog} rows={total}",
-            "debug",
-        )
-    return total
-
-
-def _normalize_remote_status_entries(catalog: str, status: str, payload) -> list[dict]:
-    """Normalize a Simkl all-items payload into ordered SyncRows for paint."""
-    media_key = _media_key(catalog)
-    items: list[dict] = []
-    for entry in _unwrap_sync_items(payload, media_key):
-        if not isinstance(entry, dict):
-            continue
-        row = dict(entry)
-        if not row.get("status"):
-            row["status"] = status
-        normalized = simkl_entry_to_sync_dict(row, catalog)
-        if not normalized:
-            continue
-        normalized["simkl_status"] = status
-        info = (normalized.get("simkl_object") or {}).get("info")
-        if isinstance(info, dict):
-            info["simkl_status"] = status
-        items.append(normalized)
-    return items
-
-
-def prepare_library_browse_page(catalog: str, items: list[dict]) -> list[dict]:
-    """Genre-style prep: local CDN hydrate, Simkl detail for thin rows, catalog_items seed."""
-    if not items:
-        return items
-
-    from resources.lib.meta.list_pipeline import seed_browse_page
-    from resources.lib.simkl.enrich import (
-        _has_simkl_owned_metadata,
-        _row_info_art,
-        enrich_sync_items_persisted,
-        hydrate_sync_items_local,
-        simkl_detail_needed,
-    )
-
-    hydrated = hydrate_sync_items_local(items)
-    thin: list[dict] = []
-    seen: set[int] = set()
-    for item in hydrated:
-        if not isinstance(item, dict) or item.get("simkl_id") is None:
-            continue
-        sid = int(item["simkl_id"])
-        if sid in seen:
-            continue
-        info, _ = _row_info_art(item)
-        if simkl_detail_needed(item) or not _has_simkl_owned_metadata(info):
-            thin.append(item)
-            seen.add(sid)
-
-    if thin:
-        g.log(
-            f"Library browse prep: Simkl detail for {len(thin)} thin {catalog} row(s)",
-            "info",
-        )
-        enriched = enrich_sync_items_persisted(catalog, thin)
-        by_id = {
-            int(row["simkl_id"]): row
-            for row in enriched
-            if isinstance(row, dict) and row.get("simkl_id") is not None
-        }
-        hydrated = [
-            by_id.get(int(row["simkl_id"]), row)
-            if isinstance(row, dict) and row.get("simkl_id") is not None
-            else row
-            for row in hydrated
-        ]
-
-    if catalog != "movie":
-        from resources.lib.meta.paint_cache import overlay_page_watch_fields
-
-        hydrated = overlay_page_watch_fields(hydrated)
-
-    return seed_browse_page(catalog, hydrated)
 
 
 def fetch_library_status_items_from_api(catalog: str, status: str) -> list[dict]:
@@ -477,7 +383,7 @@ def fetch_library_status_items_from_api(catalog: str, status: str) -> list[dict]
         db.set_simkl_status(int(simkl_id), catalog, status)
 
     _mark_verified(catalog, status)
-    refs = sort_library_refs(_load_refs_from_sync_db(catalog, status), catalog, status)
+    refs = sort_library_refs(_load_refs_from_sync_db(catalog, status), catalog, status, apply_filters=False)
     if refs:
         _save_cached_refs(catalog, status, refs)
     record_library_sync_watermark(db, catalog)
@@ -517,8 +423,39 @@ def _enrich_thin_library_status_items(catalog: str, status: str) -> int:
     thin = [item for item in items if isinstance(item, dict) and simkl_detail_needed(item)]
     if not thin:
         return 0
+    thin = _drop_stored_detail_checked(catalog, thin)
+    if not thin:
+        return 0
     enrich_sync_items_persisted(catalog, thin)
     return len(thin)
+
+
+def _drop_stored_detail_checked(catalog: str, thin: list[dict]) -> list[dict]:
+    """Skip rows whose stored show no longer needs Simkl detail (the shared ``simkl_detail_needed`` gate).
+
+    The loaded list copy can be thinner than the DB row; refetching those rewrote ~450 anime rows on every open.
+    """
+    if catalog == "movie":
+        return thin
+    from resources.lib.database.session import get_sync_database
+    from resources.lib.database.simkl_sync.serial_access import fetch_show_rows_by_ids
+    from resources.lib.simkl.detail_gates import simkl_detail_needed
+
+    ids = [int(item["simkl_id"]) for item in thin if item.get("simkl_id") is not None]
+    stored_ok: set[int] = set()
+    for row in fetch_show_rows_by_ids(get_sync_database(), catalog, ids, columns="simkl_id, info, art"):
+        info = row.get("info") if isinstance(row.get("info"), dict) else {}
+        art = row.get("art") if isinstance(row.get("art"), dict) else {}
+        if not simkl_detail_needed({"info": info, "art": art}):
+            stored_ok.add(int(row["simkl_id"]))
+    kept = [item for item in thin if int(item.get("simkl_id") or 0) not in stored_ok]
+    if stored_ok:
+        g.log(
+            f"Simkl library thin {catalog}: skipped {len(stored_ok)} already complete/detail-checked in DB, "
+            f"refetching {len(kept)}",
+            "debug",
+        )
+    return kept
 
 
 def refresh_library_status_list(catalog: str, status: str, *, force: bool = False) -> bool:
@@ -625,9 +562,10 @@ def refresh_library_status_list(catalog: str, status: str, *, force: bool = Fals
 
 
 def _refresh_library_list_store(catalog: str, status: str) -> None:
-    from resources.lib.meta.list_pipeline import get_list_store, make_list_id
+    from resources.lib.meta.list_pipeline import get_list_store
     from resources.lib.simkl.library_cache import library_status_items_from_db
+    from resources.lib.simkl.library_sort import library_status_list_id
 
     items = library_status_items_from_db(catalog, status)
     if items:
-        get_list_store("library").remember_items(catalog, make_list_id(status), items)
+        get_list_store("library").remember_items(catalog, library_status_list_id(catalog, status), items)

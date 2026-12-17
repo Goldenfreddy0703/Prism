@@ -350,32 +350,6 @@ def toggle_reuselanguageinvoker(forced_state=None):
             break
 
 
-# def clean_deprecated_settings():
-#     """
-#     Removes settings no longer defined in the settings.xml file from the users user_data settings file
-#     :return: None
-#     :rtype: None
-#     """
-#     settings_helper = SettingsHelper()
-#     settings_helper.create_and_clean_settings()
-#     if len(settings_helper.valid_settings) != len(
-#         settings_helper.current_user_settings
-#     ):
-#         g.log(
-#             "Mismatch in valid settings, cancelling the removal of deprecated settings",
-#             "warning",
-#         )
-#         return
-#     if len(settings_helper.removed_settings) == 0:
-#         return
-#     settings_helper.save_settings()
-#     g.log(
-#         "Filtered settings, removed {} deprecated settings".format(
-#             len(settings_helper.removed_settings)
-#         )
-#     )
-
-
 def run_maintenance():
     """
     Entry point for background maintenance cycle
@@ -407,8 +381,23 @@ def run_maintenance():
         except Exception as e:
             g.log(f"Failed to cleanup PM transfers: {e}", 'error')
 
+    if g.get_bool_setting("general.anime.showDubLabel", False):
+        try:
+            from resources.lib.anime.mal_dubs import update_mal_dub_list
+
+            update_mal_dub_list()  # no-op while the file is under a day old
+        except Exception:
+            g.log_stacktrace()
+
     # clean_deprecated_settings()
     cache.Cache().check_cleanup()
+
+    try:
+        from resources.lib.discover.cdn_warm import maybe_warm_discover_cdn
+
+        maybe_warm_discover_cdn()
+    except Exception:
+        g.log_stacktrace()
 
 
 def run_prism_idle_maintenance():

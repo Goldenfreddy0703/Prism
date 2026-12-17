@@ -1,10 +1,11 @@
 import os
 import pickle
 import sqlite3
+import threading
 import types
 from abc import ABCMeta
 from abc import abstractmethod
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from functools import wraps
 
 import xbmcvfs
@@ -61,6 +62,9 @@ def _loads(value):
 
 
 PICKLE_TYPES = {"list", "set", "dict", "tuple", "Response"}
+
+# Per-thread {db_file: SQLiteConnection} while Database.batch() is active.
+_batch_local = threading.local()
 
 
 class Database:
@@ -162,16 +166,39 @@ class Database:
             with sqlite.transaction():
                 self._create_tables(sqlite._connection)
 
+    @contextmanager
+    def batch(self):
+        """Reuse one connection for every query this thread makes on this DB file (re-entrant).
+
+        Each statement still commits on its own, so other threads are never locked out.
+        """
+        conns = _batch_local.__dict__.setdefault("conns", {})
+        if self._db_file in conns:
+            yield
+            return
+        connection = SQLiteConnection(self._db_file)
+        connection.connect()
+        conns[self._db_file] = connection
+        try:
+            yield
+        finally:
+            conns.pop(self._db_file, None)
+            connection.close()
+
+    def _query_connection(self):
+        batched = getattr(_batch_local, "conns", {}).get(self._db_file)
+        return nullcontext(batched) if batched else SQLiteConnection(self._db_file)
+
     def fetchall(self, query, data=None):
-        with SQLiteConnection(self._db_file) as connection:
+        with self._query_connection() as connection:
             return connection.fetchall(query, data)
 
     def fetchone(self, query, data=None):
-        with SQLiteConnection(self._db_file) as connection:
+        with self._query_connection() as connection:
             return connection.fetchone(query, data)
 
     def execute_sql(self, query, data=None):
-        with SQLiteConnection(self._db_file) as connection:
+        with self._query_connection() as connection:
             return connection.execute_sql(query, data)
 
     def create_temp_table(self, table_name, columns, primary_key=None):

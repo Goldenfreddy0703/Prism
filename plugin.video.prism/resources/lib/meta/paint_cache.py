@@ -5,6 +5,7 @@ import time
 from typing import Any
 
 from resources.lib.database.sync_meta_cache import row_has_display_meta, row_has_plot_meta
+from resources.lib.meta.paint_stamp import current_paint_stamp
 from resources.lib.modules.air_date_delay import item_has_aired
 
 _PAGE_PAINT_CACHE: dict[tuple, tuple[float, list[dict[str, Any]]]] = {}
@@ -211,64 +212,29 @@ def _apply_list_filters(row: dict[str, Any], media_type: str, *, hide_unaired: b
         if air_date and not item_has_aired(air_date):
             return True
     if hide_watched:
-        if media_type == "movie":
-            if row.get("play_count") or info.get("playcount"):
-                return True
-        else:
-            from resources.lib.simkl.watch_counters import is_caught_up, not_aired_count, total_for_watch_math
+        from resources.lib.simkl.watch_state import row_kind, stamp_menu_rows
 
-            episode_count = row.get("episode_count") or info.get("episode_count") or info.get("total_episodes_count")
-            watched_episodes = row.get("watched_episodes") or info.get("watched_episodes_count")
-            unwatched = row.get("unwatched_episodes", info.get("unwatched_episodes"))
-            try:
-                episode_count = int(episode_count) if episode_count is not None else 0
-                watched_episodes = int(watched_episodes) if watched_episodes is not None else 0
-            except (TypeError, ValueError):
-                episode_count = 0
-                watched_episodes = 0
-            if is_caught_up(
-                watched_episodes,
-                total_for_watch_math(row, info) or episode_count,
-                not_aired=not_aired_count(info),
-                unwatched=unwatched,
-                aired_episode_count=episode_count,
-            ):
-                return True
+        if row_kind(row) in ("movie", "show"):
+            # Cached paint rows can carry stale ticks: resolve from the sync DB first.
+            # (Season rows are stamped per show by merge_watch_state_light before filtering.)
+            stamp_menu_rows([row])
+            info = row.get("info") if isinstance(row.get("info"), dict) else {}
+        try:
+            return int(row.get("play_count") or info.get("playcount") or 0) > 0
+        except (TypeError, ValueError):
+            return False
     return False
 
 
 def _merge_watch_overlay_fields(updated: dict[str, Any], overlay: dict[str, Any]) -> None:
-    """Merge live simkl_sync watch counters (trust DB for unwatch downgrades)."""
-    watch_keys = ("episode_count", "watched_episodes", "unwatched_episodes")
-    for key in watch_keys:
-        if key not in overlay or overlay.get(key) is None:
-            continue
-        try:
-            overlay_val = int(overlay.get(key) or 0)
-        except (TypeError, ValueError):
-            continue
-        if key == "episode_count":
-            try:
-                row_val = int(updated.get(key) or 0)
-            except (TypeError, ValueError):
-                row_val = 0
-            updated[key] = max(row_val, overlay_val)
-        else:
-            updated[key] = overlay_val
+    """Copy the sync DB's stored watch counters onto a cached paint row.
 
-    info = updated.get("info")
-    if not isinstance(info, dict):
-        return
-    try:
-        if updated.get("episode_count") is not None:
-            info["episode_count"] = int(updated["episode_count"])
-            info["aired_episodes"] = int(updated["episode_count"])
-        if updated.get("watched_episodes") is not None:
-            info["watched_episodes_count"] = int(updated["watched_episodes"])
-        if updated.get("unwatched_episodes") is not None:
-            info["unwatched_episodes"] = int(updated["unwatched_episodes"])
-    except (TypeError, ValueError):
-        pass
+    The final indicator is always re-stamped by ``simkl.watch_state``; this only keeps
+    cached rows from carrying counters older than the DB.
+    """
+    for key in ("episode_count", "watched_episodes", "unwatched_episodes"):
+        if overlay.get(key) is not None:
+            updated[key] = overlay[key]
 
 
 def _overlay_sync_fields(rows: list[dict[str, Any]], media_type: str, db) -> list[dict[str, Any]]:
@@ -296,6 +262,12 @@ def _overlay_sync_fields(rows: list[dict[str, Any]], media_type: str, db) -> lis
         if row_has_trusted_paint_stamp(row):
             if overlay:
                 _merge_watch_overlay_fields(updated, overlay)
+                info = updated.get("info")
+                if not isinstance(info, dict):
+                    info = {}
+                    updated["info"] = info
+                if overlay.get("simkl_status"):
+                    info["simkl_status"] = overlay["simkl_status"]
             merged.append(updated)
             continue
         if overlay:
@@ -365,7 +337,11 @@ def overlay_page_watch_fields(
     ]
     by_id: dict[int, dict[str, Any]] = {}
     if movie_rows:
-        for row in _overlay_sync_fields(movie_rows, "movie", db):
+        from resources.lib.simkl.watch_state import stamp_menu_rows
+
+        overlaid_movies = _overlay_sync_fields(movie_rows, "movie", db)
+        stamp_menu_rows(overlaid_movies, db)
+        for row in overlaid_movies:
             by_id[int(row["simkl_id"])] = row
     serial_rows = tv_rows + anime_rows
     if serial_rows:
@@ -434,17 +410,11 @@ def page_cache_catalog(catalog: str, refs: list[dict] | None = None, *, mixed_li
 
 
 def _anime_page_paint_cache_suffix(catalog: str) -> tuple:
-    if catalog != "anime":
+    if catalog not in ("anime", "mixed"):  # mixed pages (watchlist/search) paint anime rows too
         return ()
     from resources.lib.anime.paint import cache_key_suffix
 
     return cache_key_suffix()
-
-
-def _anime_drilldown_paint_cache_suffix() -> tuple:
-    from resources.lib.anime.titles import title_language_setting
-
-    return (title_language_setting(),)
 
 
 def page_paint_cache_key(
@@ -467,6 +437,7 @@ def page_paint_cache_key(
         paint_profile,
         prefer_rich_payload,
         *_anime_page_paint_cache_suffix(catalog),
+        current_paint_stamp(),
     )
 
 
@@ -482,39 +453,16 @@ def episode_page_paint_cache_key(
     return (
         "episode_page",
         catalog,
-        tuple(sorted(int(i) for i in episode_simkl_ids)),
+        tuple(int(i) for i in episode_simkl_ids),
         flags["hide_unaired"],
         flags["hide_watched"],
         paint_profile,
         flags["prefer_rich_payload"],
         *_anime_page_paint_cache_suffix(catalog),
+        current_paint_stamp(),
     )
 
 
-def drilldown_list_cache_key(
-    show_id: int,
-    scope: str,
-    *,
-    season: int | None = None,
-    hide_unaired: bool = False,
-    hide_watched: bool = False,
-    hide_specials: bool = False,
-    catalog_stamp: str = "",
-    watch_stamp: str = "",
-) -> tuple:
-    season_key = ("flat",) if season is None else ("season", int(season))
-    return (
-        "drilldown",
-        scope,
-        int(show_id),
-        season_key,
-        hide_unaired,
-        hide_watched,
-        hide_specials,
-        str(catalog_stamp or ""),
-        str(watch_stamp or ""),
-        *_anime_drilldown_paint_cache_suffix(),
-    )
 
 
 def _ensure_row_catalog(catalog: str, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -628,35 +576,29 @@ def overlay_display_meta_stamps(rows: list[dict[str, Any]]) -> list[dict[str, An
     return merged
 
 
-def _db_page_paint_store() -> dict | None:
-    try:
-        from resources.lib.database.session import get_sync_database
+def note_session_paint_lookup(hit: bool) -> None:
+    from resources.lib.meta.menu_perf import note_cache_lookup
 
-        db = get_sync_database()
-        store = getattr(db, "_session_page_paint", None)
-        if not isinstance(store, dict):
-            db._session_page_paint = {}
-            store = db._session_page_paint
-        return store
-    except Exception:
-        return None
+    note_cache_lookup("page_cache", hit)
+
+
+def _purge_session_paint(should_drop) -> None:
+    for key in list(_PAGE_PAINT_CACHE.keys()):
+        if isinstance(key, tuple) and key and should_drop(key):
+            _PAGE_PAINT_CACHE.pop(key, None)
 
 
 def get_session_page_paint(cache_key: tuple) -> list[dict[str, Any]] | None:
     entry = _PAGE_PAINT_CACHE.get(cache_key)
     if not entry:
-        db_store = _db_page_paint_store()
-        if db_store is not None:
-            entry = db_store.get(cache_key)
-    if not entry:
+        note_session_paint_lookup(False)
         return None
     expires_at, rows = entry
     if time.time() > expires_at:
         _PAGE_PAINT_CACHE.pop(cache_key, None)
-        db_store = _db_page_paint_store()
-        if db_store is not None:
-            db_store.pop(cache_key, None)
+        note_session_paint_lookup(False)
         return None
+    note_session_paint_lookup(True)
     rows = [dict(row) for row in rows]
     if rows and all(isinstance(r, dict) and r.get("_menu_display_ready") for r in rows):
         return rows
@@ -669,57 +611,17 @@ def set_session_page_paint(cache_key: tuple, rows: list[dict[str, Any]]) -> None
     if len(_PAGE_PAINT_CACHE) >= _PAGE_PAINT_MAX_ENTRIES:
         oldest_key = min(_PAGE_PAINT_CACHE, key=lambda key: _PAGE_PAINT_CACHE[key][0])
         _PAGE_PAINT_CACHE.pop(oldest_key, None)
-    payload = (time.time() + _PAGE_PAINT_TTL_SEC, [dict(row) for row in rows])
-    _PAGE_PAINT_CACHE[cache_key] = payload
-    db_store = _db_page_paint_store()
-    if db_store is not None:
-        if len(db_store) >= _PAGE_PAINT_MAX_ENTRIES:
-            oldest_key = min(db_store, key=lambda key: db_store[key][0])
-            db_store.pop(oldest_key, None)
-        db_store[cache_key] = payload
+    _PAGE_PAINT_CACHE[cache_key] = (time.time() + _PAGE_PAINT_TTL_SEC, [dict(row) for row in rows])
 
 
 def clear_library_session_page_paint() -> None:
     """Drop session paint rows for My Library status lists."""
-    def _purge(store: dict) -> None:
-        for key in list(store.keys()):
-            if isinstance(key, tuple) and len(key) >= 5 and key[4] in _LIBRARY_PAINT_PROFILES:
-                store.pop(key, None)
-
-    _purge(_PAGE_PAINT_CACHE)
-    db_store = _db_page_paint_store()
-    if isinstance(db_store, dict):
-        _purge(db_store)
-
-
-def clear_library_session_page_paint_for_item(simkl_id: int, mediatype: str | None = None) -> None:
-    """Drop library list session paint rows that include one item."""
-    sid = int(simkl_id)
-    mt = (mediatype or "").lower()
-
-    def _purge(store: dict) -> None:
-        for key in list(store.keys()):
-            if not isinstance(key, tuple) or len(key) < 2 or not isinstance(key[1], tuple):
-                continue
-            if sid not in key[1]:
-                continue
-            if len(key) >= 5 and key[4] in _LIBRARY_PAINT_PROFILES:
-                store.pop(key, None)
-            elif mt == "movie" and key[0] != "episode_page":
-                store.pop(key, None)
-
-    _purge(_PAGE_PAINT_CACHE)
-    db_store = _db_page_paint_store()
-    if isinstance(db_store, dict):
-        _purge(db_store)
+    _purge_session_paint(lambda key: len(key) >= 5 and key[4] in _LIBRARY_PAINT_PROFILES)
 
 
 def clear_session_page_paint() -> None:
-    """Drop in-memory (and session DB) list paint rows after watch-state changes."""
+    """Drop in-memory list paint rows after watch-state changes."""
     _PAGE_PAINT_CACHE.clear()
-    db_store = _db_page_paint_store()
-    if isinstance(db_store, dict):
-        db_store.clear()
 
 
 _LIBRARY_PAINT_PROFILES = frozenset({"library", "library_episodes"})
@@ -727,8 +629,6 @@ _LIBRARY_PAINT_PROFILES = frozenset({"library", "library_episodes"})
 
 def _session_paint_key_touches_show(key: object, show_id: int) -> bool:
     if not isinstance(key, tuple) or not key:
-        return False
-    if len(key) >= 5 and key[4] in _LIBRARY_PAINT_PROFILES:
         return False
     if key[0] == "episode_page":
         return True
@@ -740,53 +640,52 @@ def _session_paint_key_touches_show(key: object, show_id: int) -> bool:
 def clear_session_page_paint_for_show(simkl_show_id: int) -> None:
     """Drop session paint for one show (drilldown + library pages that include it)."""
     show_id = int(simkl_show_id)
+    _purge_session_paint(lambda key: _session_paint_key_touches_show(key, show_id))
 
-    def _purge(store: dict) -> None:
-        for key in list(store.keys()):
-            if _session_paint_key_touches_show(key, show_id):
-                store.pop(key, None)
 
-    _purge(_PAGE_PAINT_CACHE)
-    db_store = _db_page_paint_store()
-    if isinstance(db_store, dict):
-        _purge(db_store)
+def invalidate_item_caches(
+    simkl_id: int | None = None,
+    *,
+    mediatype: str | None = None,
+    show_id: int | None = None,
+    drop_display: bool = False,
+) -> None:
+    """The one cache invalidation after a Simkl sync or Simkl-manager write to an item.
+
+    Drops session page paint touching the item / show and the show's drilldown cache;
+    ``drop_display`` also deletes the display_meta row so the next open repaints it
+    (manual watch toggles and playback). Library membership lists are dropped by
+    ``set_simkl_status`` itself when a status changes.
+    """
+    mt = (mediatype or "").lower()
+    if show_id is not None:
+        clear_session_page_paint_for_show(int(show_id))
+        try:
+            from resources.lib.pipeline.drilldown_page import clear_drilldown_cache_for_show
+
+            clear_drilldown_cache_for_show(int(show_id))
+        except Exception:
+            pass
+    if simkl_id is not None:
+        clear_session_page_paint_for_item(int(simkl_id), mt)
+    if not drop_display:
+        return
+    from resources.lib.meta.display_store import get_display_meta_store
+
+    display_store = get_display_meta_store()
+    if mt in ("movie", "movies") and simkl_id is not None:
+        display_store.delete_row("movie", int(simkl_id))
+    elif show_id is not None and mt in ("tvshow", "season", "episode"):
+        display_store.delete_row("show", int(show_id))
 
 
 def clear_session_page_paint_for_item(simkl_id: int, mediatype: str | None = None) -> None:
     """Drop session paint rows that include one library item."""
     sid = int(simkl_id)
-    mt = (mediatype or "").lower()
-    if mt == "movie":
-        def _purge(store: dict) -> None:
-            for key in list(store.keys()):
-                if isinstance(key, tuple) and len(key) >= 2 and isinstance(key[1], tuple) and sid in key[1]:
-                    store.pop(key, None)
-
-        _purge(_PAGE_PAINT_CACHE)
-        db_store = _db_page_paint_store()
-        if isinstance(db_store, dict):
-            _purge(db_store)
+    if (mediatype or "").lower() == "movie":
+        _purge_session_paint(lambda key: len(key) >= 2 and isinstance(key[1], tuple) and sid in key[1])
         return
     clear_session_page_paint_for_show(sid)
-
-
-def rows_paint_all_complete(rows: list[dict[str, Any]], media_type: str, *, profile: str = "browse") -> bool:
-    if not rows:
-        return True
-    from resources.lib.meta.paint_complete import partition_paint_rows
-
-    _complete, incomplete = partition_paint_rows(rows, media_type, profile=profile)
-    return not incomplete
-
-
-def mixed_page_paint_all_complete(rows: list[dict[str, Any]], *, profile: str = "browse") -> bool:
-    movies = [row for row in rows if isinstance(row, dict) and row.get("catalog") == "movie"]
-    shows = [row for row in rows if isinstance(row, dict) and row.get("catalog") in ("tv", "anime")]
-    if movies and not rows_paint_all_complete(movies, "movie", profile=profile):
-        return False
-    if shows and not rows_paint_all_complete(shows, "tvshow", profile=profile):
-        return False
-    return True
 
 
 def paint_rows_fast_or_prepare(

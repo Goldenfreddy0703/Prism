@@ -112,194 +112,36 @@ def _unescape(value):
 
 
 def resolve_anime_titles_from_source(source: dict[str, Any]) -> tuple[str | None, str | None]:
-    """Map Simkl CDN/API anime fields to (english, romaji) storage slots.
+    """Map a *raw* Simkl anime payload to (english, romaji). English is None when unknown.
 
-    CDN trending/discover JSON uses ``title`` for the English name and ``title_romaji``
-    for the Romaji name (``null`` when both are the same, e.g. One Piece).
-
-    Simkl ``GET /anime/{id}`` uses ``title`` for the original/romaji name and ``en_title``
-    for the localized English title (optional).
+    The payload shape is picked from which keys exist (see simkl.apib):
+    - REST ``GET /anime/{id}``, relations, recommendations: ``title`` romaji, ``en_title`` English (null = same).
+    - Search: ``title_en`` English when on file, ``title_romaji`` romaji.
+    - CDN trending/discover, calendar metadata: ``title`` English, ``title_romaji`` romaji (null = same).
+    - Sync all-items / airing: ``title`` romaji only; English unknown.
+    Never call this on stored Prism info: its ``title`` may be a display label.
     """
     if not source:
         return None, None
-
-    base_title = _unescape(source.get("title"))
-    english = _unescape(source.get("en_title") or source.get("title_en"))
-    romaji_raw = source.get("title_romaji")
-    has_romaji_key = romaji_raw is not None and str(romaji_raw).strip()
-
-    if has_romaji_key:
-        romaji_candidate = _unescape(romaji_raw)
-        if english:
-            if base_title and base_title != english and _english_title_confidence(base_title) <= _english_title_confidence(english):
-                romaji = base_title
-            else:
-                romaji = romaji_candidate or base_title
-        elif _english_title_confidence(romaji_candidate) > _english_title_confidence(base_title):
-            english = romaji_candidate
-            romaji = base_title
-        else:
-            romaji = romaji_candidate
-            if not english and base_title:
-                english = base_title
-    elif source.get("en_title") is not None or source.get("title_en"):
-        romaji = base_title
-    else:
-        # Simkl GET /anime/{id} uses title for romaji; en_title may be absent — do not
-        # copy romaji into the English slot when en_title is missing.
-        romaji = base_title
-
-    if not romaji and english:
-        romaji = english
-
-    if english and romaji and english == romaji:
-        if base_title and base_title.strip() and base_title != romaji:
-            english = base_title
-
-    stored_en = _unescape(source.get("title_en"))
-    if (
-        english
-        and romaji
-        and english != romaji
-        and base_title
-        and stored_en
-        and english == base_title
-        and english == stored_en
-        and _is_likely_localized_english_title(romaji)
-        and not _is_likely_localized_english_title(base_title)
-    ):
-        english, romaji = romaji, english
-
-    if english and romaji and english == romaji and base_title and base_title not in (english, romaji):
-        romaji = base_title
-
-    return english, romaji
-
-
-def _is_likely_localized_english_title(text: str | None) -> bool:
-    return _english_title_confidence(text) >= 2
-
-
-def _english_title_confidence(text: str | None) -> int:
-    title = (text or "").strip()
-    if not title:
-        return 0
-    lower = f" {title.lower()} "
-    score = 0
-    if title.startswith(("The ", "A ", "An ", "You ", "Your ")):
-        score += 2
-    if " and " in lower:
-        score += 2
-    if " of the " in lower:
-        score += 1
-    if ": " in title:
-        score += 1
-    for particle in (" no ", " na ", " ni ", " wo ", " wa ", " ga ", " to ", " e ", " wo "):
-        if particle in lower:
-            score -= 2
-    return score
-
-
-def repair_inverted_anime_title_slots(info: dict[str, Any]) -> bool:
-    """Fix cached rows where English and Romaji were written into the wrong slots."""
-    if not isinstance(info, dict):
-        return False
-
-    en = (info.get("title_en") or "").strip()
-    romaji = (info.get("title_romaji") or "").strip()
-    main = (info.get("title") or "").strip()
-    if not en or not romaji or en == romaji:
-        return False
-
-    # CDN/list rows keep the English name in `title`; bad merges stored romaji in title_en.
-    if main and main == romaji and main != en:
-        if _english_title_confidence(main) > _english_title_confidence(en):
-            info["title_en"] = main
-            info["title_romaji"] = en
-            return True
-        return False
-
-    if main and main == en and main != romaji:
-        if _english_title_confidence(romaji) > _english_title_confidence(main):
-            info["title_en"] = romaji
-            info["title_romaji"] = main
-            return True
-
-    if _is_likely_localized_english_title(en) and not _is_likely_localized_english_title(romaji):
-        return False
-
-    api_en = (info.get("en_title") or "").strip()
-    if api_en and api_en != en:
-        info["title_en"] = api_en
-        info["title_romaji"] = main or en if (main or en) != api_en else romaji
-        return True
-
-    if main and en == main and _english_title_confidence(romaji) > _english_title_confidence(main):
-        info["title_en"] = romaji
-        info["title_romaji"] = main
-        return True
-
-    return False
-
-
-def _normalized_anime_title_slots(
-    en: str | None,
-    romaji: str | None,
-    main: str | None,
-) -> tuple[str | None, str | None]:
-    """Return (english, romaji) for display without mutating stored info."""
-    en_val = (en or "").strip()
-    romaji_val = (romaji or "").strip()
-    main_val = (main or "").strip()
-    if not en_val or not romaji_val or en_val == romaji_val:
-        return en_val or None, romaji_val or None
-
-    if _english_title_confidence(en_val) > _english_title_confidence(romaji_val):
-        return en_val, romaji_val
-
-    if _english_title_confidence(romaji_val) > _english_title_confidence(en_val):
-        return romaji_val, en_val
-
-    if (
-        main_val
-        and en_val == main_val
-        and en_val != romaji_val
-        and _english_title_confidence(romaji_val) > _english_title_confidence(en_val)
-    ):
-        return romaji_val, main_val
-
-    if main_val and en_val and romaji_val and main_val == romaji_val and main_val != en_val:
-        if _english_title_confidence(main_val) > _english_title_confidence(en_val):
-            return main_val, en_val
-        return en_val, main_val
-
-    return en_val, romaji_val
+    title = _unescape(source.get("title")) or None
+    if "en_title" in source:
+        return _unescape(source.get("en_title")) or title, title
+    if source.get("title_en"):
+        return _unescape(source["title_en"]), _unescape(source.get("title_romaji")) or title
+    if "title_romaji" in source:
+        return title, _unescape(source.get("title_romaji")) or title
+    return None, title
 
 
 def pick_anime_display_title(info: dict[str, Any], *, prefer_romaji: bool = False) -> str | None:
-    """Choose the menu/calendar display title from stored anime title slots."""
+    """Choose the display title from stored anime title slots."""
     if not info:
         return None
-
-    raw_en = _unescape(info.get("title_en") or info.get("en_title"))
-    raw_romaji = _unescape(info.get("title_romaji"))
-    canonical_title = _unescape(info.get("title"))
-    en_title, romaji_title = _normalized_anime_title_slots(raw_en, raw_romaji, canonical_title)
-    if not en_title:
-        en_title = romaji_title or canonical_title
-    if not romaji_title:
-        romaji_title = en_title or canonical_title
-
-    if not en_title and not romaji_title and not canonical_title:
-        return None
-    if not prefer_romaji and en_title and romaji_title and en_title == romaji_title:
-        if canonical_title and canonical_title != romaji_title:
-            return canonical_title
+    en = _unescape(info.get("title_en"))
+    romaji = _unescape(info.get("title_romaji"))
     if prefer_romaji:
-        chosen = romaji_title or en_title or canonical_title
-    else:
-        chosen = en_title or romaji_title or canonical_title
-    return chosen if chosen else None
+        return romaji or en or _unescape(info.get("title")) or None
+    return en or romaji or _unescape(info.get("title")) or None
 
 
 def format_anime_display_name(
@@ -315,9 +157,7 @@ def format_anime_display_name(
         return fallback
 
     if prefer_romaji is None:
-        from resources.lib.modules.globals import g
-
-        prefer_romaji = g.get_int_setting("general.anime.titlelanguage") == 1
+        prefer_romaji = _prefer_romaji()
 
     display = pick_anime_display_title(info, prefer_romaji=prefer_romaji) or fallback
     if not display:
@@ -379,29 +219,15 @@ def localized_anime_show_title(
             return _unescape(info.get("tvshowtitle"))
         return _unescape(base.get("tvshowtitle") or base.get("title"))
 
-    pick_from: dict[str, Any] = {}
-    if source:
-        for key in ("title_en", "title_romaji", "title", "originaltitle", "catalog", "mal_id", "ids"):
-            if source.get(key) is not None:
-                pick_from[key] = source[key]
-    if info:
-        for key in ("catalog", "mal_id", "ids"):
-            if info.get(key) is not None and key not in pick_from:
-                pick_from[key] = info[key]
-        if not source:
-            for key in ("title_en", "title_romaji", "title", "originaltitle"):
-                if info.get(key) is not None and key not in pick_from:
-                    pick_from[key] = info[key]
-
     if prefer_romaji is None:
-        from resources.lib.modules.globals import g
+        prefer_romaji = _prefer_romaji()
 
-        prefer_romaji = g.get_int_setting("general.anime.titlelanguage") == 1
-
-    if pick_from:
-        ensure_anime_title_slots(pick_from)
-
-    chosen = pick_anime_display_title(pick_from, prefer_romaji=prefer_romaji)
+    if source:
+        chosen = pick_anime_display_title(source, prefer_romaji=prefer_romaji)
+    else:
+        # Episode info: only the show slots copied onto it; its own ``title`` is the episode name.
+        slots = {"title_en": info.get("title_en"), "title_romaji": info.get("title_romaji")}
+        chosen = pick_anime_display_title(slots, prefer_romaji=prefer_romaji)
     if chosen:
         return chosen
     if info and info.get("tvshowtitle"):
@@ -409,51 +235,31 @@ def localized_anime_show_title(
     return _unescape(base.get("tvshowtitle") or base.get("title"))
 
 
+def _prefer_romaji() -> bool:
+    from resources.lib.anime.titles import prefer_romaji_from_settings
+
+    return prefer_romaji_from_settings()
+
+
 def merge_anime_title_slots(dst: dict[str, Any], src: dict[str, Any]) -> bool:
-    """Overlay missing anime title_en/title_romaji from a richer source (sync DB, Simkl detail)."""
+    """Copy stored title slots from another Prism info dict where ``dst`` lacks them."""
     if not isinstance(dst, dict) or not isinstance(src, dict):
         return False
-    english, romaji = resolve_anime_titles_from_source(src)
-    if not english and not romaji:
-        english = src.get("title_en") or src.get("en_title")
-        romaji = src.get("title_romaji")
     changed = False
-    dst_en = (dst.get("title_en") or "").strip()
-    dst_romaji = (dst.get("title_romaji") or "").strip()
-    polluted_en = bool(dst_en and dst_romaji and dst_en == dst_romaji)
-    if english:
-        if not dst_en or polluted_en or (dst_en == (dst.get("title") or "").strip() and english != dst_en):
-            dst["title_en"] = english
+    for key in ("title_en", "title_romaji", "en_title"):
+        if src.get(key) and not dst.get(key):
+            dst[key] = src[key]
             changed = True
-    if romaji:
-        if not dst_romaji or polluted_en:
-            dst["title_romaji"] = romaji
-            changed = True
-    if src.get("en_title") and not dst.get("en_title"):
-        dst["en_title"] = src.get("en_title")
-        changed = True
-    if repair_inverted_anime_title_slots(dst):
-        changed = True
     return changed
 
 
 def ensure_anime_title_slots(info: dict[str, Any]) -> bool:
-    """Populate title_en/title_romaji locally from fields already on the row."""
+    """Fill an empty ``title`` from stored slots. Never derives slots from ``title``:
+    a missing ``title_en`` means English is unknown (see anime_title_slots_need_detail)."""
     if not info:
         return False
-    english, romaji = resolve_anime_titles_from_source(info)
-    if english:
-        info["title_en"] = english
-    if romaji:
-        info["title_romaji"] = romaji
-    api_en = info.get("en_title")
-    if api_en and not info.get("title_en"):
-        info["title_en"] = _unescape(api_en)
-    if not info.get("title_en") and info.get("title_romaji"):
-        info["title_en"] = info["title_romaji"]
     if not info.get("title"):
         info["title"] = info.get("title_en") or info.get("title_romaji")
-    repair_inverted_anime_title_slots(info)
     return bool(info.get("title_en") or info.get("title_romaji") or info.get("title"))
 
 
@@ -770,8 +576,10 @@ def enrich_info_from_simkl(
     if title and mt in ("movie", "episode") and not info.get("originaltitle"):
         info["originaltitle"] = title
 
-    # Capture anime English / Romaji titles so the title-language preference can pick at render time.
-    if catalog == "anime" or source.get("anime_type") or info.get("mal_id"):
+    # Capture anime English / Romaji show titles so the title-language preference can pick at render time.
+    # Episodes/seasons are skipped: their ``title`` is the episode name, not the show's.
+    is_anime = catalog == "anime" or source.get("anime_type") or info.get("mal_id")
+    if is_anime and mt not in ("episode", "season"):
         en_title, romaji_title = resolve_anime_titles_from_source(source)
         if en_title:
             info["title_en"] = en_title
@@ -877,6 +685,26 @@ def enrich_info_from_simkl(
     if source.get("rank") is not None and info.get("score") is None:
         info["score"] = source.get("rank")
 
+    show_mt = str(mt or info.get("mediatype") or "").lower()
+    is_anime = (
+        catalog == "anime"
+        or info.get("catalog") == "anime"
+        or source.get("anime_type")
+        or source.get("type") == "anime"
+        or info.get("mal_id")
+    )
+    if is_anime and show_mt in ("tvshow", "show"):
+        api_cour_season = _int_or_none(source.get("season"))
+        if api_cour_season is not None:
+            info["season"] = api_cour_season
+        if source.get("alt_titles") is not None and not info.get("alt_titles"):
+            info["alt_titles"] = source.get("alt_titles")
+        if source.get("mapped_tvdb_seasons") is not None and not info.get("mapped_tvdb_seasons"):
+            info["mapped_tvdb_seasons"] = source.get("mapped_tvdb_seasons")
+        relations = source.get("relations")
+        if isinstance(relations, list) and relations and not info.get("relations"):
+            info["relations"] = relations
+
 
 def tvdb_from_episode(episode: dict[str, Any]) -> tuple[int | None, int | None]:
     """Read TVDB season/episode from Simkl anime rows (nested or flat)."""
@@ -890,6 +718,41 @@ def tvdb_from_episode(episode: dict[str, Any]) -> tuple[int | None, int | None]:
     return season, number
 
 
+def tvdb_episode_handoff_numbers(
+    episode: dict[str, Any],
+    *,
+    menu_season: int | None = None,
+    menu_episode: int | None = None,
+    show_info: dict[str, Any] | None = None,
+) -> tuple[int | None, int | None]:
+    """
+    TVDB season/episode for scraper handoff.
+
+    Prefer Simkl episode meta (``tvdb`` block / flat fields from GET episode), then stamped
+    menu coords when episode rows lack nested TVDB (common after drilldown DB paint).
+    """
+    season, number = tvdb_from_episode(episode)
+    if number is None:
+        number = _int_or_none(episode.get("tvdb_episode"))
+    if number is None:
+        number = _int_or_none(episode.get("menu_episode"))
+    if number is None and menu_episode is not None:
+        number = int(menu_episode)
+    if season is None:
+        season = _int_or_none(episode.get("menu_season"))
+    if season is None and menu_season is not None:
+        season = int(menu_season)
+    if season is None and isinstance(show_info, dict):
+        mapped = show_info.get("mapped_tvdb_seasons")
+        if isinstance(mapped, list) and mapped:
+            first = _int_or_none(mapped[0])
+            if first is not None:
+                season = 1 if int(first) == 0 else int(first)
+    if season is not None:
+        season = 1 if int(season) == 0 else int(season)
+    return season, number
+
+
 def anime_menu_season(episode: dict[str, Any]) -> int:
     """
     Season bucket for anime season menus.
@@ -897,8 +760,13 @@ def anime_menu_season(episode: dict[str, Any]) -> int:
     numbering, which can disagree (e.g. Classroom of the Elite part 4 vs TVDB season 1).
     Simkl season 0 on regular episodes -> 1.
     """
-    if episode.get("type") == "special":
+    if episode.get("type") == "special" or episode.get("episode_type") == "special":
         return 0
+    if str(episode.get("mediatype") or "").lower() == "season":
+        season_num = _int_or_none(episode.get("season"))
+        title = str(episode.get("title") or "").strip().casefold()
+        if season_num == 0 or title == "specials":
+            return 0
 
     tvdb_season, tvdb_ep = tvdb_from_episode(episode)
     if tvdb_season is not None:
@@ -958,6 +826,57 @@ def resolve_anime_watch_stub_season(
                 return anime_menu_season(raw)
 
     return int(fallback_season)
+
+
+def _match_anime_watch_raw(
+    episode: dict[str, Any],
+    raw_episodes: list[dict[str, Any]] | None,
+) -> dict[str, Any] | None:
+    """Episode-list row for a Simkl watch entry (Simkl id first, then Simkl episode number)."""
+    ep_ids = episode.get("ids") or {}
+    ep_simkl = ep_ids.get("simkl_id") or ep_ids.get("simkl")
+    if ep_simkl is not None:
+        for raw in raw_episodes or []:
+            if not isinstance(raw, dict):
+                continue
+            raw_ids = raw.get("ids") or {}
+            raw_simkl = raw_ids.get("simkl_id") or raw_ids.get("simkl")
+            if raw_simkl is not None and int(raw_simkl) == int(ep_simkl):
+                return raw
+    ep_num = _int_or_none(episode.get("number") if episode.get("number") is not None else episode.get("episode"))
+    if ep_num is None:
+        return None
+    for raw in raw_episodes or []:
+        if not isinstance(raw, dict) or raw.get("type") == "special":
+            continue
+        raw_ep = _int_or_none(raw.get("episode") if raw.get("episode") is not None else raw.get("number"))
+        if raw_ep == ep_num:
+            return raw
+    return None
+
+
+def resolve_anime_watch_stub_coords(
+    show_id: int,
+    episode: dict[str, Any],
+    fallback_season: int,
+    fallback_episode: int | None,
+    *,
+    slug: str | None = None,
+    raw_episodes: list[dict[str, Any]] | None = None,
+) -> tuple[int, int | None]:
+    """Map a Simkl watch entry (Simkl episode numbers) onto the stored menu row (TVDB coords)."""
+    if raw_episodes is None:
+        from resources.lib.database.simkl_sync.milling import fetch_raw_show_episodes
+
+        raw_episodes = fetch_raw_show_episodes(int(show_id), "anime", slug=slug)
+    raw = _match_anime_watch_raw(episode, raw_episodes)
+    if raw is not None:
+        season = anime_menu_season(raw)
+        return season, anime_menu_episode_number(raw, season, fallback_episode)
+    season = resolve_anime_watch_stub_season(
+        show_id, episode, fallback_season, slug=slug, raw_episodes=raw_episodes
+    )
+    return season, anime_menu_episode_number(episode, season, fallback_episode)
 
 
 def match_anime_next_watch_raw(
@@ -1095,6 +1014,16 @@ def inherit_show_fields(episode_info: dict[str, Any], show_info: dict[str, Any])
         episode_info["status"] = show_info["status"]
     if show_info.get("catalog") and not episode_info.get("catalog"):
         episode_info["catalog"] = show_info["catalog"]
+    for key in (
+        "alt_titles",
+        "mapped_tvdb_seasons",
+        "relations",
+        "anime_part",
+        "tvdb_part",
+        "en_title",
+    ):
+        if show_info.get(key) is not None and episode_info.get(key) is None:
+            episode_info[key] = show_info[key]
 
 
 def attach_show_scraper_context(item: dict[str, Any], show_info: dict[str, Any] | None) -> None:
@@ -1248,6 +1177,42 @@ def ensure_anime_episode_plot_placeholder(info: dict[str, Any]) -> None:
     info["overview"] = placeholder
 
 
+def finalize_drilldown_menu_info(info: dict[str, Any]) -> None:
+    """Season/episode menu rows (TV and anime): local Simkl fields only, no detail HTTP or cour renumber."""
+    if not info:
+        return
+
+    if info.get("genres") and not info.get("genre"):
+        info["genre"] = info["genres"]
+    if not info.get("imdb_id") and info.get("mediatype") == "episode":
+        for show_key in ("tvshow.imdb_id", "imdb_show_id"):
+            show_imdb = info.get(show_key)
+            if show_imdb:
+                info["imdb_id"] = _normalize_imdb_id(show_imdb)
+                break
+    if info.get("imdb_id") and not info.get("imdbnumber"):
+        info["imdbnumber"] = info["imdb_id"]
+    if info.get("title") and not info.get("originaltitle") and info.get("mediatype") in ("movie", "episode"):
+        info["originaltitle"] = info["title"]
+    if info.get("country") and not info.get("country_origin"):
+        info["country_origin"] = str(info["country"]).upper()
+
+    ensure_info_duration(info)
+    mt = str(info.get("mediatype") or "").lower()
+    if mt in ("season", "episode") and (info.get("catalog") == "anime" or info.get("mal_id")):
+        from resources.lib.anime.scrape import is_anime_item, stamp_menu_coordinates_if_missing
+
+        if is_anime_item(info, info):
+            show_info = info.get("show_info") if isinstance(info.get("show_info"), dict) else None
+            stamp_menu_coordinates_if_missing(info, show_info)
+            from resources.lib.anime.display_season import apply_drilldown_anime_display_numbers
+
+            apply_drilldown_anime_display_numbers(info)
+    ensure_episode_title(info)
+    ensure_season_title(info)
+    promote_ratings_for_display(info)
+
+
 def finalize_playback_info(info: dict[str, Any]) -> None:
     """Last pass before Kodi playback / a4kScrapers — fill gaps Simkl already gave us."""
     if not info:
@@ -1269,6 +1234,16 @@ def finalize_playback_info(info: dict[str, Any]) -> None:
         info["country_origin"] = str(info["country"]).upper()
 
     ensure_info_duration(info)
+    mt = str(info.get("mediatype") or "").lower()
+    if mt in ("season", "episode"):
+        from resources.lib.anime.display_season import (
+            ensure_anime_meta_detail_for_info,
+        )
+
+        ensure_anime_meta_detail_for_info(info)
+    from resources.lib.anime.display_season import apply_anime_kodi_display_numbers
+
+    apply_anime_kodi_display_numbers(info)
     ensure_episode_title(info)
     ensure_season_title(info)
     promote_ratings_for_display(info)

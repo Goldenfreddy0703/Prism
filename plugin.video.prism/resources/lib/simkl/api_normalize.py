@@ -39,6 +39,15 @@ def api_detail_to_sync_dict(payload: dict[str, Any] | None, catalog: str) -> dic
     if not fanart and payload.get("fanart"):
         fanart = payload.get("fanart")
 
+    logo = payload.get("logo")
+    if payload.get("relations"):
+        from resources.lib.simkl.related import fanart_path_from_anime_relations, logo_path_from_anime_relations
+
+        if not logo:
+            logo = logo_path_from_anime_relations(payload)
+        if not fanart:
+            fanart = fanart_path_from_anime_relations(payload)
+
     item = {
         "title": payload.get("title"),
         "en_title": payload.get("en_title"),
@@ -46,6 +55,7 @@ def api_detail_to_sync_dict(payload: dict[str, Any] | None, catalog: str) -> dic
         "release_date": air_date,
         "poster": poster,
         "fanart": fanart,
+        "logo": logo,
         "runtime": payload.get("runtime"),
         "status": payload.get("status"),
         "country": payload.get("country"),
@@ -89,7 +99,8 @@ def api_detail_to_sync_dict(payload: dict[str, Any] | None, catalog: str) -> dic
 
     from resources.lib.simkl.images import attach_show_art
 
-    simkl_art = attach_show_art(payload)
+    resolved_catalog = sync_dict.get("catalog", catalog)
+    simkl_art = attach_show_art(payload, catalog=resolved_catalog)
     if simkl_art:
         art = sync_dict.setdefault("simkl_object", {}).setdefault("art", {})
         for key, value in simkl_art.items():

@@ -82,15 +82,24 @@ class Resolverhelper:
             resolved_source
             and item_information.get("info", {}).get("mediatype") == g.MEDIA_EPISODE
         ):
+            from resources.lib.simkl.ids import episode_num_from_info
             from resources.lib.simkl.ids import show_id_from_info
+            from resources.lib.modules.last_played_source import mark_same_release_playback
             from resources.lib.modules.last_played_source import remember_played_pack
             from resources.lib.modules.last_played_source import save_last_played_source
+            from resources.lib.modules.last_played_source import source_continues_release
 
-            show_id = show_id_from_info(item_information.get("info"))
+            info = item_information.get("info")
+            show_id = show_id_from_info(info)
+            episode = episode_num_from_info(info)
+            continues = source_continues_release(resolved_source, show_id, episode)
             save_last_played_source(
                 resolved_source,
                 show_id=show_id,
+                episode=episode,
             )
+            if smart_play_context and continues and show_id is not None:
+                mark_same_release_playback(show_id)
             remember_played_pack(
                 resolved_source,
                 show_id=show_id,

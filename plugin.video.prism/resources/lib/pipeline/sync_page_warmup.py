@@ -17,7 +17,11 @@ def warmup_sync_page_refs(catalog: str, refs: list[dict]) -> None:
     if catalog == "movie":
         db._update_movies(media_list)
         return
-    db._update_shows(media_list)
+    from resources.lib.database.simkl_sync.serial_sync import serial_profile_scope
+
+    profile = "anime" if catalog == "anime" else "tv"
+    with serial_profile_scope(db, profile):
+        db._update_shows(media_list)
 
 
 def warmup_sync_mixed_refs(items: list[dict]) -> None:

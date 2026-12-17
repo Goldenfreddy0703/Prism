@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from typing import Any
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 # wsrv.nl proxy + simkl.in origin (required by Simkl docs)
 SIMKL_IMG_BASE = "https://wsrv.nl/?url=https://simkl.in"
@@ -12,6 +12,7 @@ SIMKL_IMG_QUALITY = "&q=90"
 # API category path segments (always plural, trailing slash in final URL)
 KIND_POSTERS = "posters"
 KIND_FANART = "fanart"
+KIND_LOGOS = "logos"
 KIND_EPISODES = "episodes"
 KIND_AVATARS = "avatars"
 
@@ -199,6 +200,10 @@ def rescale_simkl_art(art: dict[str, Any] | None, *, preference: int | None = No
             value = out.get(key)
             if isinstance(value, str):
                 out[key] = rescale_simkl_image_url(value, kind=kind, size=size)
+    for key in _CLEARLOGO_ART_KEYS:
+        value = out.get(key)
+        if isinstance(value, str):
+            out[key] = normalize_simkl_clearlogo_url(value)
     return out
 
 
@@ -232,16 +237,123 @@ def attach_episode_still(info: dict, raw_episode: dict, *, preference: int | Non
     return {"thumb": thumb}
 
 
-def attach_show_art(source: dict[str, Any] | None, *, preference: int | None = None) -> dict[str, Any]:
-    """Build Kodi art dict from Simkl show/movie `poster` + `fanart` API path fields."""
+def _unwrap_simkl_http_ref(url: str) -> str:
+    """Resolve wsrv.nl wrapper or percent-encoding to a simkl.in URL or path."""
+    text = str(url).strip()
+    if "url=" in text:
+        text = unquote(text.split("url=", 1)[1].split("&", 1)[0])
+    elif "%2F" in text or "%2f" in text:
+        text = unquote(text)
+    return text
+
+
+def _normalize_logo_path(path: str | None) -> str:
+    if not path:
+        return ""
+    path = str(path).strip()
+    if path.startswith("http://") or path.startswith("https://"):
+        inner = _unwrap_simkl_http_ref(path)
+        prefix = f"/{KIND_LOGOS}/"
+        idx = inner.find(prefix)
+        if idx >= 0:
+            fragment = inner[idx + len(prefix) :].split("?", 1)[0]
+            if fragment.endswith("_w.avif"):
+                fragment = fragment[: -len("_w.avif")]
+            return fragment.lstrip("/")
+        return ""
+    path = path.lstrip("/")
+    prefix = f"{KIND_LOGOS}/"
+    if path.startswith(prefix):
+        path = path[len(prefix) :]
+    for suffix in ("_w.avif", "_w.webp", "_w.jpg", "_w.png"):
+        if path.endswith(suffix):
+            path = path[: -len(suffix)]
+            break
+    return path
+
+
+def logo_url(path: str | None, *, webp_fallback: bool = False) -> str | None:
+    """
+    Simkl logos: ``https://simkl.in/logos/{path}_w.avif`` (transparent AVIF).
+
+    Do not proxy through wsrv with default output — that yields JPEG on a solid background.
+    Kodi GUIs should use ``webp_fallback=True`` (wsrv ``output=webp``); see Simkl images docs.
+    """
+    normalized = _normalize_logo_path(path)
+    if not normalized:
+        return None
+    if webp_fallback:
+        avif = f"{SIMKL_CDN_HOST}/{KIND_LOGOS}/{normalized}_w.avif"
+        return f"{SIMKL_IMG_BASE.split('?url=')[0]}?url={quote(avif, safe='')}&output=webp&q=90"
+    return f"{SIMKL_CDN_HOST}/{KIND_LOGOS}/{normalized}_w.avif"
+
+
+_CLEARLOGO_ART_KEYS = ("clearlogo", "tvshow.clearlogo")
+
+
+def normalize_simkl_clearlogo_url(url: str) -> str:
+    """Rewrite stored Simkl clearlogo URLs to Kodi-safe transparent WebP (fixes AVIF / bare wsrv)."""
+    if not url or "/logos/" not in url:
+        return url
+    if "simkl.in" not in url and "wsrv.nl" not in url:
+        return url
+    if "wsrv.nl" in url and "output=webp" in url:
+        return url
+    rebuilt = logo_url(url, webp_fallback=True)
+    return rebuilt or url
+
+
+def _clearlogo_enabled_for_catalog(catalog: str | None) -> bool:
+    from resources.lib.meta.provider_settings import art_option_enabled
+
+    cat = (catalog or "").lower()
+    if cat == "movie":
+        return art_option_enabled("movies.clearlogo", "movie")
+    if cat == "anime":
+        return art_option_enabled("anime.clearlogo", "anime_series") or art_option_enabled(
+            "anime.clearlogo", "anime_movie"
+        )
+    return art_option_enabled("tvshows.clearlogo", "tvshow")
+
+
+def attach_show_art(
+    source: dict[str, Any] | None,
+    *,
+    preference: int | None = None,
+    catalog: str | None = None,
+) -> dict[str, Any]:
+    """Build Kodi art dict from Simkl show/movie `poster`, `fanart`, and optional `logo` paths."""
     if not source or not isinstance(source, dict):
         return {}
+    resolved_catalog = catalog or source.get("catalog")
+    if not resolved_catalog:
+        from resources.lib.simkl.catalog import resolve_item_catalog
+
+        resolved_catalog = resolve_item_catalog(source, "")
+
     poster_size, fanart_size, _ = sizes_for_preference(preference)
     art: dict[str, Any] = {}
+    fanart_path = source.get("fanart")
+    logo_path = source.get("logo")
+    if resolved_catalog == "anime" and source.get("relations"):
+        from resources.lib.simkl.related import fanart_path_from_anime_relations, logo_path_from_anime_relations
+
+        if not fanart_path:
+            fanart_path = fanart_path_from_anime_relations(source)
+        if not logo_path:
+            logo_path = logo_path_from_anime_relations(source)
     poster = simkl_image_url(source.get("poster"), kind=KIND_POSTERS, size=poster_size, preference=preference)
-    fanart = simkl_image_url(source.get("fanart"), kind=KIND_FANART, size=fanart_size, preference=preference)
+    fanart = simkl_image_url(fanart_path, kind=KIND_FANART, size=fanart_size, preference=preference)
     if poster:
         art["poster"] = poster
+        art["thumb"] = poster
+        art["icon"] = poster
     if fanart:
         art["fanart"] = fanart
+    if logo_path and _clearlogo_enabled_for_catalog(resolved_catalog):
+        clearlogo = logo_url(logo_path, webp_fallback=True)
+        if clearlogo:
+            art["clearlogo"] = clearlogo
+            if resolved_catalog in ("tv", "anime"):
+                art["tvshow.clearlogo"] = clearlogo
     return art

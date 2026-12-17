@@ -55,26 +55,6 @@ def fetch_remote_item_state(info: dict[str, Any]) -> SimklRemoteItemState | None
     )
 
 
-def remote_state_from_watched_entry(entry: dict) -> SimklRemoteItemState:
-    """Build remote state from one POST /sync/watched response row."""
-    if not isinstance(entry, dict):
-        return SimklRemoteItemState()
-    result = entry.get("result")
-    if result == "not_found":
-        return SimklRemoteItemState(matched=False)
-    list_status = entry.get("list")
-    if list_status is not None:
-        list_status = str(list_status)
-    in_library = bool(result)
-    return SimklRemoteItemState(
-        list_status=list_status,
-        in_library=in_library,
-        on_watchlist=list_status is not None,
-        matched=True,
-        last_watched_at=entry.get("last_watched_at"),
-    )
-
-
 def reconcile_local_item_state(item_or_info: dict[str, Any], remote: SimklRemoteItemState | None) -> None:
     """Align simklSync.db with remote Simkl state after a manager lookup."""
     from resources.lib.simkl.library_status import _library_db, _library_info

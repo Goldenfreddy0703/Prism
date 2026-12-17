@@ -29,27 +29,12 @@ def prefetch_next_page_enabled() -> bool:
     return g.kodi_menu_caching_enabled() and prefetch_page_depth() > 0
 
 
-def _menu_active() -> bool:
-    """Seren-style browse does not set a foreground menu flag."""
-    return False
-
-
 def _schedule_background_prefetch(page_params: dict[str, Any]) -> None:
-    """Wait for the foreground menu to close, then RunPlugin prefetch in a fresh process."""
+    """RunPlugin the prefetch in a fresh process."""
     key = _prefetch_key(page_params)
 
     def _launch() -> None:
         try:
-            for _ in range(48):
-                if not _menu_active():
-                    break
-                time.sleep(0.25)
-            if _menu_active():
-                g.log(
-                    f"page_prefetch deferred action={page_params.get('action')} page={page_params.get('page')}",
-                    "debug",
-                )
-                return
             if key in _done_keys() or key in _in_flight_keys():
                 return
             import xbmc
@@ -83,12 +68,6 @@ def run_page_prefetch_invoke(page_params: dict[str, Any] | None) -> None:
     work_params["action"] = action
     key = str(page_params.get("prefetch_key") or _prefetch_key(work_params))
     if key in _done_keys():
-        return
-    if _menu_active():
-        g.log(
-            f"page_prefetch skipped action={action} page={work_params.get('page')} menu_active=1",
-            "debug",
-        )
         return
     if key in _in_flight_keys():
         return
@@ -253,22 +232,6 @@ def enrich_refs_blocking(
 ) -> None:
     schedule_refs_enrichment(refs, catalog, reason=reason, blocking=True)
 
-
-def current_page_prefetch_params() -> dict[str, Any] | None:
-    params = getattr(g, "REQUEST_PARAMS", None) or {}
-    action = params.get("action")
-    if not action:
-        return None
-    page_params: dict[str, Any] = {"action": action}
-    for key in ("catalog", "list_id", "page", "action_args", "status", "mediatype"):
-        if key in params and params[key] not in (None, ""):
-            page_params[key] = params[key]
-    if "page" not in page_params:
-        try:
-            page_params["page"] = int(g.PAGE or 1)
-        except (TypeError, ValueError):
-            page_params["page"] = 1
-    return page_params
 
 
 def _prefetch_event(key: str) -> threading.Event:
@@ -646,26 +609,6 @@ def _schedule_prefetch_simkl_ids(
     schedule_refs_enrichment(refs, catalog or "movie", reason=reason, blocking=False)
 
 
-def _schedule_prefetch_refs(refs: list[dict], *, default_catalog: str, reason: str) -> None:
-    if not refs:
-        return
-    schedule_refs_enrichment(refs, default_catalog, reason=reason, blocking=False)
-
-
-def _blocking_enrich_simkl_ids(
-    simkl_ids: list[int],
-    media_type: str,
-    *,
-    catalog: str | None,
-    reason: str,
-) -> None:
-    if not simkl_ids:
-        return
-    from resources.lib.meta.enrichment import MetaEnrichmentQueue
-
-    MetaEnrichmentQueue.enrich_simkl_ids_blocking(simkl_ids, media_type, reason=reason, catalog=catalog)
-
-
 def _blocking_enrich_refs(refs: list[dict], *, default_catalog: str, reason: str) -> None:
     from resources.lib.pipeline.sync_page_warmup import warmup_sync_page_refs
 
@@ -696,12 +639,12 @@ def _prefetch_library(page_params: dict[str, Any]) -> bool:
     if not page_items:
         return False
     from resources.lib.browse.browse_paint_resolver import prefetch_resolved_page_rows
-    from resources.lib.meta.list_pipeline import make_list_id
+    from resources.lib.simkl.library_sort import library_status_list_id
 
     resolved = prefetch_resolved_page_rows(
         catalog,
         page_items,
-        list_id=make_list_id(status),
+        list_id=library_status_list_id(catalog, status),
         page=page,
         profile=MenuPaintProfile.LIBRARY.value,
         source=f"library:{catalog}:{status}",
@@ -871,25 +814,6 @@ def _prefetch_db_movie_page(page_params: dict[str, Any], *, method: str, reason:
     _schedule_prefetch_simkl_ids(simkl_ids, "movie", catalog="movie", reason=reason)
 
 
-def _prefetch_db_show_page(
-    page_params: dict[str, Any],
-    *,
-    method: str,
-    reason: str,
-    catalog: str | None = None,
-) -> None:
-    page = int(page_params.get("page") or 1)
-    catalog = catalog or page_params.get("catalog") or "tv"
-    from resources.lib.database.session import get_sync_database
-
-    db = get_sync_database()
-    if method == "get_recently_watched_shows":
-        rows = db.get_recently_watched_shows(page, catalog=catalog) or []
-    else:
-        rows = getattr(db, method)(page, catalog=catalog) or []
-    simkl_ids = sorted({int(row["simkl_id"]) for row in rows if row.get("simkl_id") is not None})
-    _schedule_prefetch_simkl_ids(simkl_ids, "tvshow", catalog=catalog, reason=reason)
-
 
 def _prefetch_continue_watching(page_params: dict[str, Any]) -> None:
     from resources.lib.simkl.playback import prefetch_continue_watching
@@ -920,13 +844,13 @@ def _prefetch_episode_library_page(page_params: dict[str, Any], *, loader) -> No
     page = int(page_params.get("page") or 1)
     action = str(page_params.get("action") or "")
     if action == "libraryNextUp":
-        list_id = make_list_id(
-            "next_up",
+        from resources.lib.simkl.library_sort import nextup_menu_list_id
+
+        list_id = nextup_menu_list_id(
             catalog,
-            g.get_int_setting("nextup.sort") == 1,
-            nextup_is_limited(),
-            nextup_list_is_paged(),
-            nextup_page_size(),
+            limited=nextup_is_limited(),
+            paging=nextup_list_is_paged(),
+            page_limit=nextup_page_size(),
         )
         episode_rows = get_list_store("library").load_cached_items(catalog, list_id, lambda: loader(catalog, page_params) or [])
         if nextup_is_limited():
@@ -960,11 +884,12 @@ def _prefetch_episode_library_page(page_params: dict[str, Any], *, loader) -> No
     )
 def _prefetch_next_up(page_params: dict[str, Any]) -> None:
     from resources.lib.database.session import get_sync_database
-    from resources.lib.modules.globals import g
 
     def _load(cat: str, _params: dict[str, Any]) -> list[dict]:
+        from resources.lib.simkl.library_sort import get_nextup_sort
+
         return get_sync_database().get_nextup_episodes(
-            g.get_int_setting("nextup.sort") == 1,
+            get_nextup_sort(cat) == 1,
             catalog=cat,
         ) or []
 
@@ -1092,8 +1017,6 @@ def prefetch_threads_active() -> bool:
 
 def foreground_browse_busy() -> bool:
     """True while prefetch, meta-enrich, playback, or a foreground menu is active."""
-    if _menu_active():
-        return True
     if prefetch_threads_active():
         return True
     if g.get_bool_runtime_setting("meta_enrich.in_flight"):

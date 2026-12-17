@@ -199,7 +199,18 @@
 					<constraints>
 						<options>
 							<option label="30089">0</option>
-							<option label="30090">1</option>
+							<option label="30863">1</option>
+						</options>
+					</constraints>
+					<control type="spinner" format="string"/>
+				</setting>
+				<setting id="nextup.order" type="integer" label="31460" help="">
+					<level>4</level>
+					<default>1</default>
+					<constraints>
+						<options>
+							<option label="30866">0</option>
+							<option label="30867">1</option>
 						</options>
 					</constraints>
 					<control type="spinner" format="string"/>
@@ -460,6 +471,17 @@
 					<default>false</default>
 					<enable>false</enable>
 					<control type="toggle"/>
+				</setting>
+				<setting id="prism.watchRepair.done" type="string" help="">
+					<level>4</level>
+					<default/>
+					<constraints>
+						<allowempty>true</allowempty>
+					</constraints>
+					<enable>false</enable>
+					<control type="edit" format="string">
+						<heading/>
+					</control>
 				</setting>
 			</group>
 			<group id="5" label="30917">
@@ -745,12 +767,12 @@
 				</setting>
 				<setting id="artwork.tmdb.enabled" type="boolean" label="31215" help="31216">
 					<level>0</level>
-					<default>true</default>
+					<default>false</default>
 					<control type="toggle"/>
 				</setting>
 				<setting id="artwork.tvdb.enabled" type="boolean" label="31217" help="31218">
 					<level>0</level>
-					<default>true</default>
+					<default>false</default>
 					<control type="toggle"/>
 				</setting>
 				<setting id="general.fanart.fallback" type="boolean" label="30484" help="">
@@ -780,6 +802,7 @@
 							<option label="30164">0</option>
 							<option label="30256">1</option>
 							<option label="30257">2</option>
+							<option label="31225">3</option>
 						</options>
 					</constraints>
 					<control type="spinner" format="string"/>
@@ -926,6 +949,7 @@
 							<option label="30164">0</option>
 							<option label="30256">1</option>
 							<option label="30257">2</option>
+							<option label="31225">3</option>
 						</options>
 					</constraints>
 					<control type="spinner" format="string"/>
@@ -1112,6 +1136,7 @@
 							<option label="30164">0</option>
 							<option label="30256">1</option>
 							<option label="30257">2</option>
+							<option label="31225">3</option>
 						</options>
 					</constraints>
 					<control type="spinner" format="string"/>
@@ -2429,6 +2454,13 @@
 					</constraints>
 				</setting>
 				<setting id="general.last_played_pack" type="string" help="">
+					<level>4</level>
+					<default/>
+					<constraints>
+						<allowempty>true</allowempty>
+					</constraints>
+				</setting>
+				<setting id="general.last_played_tracks" type="string" help="">
 					<level>4</level>
 					<default/>
 					<constraints>

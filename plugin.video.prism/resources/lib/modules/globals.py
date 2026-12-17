@@ -638,6 +638,12 @@ class GlobalVariables:
         from resources.lib.modules.settings_hot_cache import warm_settings_dict
 
         warm_settings_dict()
+        try:
+            from resources.lib.meta.artwork_migration import maybe_migrate_default_artwork_source_to_simkl
+
+            maybe_migrate_default_artwork_source_to_simkl()
+        except Exception:
+            self.log_stacktrace()
         self.DEFAULT_FANART = self.ADDON.getAddonInfo("fanart")
         self.DEFAULT_ICON = self.ADDON.getAddonInfo("icon")
         self.DEFAULT_LOGO = f"{self.IMAGES_PATH}logo-prism-4.png"
@@ -1429,8 +1435,6 @@ class GlobalVariables:
             confirm = xbmcgui.Dialog().yesno(self.ADDON_NAME, self.get_language_string(30029))
             if confirm != 1:
                 return
-        g.CACHE.clear_all()
-        g._init_cache()
         try:
             from resources.lib.modules.cache_maintenance import invalidate_all_menu_caches
 
@@ -1652,67 +1656,19 @@ class GlobalVariables:
         )
 
         if not hub_icon_row:
-            if "unwatched_episodes" in menu_item:
-                item.setProperty("UnWatchedEpisodes", str(menu_item["unwatched_episodes"]))
-            if "watched_episodes" in menu_item:
-                item.setProperty("WatchedEpisodes", str(menu_item["watched_episodes"]))
-
+            # Watch fields (play_count, episode counters, watched_progress) are stamped on the
+            # row by simkl.watch_state.stamp_menu_rows; this only copies them into Kodi.
             mediatype = (info.get("mediatype") or "").lower()
-            from resources.lib.simkl.watch_counters import (
-                airable_unwatched,
-                is_caught_up,
-                not_aired_count,
-                total_for_watch_math,
-            )
-
-            if mediatype in ("tvshow", "season") and menu_item.get("episode_count", 0):
-                ep_count = int(menu_item["episode_count"])
-                watched_eps = int(menu_item.get("watched_episodes") or 0)
-                unwatched_eps = menu_item.get("unwatched_episodes")
-                # Aired-only caught up: full watched indicator when every aired episode is watched
-                # (including shows still in Simkl "Watching" while the series is ongoing).
-                caught_up = is_caught_up(
-                    watched_eps,
-                    total_for_watch_math(menu_item, info) or ep_count,
-                    not_aired=not_aired_count(info),
-                    unwatched=unwatched_eps,
-                    aired_episode_count=ep_count,
-                )
-                if caught_up:
-                    if mediatype == "season" and ep_count <= 1:
-                        info["playcount"] = 0
-                    else:
-                        info["playcount"] = 1
-                elif watched_eps > 0 and ep_count > 0:
-                    item.setProperty(
-                        "WatchedProgress",
-                        str(max(1, int((float(watched_eps) / float(ep_count)) * 100))),
-                    )
-            if (
-                menu_item.get("watched_episodes", 0) == 0
-                and menu_item.get("episode_count", 0)
-                and menu_item.get("episode_count", 0) > 0
-            ):
-                if "unwatched_episodes" not in menu_item:
-                    item.setProperty("WatchedEpisodes", str(0))
-                    item.setProperty("UnWatchedEpisodes", str(menu_item.get("episode_count", 0)))
-            elif (
-                mediatype in ("tvshow", "season")
-                and "unwatched_episodes" not in menu_item
-                and menu_item.get("episode_count")
-                and menu_item.get("watched_episodes") is not None
-            ):
-                try:
-                    total = total_for_watch_math(menu_item, info) or int(menu_item["episode_count"])
-                    unwatched = airable_unwatched(
-                        total,
-                        int(menu_item["watched_episodes"]),
-                        not_aired_count(info),
-                    )
-                    if unwatched > 0:
-                        item.setProperty("UnWatchedEpisodes", str(unwatched))
-                except (TypeError, ValueError):
-                    pass
+            if menu_item.get("watched_episodes") is not None:
+                item.setProperty("WatchedEpisodes", str(menu_item["watched_episodes"]))
+            if menu_item.get("unwatched_episodes") is not None:
+                item.setProperty("UnWatchedEpisodes", str(menu_item["unwatched_episodes"]))
+            elif mediatype in ("tvshow", "season") and menu_item.get("episode_count"):
+                # Episode catalog not milled yet: nothing watched locally.
+                item.setProperty("WatchedEpisodes", str(menu_item.get("watched_episodes") or 0))
+                item.setProperty("UnWatchedEpisodes", str(menu_item["episode_count"]))
+            if menu_item.get("watched_progress"):
+                item.setProperty("WatchedProgress", str(menu_item["watched_progress"]))
             if "episode_count" in menu_item:
                 item.setProperty("TotalEpisodes", str(menu_item["episode_count"]))
             if "season_count" in menu_item:
@@ -1793,15 +1749,6 @@ class GlobalVariables:
                 # Kodi half-watched overlay requires playcount 0 (not fully watched).
                 info["playcount"] = 0
             elif resolved_play_count is not None:
-                if mediatype == "season" and menu_item.get("episode_count"):
-                    try:
-                        ep_c = int(menu_item["episode_count"])
-                        w_eps = int(menu_item.get("watched_episodes") or 0)
-                    except (TypeError, ValueError):
-                        ep_c = 0
-                        w_eps = 0
-                    if ep_c > 0 and w_eps < ep_c:
-                        resolved_play_count = 0
                 info["playcount"] = resolved_play_count if resolved_play_count > 0 else 0
 
             if duration and not info.get("duration"):
@@ -1981,6 +1928,8 @@ class GlobalVariables:
     def close_directory(self, content_type, sort=False, cache=None):
         if content_type == self.CONTENT_EPISODE and not sort:
             sort = "episode"
+        if sort == "unsorted":
+            xbmcplugin.addSortMethod(self.PLUGIN_HANDLE, xbmcplugin.SORT_METHOD_UNSORTED)
         if sort == "title":
             xbmcplugin.addSortMethod(self.PLUGIN_HANDLE, xbmcplugin.SORT_METHOD_LABEL_IGNORE_THE)
         if sort == "episode":

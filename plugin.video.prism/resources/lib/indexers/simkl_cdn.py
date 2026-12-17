@@ -50,16 +50,15 @@ class SimklCDN:
 
     def trending_list(self, catalog: str, window: str, size: int = 500):
         """
-        catalog: movie | tv | anime
-        window: today | week | month
-        Returns list of items in CDN order.
+        Prefer trending_combined() + slice — one HTTP fetch covers movies/tv/anime.
+        Kept for API compatibility; does not issue per-category CDN calls.
         """
         slug = {"movie": "movies", "tv": "tv", "anime": "anime"}.get(catalog, catalog)
-        path = f"/discover/trending/{slug}/{window}_{size}.json"
-        data = self.fetch_json(path, cache_hours=cache_hours_for_path(path))
-        if isinstance(data, list):
-            return data
-        return []
+        data = self.trending_combined(window, size)
+        if not isinstance(data, dict):
+            return []
+        items = data.get(slug)
+        return items if isinstance(items, list) else []
 
     def trending_dvd(self, size: int = 500):
         path = f"/discover/dvd/releases_{size}.json"

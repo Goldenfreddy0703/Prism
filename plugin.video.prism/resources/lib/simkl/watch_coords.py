@@ -76,6 +76,101 @@ def resolve_db_episode_coords(db, show_id: int, info: dict[str, Any]) -> tuple[i
     return None
 
 
+def _anime_cour_watch_bucket(info: dict[str, Any]) -> tuple[int, int] | None:
+    """Simkl cour season + episode number (synthetic watch rows / list merge)."""
+    from resources.lib.simkl.payloads import _anime_scrobble_episode_number, _is_anime
+
+    if not _is_anime(info):
+        return None
+    try:
+        cour_ep = int(_anime_scrobble_episode_number(info))
+    except (TypeError, ValueError):
+        return None
+    menu_season = info.get("menu_season")
+    if menu_season is None:
+        tvdb_season = info.get("tvdb_season")
+        if tvdb_season is not None:
+            menu_season = 1 if int(tvdb_season) == 0 else int(tvdb_season)
+    if menu_season is None:
+        raw_season = info.get("anime_season")
+        if raw_season is None:
+            raw_season = info.get("season")
+        if raw_season is None:
+            return None
+        menu_season = raw_season
+    try:
+        return int(menu_season), cour_ep
+    except (TypeError, ValueError):
+        return None
+
+
+def _episode_row_coords_by_simkl_id(
+    db, show_id: int, info: dict[str, Any]
+) -> tuple[int, int] | None:
+    """Menu/milled episode row in ``episodes`` (entity simkl id), not display S/E."""
+    from resources.lib.database.simkl_sync.serial_sync import serial_profile_scope
+    from resources.lib.simkl.ids import entity_simkl_id
+
+    try:
+        show_id = int(show_id)
+    except (TypeError, ValueError):
+        return None
+    ep_id = entity_simkl_id(info)
+    if ep_id is None:
+        raw = info.get("simkl_id")
+        if raw is not None:
+            try:
+                ep_id = int(raw)
+            except (TypeError, ValueError):
+                ep_id = None
+    if ep_id is None:
+        return None
+
+    catalog = db.show_catalog(show_id) or "tv"
+    profile = "anime" if catalog == "anime" else "tv"
+    with serial_profile_scope(db, profile):
+        ep_table = db._st().episode
+        row = db.fetchone(
+            f"SELECT season, number FROM {ep_table} WHERE simkl_show_id=? AND simkl_id=?",
+            (show_id, int(ep_id)),
+        )
+        if row and row.get("season") is not None and row.get("number") is not None:
+            return int(row["season"]), int(row["number"])
+    return None
+
+
+def resolve_episode_mark_targets(
+    db, show_id: int, info: dict[str, Any]
+) -> list[tuple[int, int]]:
+    """Local DB (season, number) rows to update when toggling episode watch (anime: menu + cour)."""
+    targets: list[tuple[int, int]] = []
+    seen: set[tuple[int, int]] = set()
+
+    def add(season: int, number: int) -> None:
+        key = (int(season), int(number))
+        if key in seen:
+            return
+        seen.add(key)
+        targets.append(key)
+
+    catalog = db.show_catalog(show_id) or "tv"
+
+    menu_coords = _episode_row_coords_by_simkl_id(db, show_id, info)
+    if menu_coords:
+        add(*menu_coords)
+
+    if catalog == "anime":
+        cour = _anime_cour_watch_bucket(info)
+        if cour:
+            add(*cour)
+
+    if not targets:
+        primary = resolve_db_episode_coords(db, show_id, info)
+        if primary:
+            add(*primary)
+    return targets
+
+
 def resolve_db_season_number(db, show_id: int, info: dict[str, Any]) -> int | None:
     """Season bucket for mark-season-watched (menu / TVDB season for anime)."""
     if not info:
@@ -85,17 +180,19 @@ def resolve_db_season_number(db, show_id: int, info: dict[str, Any]) -> int | No
     except (TypeError, ValueError):
         return None
 
-    from resources.lib.database.simkl_sync.serial_sync import serial_profile_scope
     from resources.lib.simkl.ids import season_row_id_from_info, split_synthetic_season_id, is_synthetic_season_id
 
-    season_num = info.get("season")
-    if season_num is not None:
+    # Anime season rows keep the storage (TVDB) bucket on ``menu_season`` and the
+    # display (Simkl cour) number on ``season`` — writes must target the storage bucket.
+    candidate = None
+    for raw in (info.get("menu_season"), info.get("season")):
+        if raw is None:
+            continue
         try:
-            candidate = int(season_num)
+            candidate = int(raw)
+            break
         except (TypeError, ValueError):
-            candidate = None
-    else:
-        candidate = None
+            continue
 
     if candidate is None:
         row_id = season_row_id_from_info(info)
@@ -109,19 +206,4 @@ def resolve_db_season_number(db, show_id: int, info: dict[str, Any]) -> int | No
 
     if candidate is None:
         return None
-
-    catalog = db.show_catalog(show_id) or "tv"
-    profile = "anime" if catalog == "anime" else "tv"
-    with serial_profile_scope(db, profile):
-        st = db._st()
-        has_season = db.fetchone(
-            f"SELECT 1 AS ok FROM {st.season} WHERE simkl_show_id=? AND season=? LIMIT 1",
-            (show_id, int(candidate)),
-        )
-        has_eps = db.fetchone(
-            f"SELECT 1 AS ok FROM {st.episode} WHERE simkl_show_id=? AND season=? LIMIT 1",
-            (show_id, int(candidate)),
-        )
-        if has_season or has_eps:
-            return int(candidate)
     return int(candidate)

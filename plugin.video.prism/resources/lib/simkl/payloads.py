@@ -145,6 +145,24 @@ def _anime_season_episode_numbers(show_id: int, season_num: int) -> list[int]:
             """,
             (int(show_id), int(season_num)),
         ) or []
+        if not rows and int(season_num) > 0:
+            stored = db.fetchall(
+                f"SELECT DISTINCT season FROM {st.episode} WHERE simkl_show_id=? AND season>0",
+                (int(show_id),),
+            ) or []
+            stored_seasons = sorted(
+                {int(row["season"]) for row in stored if row.get("season") is not None}
+            )
+            if len(stored_seasons) == 1:
+                rows = db.fetchall(
+                    f"""
+                    SELECT simkl_id, number
+                    FROM {st.episode}
+                    WHERE simkl_show_id = ? AND season = ? AND season > 0
+                    ORDER BY number
+                    """,
+                    (int(show_id), stored_seasons[0]),
+                ) or []
     by_id = _anime_simkl_episode_ids(show_id)
     nums: list[int] = []
     for row in rows:

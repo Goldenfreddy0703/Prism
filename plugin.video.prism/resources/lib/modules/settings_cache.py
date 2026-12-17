@@ -325,6 +325,9 @@ class PersistedSettingsCache(SettingsCache):
                 kodi_addon.setSetting(setting_id, "")
                 del kodi_addon
                 self._set_settings_persisted_flag()
+                from resources.lib.modules.settings_hot_cache import patch_hot_setting
+
+                patch_hot_setting(setting_id, "")
         except self.KodiShutdown:
             return
 

@@ -1,6 +1,6 @@
 """Watchlist foundation sync via ``GET /sync/all-items`` (one call per phase).
 
-``extended=full,full_anime_seasons`` loads per-episode watch-state arrays plus anime
+``extended=full_anime_seasons`` loads per-episode watch-state arrays plus anime
 TVDB season mapping — not episode catalog metadata (titles/thumbs/plot come from
 ``GET /tv/episodes/{id}`` via episode warm). Show overview/fanart/genres/ratings come
 from Simkl detail endpoints (see ``enrich.enrich_page_for_paint``).
@@ -8,6 +8,7 @@ from Simkl detail endpoints (see ``enrich.enrich_page_for_paint``).
 from __future__ import annotations
 
 import time
+from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
 from resources.lib.modules.globals import g
@@ -17,25 +18,24 @@ from resources.lib.simkl.statuses import MOVIE_STATUS_OPTIONS, SHOW_STATUS_OPTIO
 if TYPE_CHECKING:
     from resources.lib.database.simkl_sync.activities import SimklSyncDatabase
 
-# Comma-separated extended flags: episode arrays + runtime + anime TVDB season mapping.
-ALL_ITEMS_EXTENDED = "full,full_anime_seasons"
+# ``/sync/all-items`` takes ONE extended mode (not a comma list). ``full_anime_seasons``
+# is ``full`` plus anime ``mapped_tvdb_seasons`` and per-episode ``tvdb{season,episode}``.
+ALL_ITEMS_EXTENDED = "full_anime_seasons"
+_ANIME_PAYLOAD_PROBE_KEY = "all_items_sync.anime_payload_probe_logged"
 EPISODE_PRUNE_AFTER_SYNC = True
 
 _MOVIE_STATUSES = tuple(status for status, _ in MOVIE_STATUS_OPTIONS)
 _SHOW_STATUSES = tuple(status for status, _ in SHOW_STATUS_OPTIONS)
 
 
-def _completed_or_dropped_changed(remote_activities, local_watermark: str) -> bool:
-    """True when completed/dropped lists moved since our last all-items watermark."""
-    from resources.lib.database.simkl_sync.database import SimklSyncDatabase
-
-    for section in ("movies", "tv_shows", "anime"):
-        section_data = remote_activities.get(section) or {}
-        for status in ("completed", "dropped"):
-            ts = section_data.get(status)
-            if ts and SimklSyncDatabase.requires_update(ts, local_watermark):
-                return True
-    return False
+@contextmanager
+def _timed(phase: str):
+    """Log how long one sync phase took (kept for regression checks)."""
+    start = time.perf_counter()
+    try:
+        yield
+    finally:
+        g.log(f"Simkl sync timing: {phase} {time.perf_counter() - start:.2f}s", "info")
 
 
 def _completed_or_dropped_changed(remote_activities, local_watermark: str) -> bool:
@@ -108,11 +108,6 @@ def build_episode_delta_params(*, date_from: str, include_all_episodes: bool = F
     return params
 
 
-def build_all_items_params(*, date_from: str, include_all_episodes: bool = False) -> dict:
-    """Legacy alias — foundation-style params."""
-    return build_foundation_params(date_from=date_from, include_all_episodes=include_all_episodes)
-
-
 def fetch_all_items(
     api,
     *,
@@ -159,22 +154,54 @@ def ingest_payload(
         if _unwrap_sync_items(payload, "anime"):
             db.set_sync_progress(50, g.get_language_string(31003))
 
-    db._process_all_items_payload(payload)
+    _log_anime_payload_probe(payload)
+    with _timed("process payload"):
+        db._process_all_items_payload(payload)
 
     if EPISODE_PRUNE_AFTER_SYNC:
-        db.prune_library_episodes()
+        with _timed("prune episodes"):
+            db.prune_library_episodes()
     db.set_sync_progress(60, g.get_language_string(31010))
-    if _payload_has_items(payload):
-        _seed_display_meta_from_payload(db, payload)
-    _upsert_catalog_items_from_payload(payload)
-    if lean_delta:
-        _materialize_library_after_delta(db)
-    else:
-        _audit_catalog_external_ids(db, payload)
-        _materialize_library_after_sync(db)
-    rebuild_library_cache_from_db(db)
+    with _timed("seed meta + catalog upsert"):
+        if _payload_has_items(payload):
+            _seed_display_meta_from_payload(db, payload)
+        _upsert_catalog_items_from_payload(payload)
+    with _timed("materialize"):
+        if lean_delta:
+            _materialize_library_after_delta(db)
+        else:
+            _audit_catalog_external_ids(db, payload)
+            _materialize_library_after_sync(db)
     phase = "delta" if is_delta else "foundation"
     g.log(f"Simkl all-items ingest complete ({phase})", "info")
+
+
+def _log_anime_payload_probe(payload) -> None:
+    """Debug once per session: confirm Simkl sent anime TVDB mapping with the episode arrays."""
+    if g.get_bool_runtime_setting(_ANIME_PAYLOAD_PROBE_KEY, False):
+        return
+    for entry in _unwrap_sync_items(payload, "anime"):
+        if not isinstance(entry, dict) or not entry.get("seasons"):
+            continue
+        blob = entry.get("anime") or entry.get("show") or {}
+        sample_ep = None
+        for season in entry.get("seasons") or []:
+            for episode in (season or {}).get("episodes") or []:
+                if isinstance(episode, dict):
+                    sample_ep = episode
+                    break
+            if sample_ep:
+                break
+        g.log(
+            "Simkl all-items anime probe: "
+            f"simkl={(blob.get('ids') or {}).get('simkl')} "
+            f"mapped_tvdb_seasons={'mapped_tvdb_seasons' in entry or 'mapped_tvdb_seasons' in blob} "
+            f"episode_keys={sorted(sample_ep.keys()) if sample_ep else []} "
+            f"episode_tvdb={(sample_ep or {}).get('tvdb')}",
+            "debug",
+        )
+        g.set_runtime_setting(_ANIME_PAYLOAD_PROBE_KEY, True)
+        return
 
 
 def _payload_has_items(payload) -> bool:
@@ -326,18 +353,6 @@ def _seed_display_meta_from_payload(db: "SimklSyncDatabase", payload) -> None:
             store.set_many_rows(media_type, rows)
 
 
-def _finalize_episode_sync_state(
-    db: "SimklSyncDatabase",
-    payload,
-    *,
-    force: bool = False,
-    blocking_warm: bool = False,
-) -> None:
-    """Restore episode watch flags after sync. Episode menu warm is a separate action."""
-    del force, blocking_warm
-    _reapply_episode_watch_state_after_warm(db, payload)
-
-
 _LIBRARY_WATCH_STATUSES = frozenset({"watching", "plantowatch", "completed", "hold", "dropped"})
 
 
@@ -441,7 +456,7 @@ def _local_watched_episode_keys(db: "SimklSyncDatabase", show_id: int) -> set[tu
         f"""
         SELECT season, number
         FROM {ep_table}
-        WHERE simkl_show_id=? AND season != 0 AND COALESCE(watched, 0) > 0
+        WHERE simkl_show_id=? AND COALESCE(watched, 0) > 0
         """,
         (show_id,),
     )
@@ -462,6 +477,7 @@ def _remote_watched_episode_keys(
         catalog = db.show_catalog(int(show_id)) or "tv"
     anime_raw_cache: dict[int, list[dict]] = {}
     anime_slug_cache: dict[int, str | None] = {}
+    episode_index: dict = {}
     for season in entry.get("seasons") or []:
         if not isinstance(season, dict):
             continue
@@ -487,6 +503,7 @@ def _remote_watched_episode_keys(
                     catalog or "tv",
                     anime_raw_cache,
                     anime_slug_cache,
+                    episode_index,
                 )
             keys.add((resolved_season, resolved_episode))
     return keys
@@ -596,12 +613,24 @@ def _reconcile_show_watch_entry(
     if simkl_watched_count > 0 and local_watched_after < simkl_watched_count:
         progress_applied = db.apply_watched_progress_from_entry(watch_entry)
         local_watched_after = max(local_watched_after, progress_applied)
-    db.apply_show_watch_counters([watch_entry])
-    if status == "completed":
+    remote_status = str((watch_entry or {}).get("status") or status or "").strip().lower()
+    if remote_status == "completed":
+        db.apply_show_watch_counters([watch_entry])
         db.apply_completed_show_watch_flags([watch_entry])
     if catalog == "anime":
         db.prune_orphan_anime_seasons(show_id)
     db._refresh_show_and_season_statistics(show_id)
+    # Authoritative sync/watched may lower progress; show SQL uses MAX and would keep
+    # a stale completed total. Rewrite counters from episode rows and adopt remote status.
+    try:
+        db._sync_show_watch_counters_from_episodes(int(show_id), trust_episode_zeros=True)
+    except Exception:
+        pass
+    if remote_status in _LIBRARY_WATCH_STATUSES:
+        try:
+            db.set_simkl_status(int(show_id), catalog, remote_status)
+        except Exception:
+            pass
     return local_watched_after
 
 
@@ -632,14 +661,21 @@ def ensure_show_episode_watch_aligned_for_paint(
     if not row:
         return False
 
+    if catalog == "anime":
+        from resources.lib.database.simkl_sync.milling import fetch_raw_show_episodes
+
+        raw_episodes = fetch_raw_show_episodes(show_id, "anime", slug=db._meta_slug(show_id, "shows"))
+        db._fold_simkl_numbered_anime_watch_rows(show_id, raw_episodes)
+
     local_status = str(row.get("simkl_status") or "").strip().lower()
     show_watched = int(row.get("watched_episodes") or 0)
     local_keys = _local_watched_episode_keys(db, show_id)
-    if show_watched <= 0 and not local_keys:
+    if show_watched <= 0 and not local_keys and local_status != "completed":
         return False
     # Flags already saved by sync or a previous open. A second season open must not
-    # wait on Simkl again.
-    if show_watched > 0 and len(local_keys) == show_watched:
+    # wait on Simkl again. Completed is the exception: the show total can match a full
+    # set of episode flags while Simkl has already moved the title back to watching.
+    if show_watched > 0 and len(local_keys) == show_watched and local_status != "completed":
         return False
 
     entry = fetch_show_watch_entry_from_sync_watched(db.simkl_api, show_id, catalog)
@@ -648,12 +684,18 @@ def ensure_show_episode_watch_aligned_for_paint(
 
     remote_watched = int(entry.get("watched_episodes_count") or 0)
     remote_status = str(entry.get("status") or "").strip().lower()
-    resolved_status = local_status or (
-        remote_status if remote_status in _LIBRARY_WATCH_STATUSES else "watching"
+    # Prefer Simkl's list status from sync/watched; local can stay stuck on completed
+    # after a partial unwatch while episode flags are already correct.
+    resolved_status = (
+        remote_status
+        if remote_status in _LIBRARY_WATCH_STATUSES
+        else (local_status or "watching")
     )
 
     needs_reconcile = False
-    if remote_watched > 0 and len(local_keys) != remote_watched:
+    if remote_status in _LIBRARY_WATCH_STATUSES and remote_status != local_status:
+        needs_reconcile = True
+    elif remote_watched > 0 and len(local_keys) != remote_watched:
         needs_reconcile = True
     elif show_watched > 0 and len(local_keys) != show_watched:
         needs_reconcile = True
@@ -673,9 +715,9 @@ def ensure_show_episode_watch_aligned_for_paint(
         db, show_id, entry, catalog, resolved_status
     )
     try:
-        from resources.lib.meta.paint_cache import clear_session_page_paint_for_show
+        from resources.lib.meta.paint_cache import invalidate_item_caches
 
-        clear_session_page_paint_for_show(show_id)
+        invalidate_item_caches(show_id=show_id)
     except Exception:
         pass
     db._refresh_show_and_season_statistics(show_id)
@@ -742,9 +784,9 @@ def refresh_show_episode_watch_state(db: "SimklSyncDatabase", simkl_show_id: int
 
     local_watched_after = _reconcile_show_watch_entry(db, show_id, entry, catalog, resolved_status)
     try:
-        from resources.lib.meta.paint_cache import clear_session_page_paint_for_show
+        from resources.lib.meta.paint_cache import invalidate_item_caches
 
-        clear_session_page_paint_for_show(show_id)
+        invalidate_item_caches(show_id=show_id)
     except Exception:
         pass
     g.log(
@@ -775,28 +817,36 @@ def sync_simkl_library(db: "SimklSyncDatabase", remote_activities, *, force: boo
     )
 
     db.set_sync_progress(5, g.get_language_string(31000))
-    payload = fetch_all_items(
-        db.simkl_api,
-        date_from=date_from,
-        first_sync=first_sync,
-        episode_detail=episode_detail,
-        include_all_episodes=include_all_episodes,
-    )
+    with _timed(f"fetch all-items ({phase_label})"):
+        payload = fetch_all_items(
+            db.simkl_api,
+            date_from=date_from,
+            first_sync=first_sync,
+            episode_detail=episode_detail,
+            include_all_episodes=include_all_episodes,
+        )
     if payload:
-        ingest_payload(db, payload, is_delta=not first_sync, lean_delta=lean_delta)
+        with _timed("ingest total"):
+            ingest_payload(db, payload, is_delta=not first_sync, lean_delta=lean_delta)
 
-    if db._removed_from_list_changed(remote_activities):
+    removed_changed = db._removed_from_list_changed(remote_activities)
+    if removed_changed:
         db._reconcile_removed_items()
-        rebuild_library_cache_from_db(db)
+    if payload or removed_changed:
+        with _timed("library cache rebuild"):
+            rebuild_library_cache_from_db(db)
 
     from resources.lib.simkl.library_cache import record_library_sync_watermark
 
     record_library_sync_watermark(db)
 
-    _finalize_episode_sync_state(
-        db,
-        payload,
-        force=force,
-        blocking_warm=True,
-    )
+    if payload is not None and not lean_delta:
+        from resources.lib.simkl.episode_catalog_sync import mark_post_sync_episode_menu_warm
+
+        mark_post_sync_episode_menu_warm()
+    if payload is not None:
+        from resources.lib.simkl.watch_state_repair import maybe_run_watch_state_repair
+
+        with _timed("watch-state repair"):
+            maybe_run_watch_state_repair(db, first_sync=first_sync)
     db.set_sync_progress(100, g.get_language_string(31013))

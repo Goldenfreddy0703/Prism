@@ -7,6 +7,10 @@ from typing import Any
 
 CATALOG_CACHE_TTL = 3600.0
 
+from resources.lib.indexers.simkl_cdn import TRENDING_CACHE_HOURS
+
+DISCOVER_LIST_ORDER_TTL = float(TRENDING_CACHE_HOURS * 3600)
+
 _DISCOVER_ROW_KEYS = frozenset(
     {
         "rank",
@@ -199,57 +203,6 @@ def _fetch_catalog_records_batch(db, catalog: str, simkl_ids: list[int]) -> dict
     return {int(record["simkl_id"]): record for record in records or []}
 
 
-def _upsert_catalog_record(
-    db,
-    catalog: str,
-    simkl_id: int,
-    *,
-    base_json: dict[str, Any] | None = None,
-    discover_json: dict[str, Any] | None = None,
-    library_json: dict[str, Any] | None = None,
-) -> None:
-    existing = db.fetchone(
-        """
-        SELECT base_json, discover_json, library_json
-        FROM catalog_items
-        WHERE catalog=? AND simkl_id=?
-        """,
-        (catalog, int(simkl_id)),
-    )
-    merged = _merged_catalog_payload(
-        existing,
-        base_json=base_json,
-        discover_json=discover_json,
-        library_json=library_json,
-    )
-    if merged is None:
-        return
-    final_base, final_discover, final_library = merged
-    now = int(time.time())
-    db.execute_sql(
-        """
-        INSERT INTO catalog_items (catalog, simkl_id, base_json, discover_json, library_json, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?)
-        ON CONFLICT(catalog, simkl_id) DO UPDATE SET
-            base_json=excluded.base_json,
-            discover_json=excluded.discover_json,
-            library_json=excluded.library_json,
-            updated_at=excluded.updated_at
-        """,
-        (
-            catalog,
-            int(simkl_id),
-            _encode(final_base),
-            _encode(final_discover) if final_discover else None,
-            _encode(final_library) if final_library else None,
-            now,
-        ),
-    )
-    _RAM_ITEMS[(catalog, int(simkl_id))] = {
-        "base_json": final_base,
-        "discover_json": final_discover or None,
-        "library_json": final_library or None,
-    }
 
 
 def upsert_sync_items_batched(
@@ -329,7 +282,7 @@ def upsert_sync_items(sync_items: list[dict[str, Any]], *, catalog_hint: str = "
     return upsert_sync_items_batched(sync_items, catalog_hint=catalog_hint)
 
 
-def upsert_cdn_rows(catalog: str, rows: list[dict[str, Any]]) -> int:
+def upsert_cdn_rows(catalog: str, rows: list[dict[str, Any]], *, chunk_size: int = 50) -> int:
     """Upsert raw cdn_store SQL rows into catalog_items with discover fragments."""
     from resources.lib.database.session import get_sync_database
     from resources.lib.simkl.media_ref import normalize_discover_db_row
@@ -338,7 +291,7 @@ def upsert_cdn_rows(catalog: str, rows: list[dict[str, Any]]) -> int:
         return 0
     db = get_sync_database()
     ensure_catalog_tables(db)
-    written = 0
+    entries: list[tuple[int, dict[str, Any], dict[str, Any]]] = []
     for row in rows:
         if not isinstance(row, dict) or row.get("simkl_id") is None:
             continue
@@ -349,14 +302,54 @@ def upsert_cdn_rows(catalog: str, rows: list[dict[str, Any]]) -> int:
         if not slim:
             continue
         discover_json = _discover_fragment_from_cdn_row(row)
-        _upsert_catalog_record(
-            db,
-            catalog,
-            int(slim["simkl_id"]),
-            base_json=slim,
-            discover_json=discover_json,
-        )
-        written += 1
+        entries.append((int(slim["simkl_id"]), slim, discover_json))
+
+    if not entries:
+        return 0
+
+    written = 0
+    now = int(time.time())
+    upsert_sql = """
+        INSERT INTO catalog_items (catalog, simkl_id, base_json, discover_json, library_json, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(catalog, simkl_id) DO UPDATE SET
+            base_json=excluded.base_json,
+            discover_json=excluded.discover_json,
+            library_json=excluded.library_json,
+            updated_at=excluded.updated_at
+    """
+    for start in range(0, len(entries), chunk_size):
+        chunk = entries[start : start + chunk_size]
+        simkl_ids = [entry[0] for entry in chunk]
+        existing_map = _fetch_catalog_records_batch(db, catalog, simkl_ids)
+        params: list[tuple] = []
+        for simkl_id, slim, discover_json in chunk:
+            merged = _merged_catalog_payload(
+                existing_map.get(simkl_id),
+                base_json=slim,
+                discover_json=discover_json or {},
+            )
+            if merged is None:
+                continue
+            final_base, final_discover, final_library = merged
+            params.append(
+                (
+                    catalog,
+                    simkl_id,
+                    _encode(final_base),
+                    _encode(final_discover) if final_discover else None,
+                    _encode(final_library) if final_library else None,
+                    now,
+                )
+            )
+            _RAM_ITEMS[(catalog, simkl_id)] = {
+                "base_json": final_base,
+                "discover_json": final_discover or None,
+                "library_json": final_library or None,
+            }
+        if params:
+            db.execute_sql(upsert_sql, params)
+            written += len(params)
     return written
 
 
@@ -649,7 +642,7 @@ def get_list_order(catalog: str, list_id: str) -> list[dict] | None:
     )
     if not row:
         return None
-    if time.time() - int(row.get("last_updated") or 0) >= CATALOG_CACHE_TTL:
+    if time.time() - int(row.get("last_updated") or 0) >= DISCOVER_LIST_ORDER_TTL:
         return None
     payload = _decode(row.get("simkl_ids"))
     if not isinstance(payload, list) or not payload:

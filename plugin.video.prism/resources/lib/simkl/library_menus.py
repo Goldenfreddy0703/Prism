@@ -215,7 +215,7 @@ def _render_library_browse_page(
 def render_status_list(catalog: str, status: str) -> None:
     import time
 
-    from resources.lib.meta.list_pipeline import make_list_id
+    from resources.lib.simkl.library_sort import library_status_list_id
     from resources.lib.modules.list_builder import ListBuilder
     from resources.lib.simkl.library_list_cache import (
         library_status_page_sync_items,
@@ -255,7 +255,7 @@ def render_status_list(catalog: str, status: str) -> None:
         catalog,
         page_items,
         ListBuilder(),
-        list_id=make_list_id(status),
+        list_id=library_status_list_id(catalog, status),
         list_kwargs=list_kwargs,
         status=status,
         paginate_items=False,
@@ -387,19 +387,24 @@ def render_watched_episodes(catalog: str) -> None:
 def render_next_up(catalog: str) -> None:
     from resources.lib.database.session import get_sync_database
     from resources.lib.meta.list_paint import render_catalog_episodes
-    from resources.lib.meta.list_pipeline import make_list_id
     from resources.lib.meta.menu_paint_profile import MenuPaintProfile, profile_list_kwargs
     from resources.lib.modules.list_builder import ListBuilder
     from resources.lib.simkl.episode_catalog_sync import schedule_lazy_episode_warm
+    from resources.lib.simkl.library_sort import get_nextup_sort, nextup_menu_list_id
 
     from resources.lib.simkl.menu_helpers import nextup_is_limited, nextup_list_is_paged, nextup_page_size
 
-    sort_last = g.get_int_setting("nextup.sort") == 1
+    sort_last = get_nextup_sort(catalog) == 1
     limited = nextup_is_limited()
     paging = nextup_list_is_paged()
     page_limit = nextup_page_size()
     page = max(1, int(g.PAGE or 1))
-    list_id = make_list_id("next_up", catalog, sort_last, limited, paging, page_limit)
+    list_id = nextup_menu_list_id(
+        catalog,
+        limited=limited,
+        paging=paging,
+        page_limit=page_limit,
+    )
     store = _library_store()
     show_db = get_sync_database()
 
@@ -408,7 +413,7 @@ def render_next_up(catalog: str) -> None:
         if not rows:
             watching_ids = {
                 int(ref["simkl_id"])
-                for ref in show_db.get_shows_by_simkl_status("watching", catalog=catalog)
+                for ref in show_db.get_shows_by_simkl_status("watching", catalog=catalog, apply_filters=False)
                 if ref.get("simkl_id") is not None
             }
             if watching_ids:
@@ -427,6 +432,7 @@ def render_next_up(catalog: str) -> None:
         ListBuilder(),
         **profile_list_kwargs(
             MenuPaintProfile.LIBRARY_EPISODES,
+            sort="unsorted",
             no_paging=not paging,
             has_next_page=has_next,
             seeded=True,

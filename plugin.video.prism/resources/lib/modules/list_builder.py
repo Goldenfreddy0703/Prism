@@ -55,32 +55,17 @@ class ListBuilder:
 
     @staticmethod
     def _skip_watched_widget_item(item, library_status=None) -> bool:
-        """POV-style: do not build list rows for watched items in widgets."""
+        """POV-style: do not build list rows for watched items in widgets.
+
+        Rows are stamped by ``watch_state.stamp_menu_rows`` first, so ``play_count`` is the
+        resolved checkmark (caught-up shows included).
+        """
         if not g.FROM_WIDGET or _is_library_widget_list(library_status):
             return False
         info = item.get("info") if isinstance(item.get("info"), dict) else {}
-        mediatype = info.get("mediatype")
-        if mediatype == "movie":
-            return bool(item.get("play_count") or info.get("playcount"))
-        if mediatype == "tvshow":
-            try:
-                from resources.lib.simkl.watch_counters import is_caught_up, not_aired_count, total_for_watch_math
-
-                episode_count = int(item.get("episode_count") or info.get("episode_count") or 0)
-                watched_episodes = int(item.get("watched_episodes") or info.get("watched_episodes_count") or 0)
-                unwatched = item.get("unwatched_episodes", info.get("unwatched_episodes"))
-            except (TypeError, ValueError):
-                return False
-            return is_caught_up(
-                watched_episodes,
-                total_for_watch_math(item, info) or episode_count,
-                not_aired=not_aired_count(info),
-                unwatched=unwatched,
-                aired_episode_count=episode_count,
-            )
-        if mediatype == "episode":
-            return bool(item.get("play_count") or info.get("playcount"))
-        return False
+        if (info.get("mediatype") or "") not in ("movie", "tvshow", "episode"):
+            return False
+        return bool(item.get("play_count") or info.get("playcount"))
 
     @staticmethod
     def _first_unwatched_episode_index(media_list) -> int | None:
@@ -100,56 +85,9 @@ class ListBuilder:
             return idx
         return None
 
-    @staticmethod
-    def _is_serial_show_menu_row(item: dict, info: dict) -> bool:
-        """Hub-level TV or anime show rows (not season/episode drilldown)."""
-        mediatype = (info.get("mediatype") or "").lower()
-        if mediatype in ("season", "episode", "movie", "movies", "list"):
-            return False
-        if mediatype == "tvshow":
-            return True
-        catalog = item.get("catalog") or info.get("catalog")
-        ids = info.get("ids") if isinstance(info.get("ids"), dict) else {}
-        return catalog == "anime" or bool(info.get("mal_id") or ids.get("mal"))
-
-    @staticmethod
-    def _season_completion_mark(row: dict) -> bool:
-        """True when the season would show the same watched checkmark as a finished episode."""
-        info = row.get("info") if isinstance(row.get("info"), dict) else {}
-        try:
-            episode_count = int(row.get("episode_count") or info.get("episode_count") or 0)
-            watched_episodes = int(row.get("watched_episodes") or info.get("watched_episodes_count") or 0)
-        except (TypeError, ValueError):
-            episode_count = 0
-            watched_episodes = 0
-        # A partial season can carry playcount equal to the watched-episode count.
-        # Only a full season gets the completion mark episodes use (playcount > 0).
-        return episode_count > 0 and watched_episodes >= episode_count
-
-    @classmethod
-    def _stamp_season_completion_marks(cls, media_list) -> None:
-        for row in media_list or []:
-            if not isinstance(row, dict):
-                continue
-            info = row.get("info")
-            if not isinstance(info, dict):
-                info = {}
-                row["info"] = info
-            if cls._season_completion_mark(row):
-                row["play_count"] = 1
-                info["playcount"] = 1
-            else:
-                row["play_count"] = 0
-                info["playcount"] = 0
-
-    @staticmethod
-    def _season_fully_watched(row: dict) -> bool:
-        return ListBuilder._season_completion_mark(row)
-
     @classmethod
     def _first_incomplete_season_index(cls, media_list) -> int | None:
-        """0-based index of the first season without a completion mark."""
-        cls._stamp_season_completion_marks(media_list)
+        """0-based index of the first season without a completion mark (rows already stamped)."""
         return cls._first_unwatched_episode_index(media_list)
 
     def season_list_builder(self, show_id, media_list=None, **params):
@@ -209,13 +147,18 @@ class ListBuilder:
                     row["info"] = info
                 info.setdefault("simkl_status", show_status)
         g.smart_scroll_index = self._first_incomplete_season_index(rows)
-        return self._common_menu_builder(
-            rows,
-            g.CONTENT_SEASON,
-            "seasonEpisodes",
-            library_status=show_status,
-            **params,
-        )
+        prior_menu_params = getattr(self, "_active_menu_params", None)
+        self._active_menu_params = params
+        try:
+            return self._common_menu_builder(
+                rows,
+                g.CONTENT_SEASON,
+                "seasonEpisodes",
+                library_status=show_status,
+                **params,
+            )
+        finally:
+            self._active_menu_params = prior_menu_params
 
     @staticmethod
     def _sync_db():
@@ -277,6 +220,8 @@ class ListBuilder:
 
         g.smart_scroll_index = self._first_unwatched_episode_index(rows)
         self._specials_menu = specials_menu
+        prior_menu_params = getattr(self, "_active_menu_params", None)
+        self._active_menu_params = params
         try:
             return self._common_menu_builder(
                 rows,
@@ -286,6 +231,7 @@ class ListBuilder:
             )
         finally:
             self._specials_menu = False
+            self._active_menu_params = prior_menu_params
 
     def mixed_episode_builder(self, media_list, **params):
         """
@@ -721,6 +667,10 @@ class ListBuilder:
                 hide_watched=hide_watched,
             )
 
+        from resources.lib.simkl.watch_state import stamp_menu_rows
+
+        stamp_menu_rows(list(movie_rows.values()) + list(show_rows.values()), self._sync_db())
+
         list_items = []
         movie_count = 0
         show_count = 0
@@ -744,6 +694,8 @@ class ListBuilder:
                 menu_row = movie_rows.get(simkl_id) if catalog == "movie" else show_rows.get(simkl_id)
                 if not menu_row:
                     menu_row = self._sync_dict_to_menu_row(item)
+                    if menu_row:
+                        stamp_menu_rows([menu_row], self._sync_db())
                 if not menu_row or self._skip_watched_widget_item(menu_row, library_status=library_status):
                     continue
 
@@ -891,16 +843,11 @@ class ListBuilder:
             updated["art"] = merged.get("art") or blob.get("art") or art
             if merged.get("mal_id"):
                 updated["mal_id"] = merged["mal_id"]
-            for watch_key in ("episode_count", "watched_episodes", "unwatched_episodes"):
-                if row.get(watch_key) is None:
-                    continue
-                try:
-                    existing = int(updated.get(watch_key) or 0)
-                    incoming = int(row.get(watch_key) or 0)
-                except (TypeError, ValueError):
-                    continue
-                if incoming > existing:
-                    updated[watch_key] = incoming
+            # Watch fields are re-stamped by watch_state.stamp_menu_rows before paint;
+            # the CDN payload never carries watch state, so keep the DB row's values.
+            for watch_key in ("play_count", "episode_count", "watched_episodes", "unwatched_episodes"):
+                if row.get(watch_key) is not None:
+                    updated[watch_key] = row[watch_key]
             merged_rows.append(updated)
         return merged_rows
 
@@ -1030,22 +977,6 @@ class ListBuilder:
         """Anime browse — Seren-style simkl_sync path."""
         self._show_discover_builder(media_list, default_catalog="anime", **params)
 
-    def actor_credits_builder(self, media_list, **params):
-        """Build mixed filmography from Simkl-resolved sync dicts."""
-        catalog_hint = params.pop("catalog", None)
-        if catalog_hint not in ("movie", "tv", "anime"):
-            from resources.lib.simkl.search_menus import _actor_catalog_hint
-
-            catalog_hint = _actor_catalog_hint(g.REQUEST_PARAMS.get("action_args"))
-
-        self._mixed_media_from_sync_dicts(
-            media_list,
-            label2_for_item=self._credit_label2,
-            catalog_hint=catalog_hint,
-            next_action="actorCredits",
-            **params,
-        )
-
     @staticmethod
     def _menu_action_args(item):
         """Return routing dict from MenuRow args — encode only when building the URL."""
@@ -1105,6 +1036,10 @@ class ListBuilder:
         display_rating_priority=None,
     ):
         content_type = params.pop("content_type", None)
+        from resources.lib.simkl.watch_state import stamp_menu_rows
+
+        # Single source of watch indicators (cached / display-ready rows included).
+        stamp_menu_rows(media_list, self._sync_db())
         processed = self._post_process_list(
             media_list,
             prepend_date,
@@ -1145,6 +1080,8 @@ class ListBuilder:
         return [entry for entry in slots if entry is not None]
 
     def _common_menu_builder(self, media_list, content_type, action="getSources", **params):
+        # read by menu_perf telemetry; shallow copies because add_directory_item pops info/art off each row
+        self.last_paint_rows = [dict(row) if isinstance(row, dict) else row for row in media_list]
         if len(media_list) == 0:
             g.log("We received no titles to build a list", "warning")
             g.cancel_directory()
@@ -1258,17 +1195,32 @@ class ListBuilder:
         :param info: Meta of item
         :return: Bool, True if object has aired else False
         """
+        info = item.get("info") if isinstance(item.get("info"), dict) else {}
         air_date = item.get("air_date")
-        if air_date is None and isinstance(item.get("info"), dict):
-            air_date = item["info"].get("aired", item["info"].get("premiered"))
+        if air_date is None:
+            air_date = info.get("aired", info.get("premiered") or info.get("air_date"))
 
         if not air_date:
+            # Seasons have no premiere of their own. A missing date is not "unaired";
+            # only a real future date (or a season with zero aired episodes) should go red.
+            if (info.get("mediatype") or "").lower() == "season":
+                try:
+                    aired_eps = int(
+                        item.get("episode_count")
+                        or info.get("aired_episodes")
+                        or info.get("episode_count")
+                        or 0
+                    )
+                except (TypeError, ValueError):
+                    aired_eps = 0
+                return aired_eps > 0
             return False
 
-        if int(air_date[:4]) < 1970:
-            return True
-
-        return item_has_aired(air_date)
+        if int(str(air_date)[:4]) < 1970:
+            aired = True
+        else:
+            aired = item_has_aired(air_date)
+        return aired
 
     def _post_process_list(
         self,
@@ -1290,118 +1242,6 @@ class ListBuilder:
         ]
 
     @staticmethod
-    def _apply_completed_watched_display(item, library_status=None):
-        info = item.get("info")
-        if not isinstance(info, dict):
-            return item
-
-        mediatype = info.get("mediatype")
-        if mediatype == "movie":
-            sid = item.get("simkl_id")
-            db_history_cleared = False
-            if sid is not None:
-                try:
-                    from resources.lib.database.session import get_sync_database
-
-                    row = get_sync_database().fetchone(
-                        "SELECT history_cleared, simkl_status FROM movies WHERE simkl_id=?",
-                        (int(sid),),
-                    )
-                    if row:
-                        db_history_cleared = int(row.get("history_cleared") or 0) > 0
-                        if row.get("simkl_status"):
-                            info["simkl_status"] = row["simkl_status"]
-                except Exception:
-                    pass
-            history_cleared = bool(info.get("watch_history_cleared")) or db_history_cleared
-            completed = library_status == "completed" if library_status else info.get("simkl_status") == "completed"
-            try:
-                play_count = int(
-                    item.get("play_count")
-                    if item.get("play_count") is not None
-                    else info.get("playcount") or 0
-                )
-            except (TypeError, ValueError):
-                play_count = 0
-            if history_cleared:
-                item["play_count"] = play_count
-                info["playcount"] = play_count if play_count > 0 else 0
-            elif completed:
-                item["play_count"] = 1
-                info["playcount"] = 1
-            elif play_count > 0:
-                item["play_count"] = play_count
-                info["playcount"] = play_count
-            item["info"] = info
-            return item
-
-        completed = library_status == "completed" if library_status else info.get("simkl_status") == "completed"
-        is_show_row = ListBuilder._is_serial_show_menu_row(item, info)
-        if completed and (mediatype == "season" or is_show_row):
-            from resources.lib.simkl.watch_counters import is_caught_up, not_aired_count, total_for_watch_math
-
-            episode_count = item.get("episode_count") or info.get("episode_count") or info.get("total_episodes_count")
-            watched_episodes = item.get("watched_episodes") or info.get("watched_episodes_count")
-            try:
-                episode_count = int(episode_count) if episode_count is not None else 0
-            except (TypeError, ValueError):
-                episode_count = 0
-            try:
-                watched_episodes = int(watched_episodes) if watched_episodes is not None else 0
-            except (TypeError, ValueError):
-                watched_episodes = 0
-            unwatched_eps = item.get("unwatched_episodes", info.get("unwatched_episodes"))
-            if episode_count > 0 and not is_caught_up(
-                watched_episodes,
-                total_for_watch_math(item, info) or episode_count,
-                not_aired=not_aired_count(info),
-                unwatched=unwatched_eps,
-                aired_episode_count=episode_count,
-            ):
-                completed = False
-        if not completed:
-            return item
-
-        if is_show_row:
-            episode_count = item.get("episode_count") or info.get("episode_count") or info.get("total_episodes_count")
-            watched_episodes = item.get("watched_episodes") or info.get("watched_episodes_count")
-            try:
-                episode_count = int(episode_count) if episode_count is not None else 0
-            except (TypeError, ValueError):
-                episode_count = 0
-            try:
-                watched_episodes = int(watched_episodes) if watched_episodes is not None else 0
-            except (TypeError, ValueError):
-                watched_episodes = 0
-
-            if episode_count > 0:
-                item["episode_count"] = episode_count
-                item["watched_episodes"] = episode_count
-            else:
-                item["watched_episodes"] = max(watched_episodes, 1)
-                item["episode_count"] = item["watched_episodes"]
-            info["playcount"] = 1
-            item["play_count"] = 1
-        elif mediatype == "season":
-            episode_count = item.get("episode_count") or info.get("episode_count")
-            watched_episodes = item.get("watched_episodes") or info.get("watched_episodes_count")
-            try:
-                episode_count = int(episode_count) if episode_count is not None else 0
-            except (TypeError, ValueError):
-                episode_count = 0
-            try:
-                watched_episodes = int(watched_episodes) if watched_episodes is not None else 0
-            except (TypeError, ValueError):
-                watched_episodes = 0
-            if episode_count > 0 and watched_episodes >= episode_count:
-                item["episode_count"] = episode_count
-                item["watched_episodes"] = episode_count
-                info["playcount"] = 1
-
-        item["info"] = info
-        return item
-
-    @staticmethod
     def _copy_menu_row(menu_row: dict) -> dict:
         """Shallow copy with a fresh info dict — cheaper than deepcopy for list paint."""
         copied = dict(menu_row)
@@ -1409,6 +1249,35 @@ class ListBuilder:
         if isinstance(info, dict):
             copied["info"] = dict(info)
         return copied
+
+    @staticmethod
+    def _drilldown_menu_finalize_enabled(item: dict | None, params: dict | None) -> bool:
+        if isinstance(item, dict) and item.get("_drilldown_menu"):
+            return True
+        params = params or {}
+        if params.get("drilldown_fast_open") or str(params.get("paint_profile") or "").lower() == "drilldown":
+            return True
+        from resources.lib.modules.globals import g
+
+        req = g.REQUEST_PARAMS or {}
+        if str(req.get("drilldown_fast_open") or "").lower() == "true":
+            return True
+        if str(req.get("catalog_pipeline") or "").lower() == "true":
+            action = str(req.get("action") or "").lower()
+            if action in ("showseasons", "seasonepisodes", "flatepisodes"):
+                return True
+        return False
+
+    @staticmethod
+    def _finalize_menu_info(info: dict, *, item: dict | None, params: dict | None) -> None:
+        if ListBuilder._drilldown_menu_finalize_enabled(item, params):
+            from resources.lib.simkl.field_map import finalize_drilldown_menu_info
+
+            finalize_drilldown_menu_info(info)
+            return
+        from resources.lib.simkl.field_map import finalize_playback_info
+
+        finalize_playback_info(info)
 
     def _post_process_display_ready(self, item, prepend_date=False, mixed_list=False):
         """Cached display_meta / window page rows — skip per-row SQL and rating passes."""
@@ -1420,6 +1289,22 @@ class ListBuilder:
         catalog = item.get("catalog") or info.get("catalog")
         name = info.get("title") or item.get("name")
         is_anime_row = catalog == "anime" or info.get("mal_id")
+        if is_anime_row and mediatype in ("season", "episode"):
+            self._finalize_menu_info(info, item=item, params=None)
+        if is_anime_row and mediatype == "season":
+            menu_season = info.get("menu_season")
+            display_season = info.get("season")
+            if (
+                menu_season is not None
+                and display_season is not None
+                and int(menu_season) != int(display_season)
+            ):
+                info.pop("title", None)
+                info.pop("sorttitle", None)
+            from resources.lib.simkl.field_map import ensure_season_title
+
+            ensure_season_title(info)
+            name = info.get("title") or name
         if is_anime_row and mediatype not in ("season", "episode"):
             from resources.lib.anime.paint import menu_display_name
 
@@ -1491,8 +1376,6 @@ class ListBuilder:
                 mixed_list=mixed_list,
             )
 
-        item = self._apply_completed_watched_display(item, library_status=library_status)
-
         info = item.get("info")
         if not isinstance(info, dict):
             g.log(f"Skipping list item without info dict: simkl_id={item.get('simkl_id')}", "warning")
@@ -1504,6 +1387,11 @@ class ListBuilder:
         item["info"] = info
 
         catalog = item.get("catalog") or info.get("catalog")
+        _mediatype_early = (info.get("mediatype") or "").lower()
+        _is_anime_early = catalog == "anime" or info.get("mal_id")
+        if _is_anime_early and _mediatype_early in ("season", "episode"):
+            menu_params = getattr(self, "_active_menu_params", None)
+            self._finalize_menu_info(info, item=item, params=menu_params)
         if catalog and not info.get("catalog"):
             info["catalog"] = catalog
         if item.get("season") is not None and (info.get("mediatype") or "").lower() != "episode":
@@ -1542,13 +1430,24 @@ class ListBuilder:
             if localized:
                 name = localized
 
-        if not name and info.get("mediatype") == "season":
+        if info.get("mediatype") == "season":
             if info.get("season") is None and item.get("season") is not None:
                 info["season"] = int(item["season"])
-            from resources.lib.simkl.field_map import ensure_season_title
+            if is_anime_row:
+                menu_season = info.get("menu_season")
+                display_season = info.get("season")
+                if (
+                    menu_season is not None
+                    and display_season is not None
+                    and int(menu_season) != int(display_season)
+                ):
+                    info.pop("title", None)
+                    info.pop("sorttitle", None)
+            if not name or is_anime_row:
+                from resources.lib.simkl.field_map import ensure_season_title
 
-            ensure_season_title(info)
-            name = info.get("title")
+                ensure_season_title(info)
+                name = info.get("title")
 
         if not name and info.get("mediatype") == "episode":
             from resources.lib.simkl.field_map import ensure_episode_title
@@ -1559,21 +1458,6 @@ class ListBuilder:
         if library_status and info.get("mediatype") in ("tvshow", "movie"):
             info["library_list_status"] = library_status
 
-        if ListBuilder._is_serial_show_menu_row(item, info):
-            from resources.lib.simkl.watch_counters import apply_show_watch_fields
-
-            aired_hint = info.get("aired_episodes")
-            try:
-                aired_hint = int(aired_hint) if aired_hint is not None else 0
-            except (TypeError, ValueError):
-                aired_hint = 0
-            apply_show_watch_fields(item, info, aired_episode_count=aired_hint if aired_hint > 0 else None)
-
-        if info.get("mediatype") == "season":
-            from resources.lib.simkl.watch_counters import apply_season_watch_fields
-
-            apply_season_watch_fields(item, info)
-
         if not name:
             g.log(f"Item has no title: {item}", "error")
             return None
@@ -1582,16 +1466,6 @@ class ListBuilder:
             name = g.color_string(tools.italic_string(name), "red")
 
         if info.get("mediatype") == "episode":
-            play_count = item.get("play_count")
-            if play_count is None:
-                play_count = info.get("playcount")
-            try:
-                play_count = int(play_count) if play_count is not None else 0
-            except (TypeError, ValueError):
-                play_count = 0
-            if play_count > 0:
-                item["play_count"] = play_count
-                info.setdefault("playcount", play_count)
             if mixed_list:
                 style = int(self.title_appends_mixed or 0)
                 if style > 0:
@@ -1640,22 +1514,20 @@ class ListBuilder:
         ids = info.get("ids") if isinstance(info.get("ids"), dict) else {}
         show_title = info.get("tvshowtitle")
         show_source = None
-        if catalog == "anime" or info.get("mal_id") or ids.get("mal"):
+        is_anime = catalog == "anime" or info.get("mal_id") or ids.get("mal")
+        show_id = info.get("simkl_show_id")
+        if (is_anime or not catalog) and show_id is not None:
+            # Episode rows often lack catalog/mal_id; the parent show context says whether it's anime.
+            from resources.lib.meta.list_paint import load_show_menu_context
+
+            show_ctx = load_show_menu_context(int(show_id))
+            if isinstance(show_ctx, dict) and isinstance(show_ctx.get("show_info"), dict):
+                show_source = show_ctx["show_info"]
+                is_anime = is_anime or show_source.get("catalog") == "anime" or show_source.get("mal_id")
+        if is_anime:
             from resources.lib.simkl.field_map import localized_anime_show_title
 
-            prefer_romaji = g.get_int_setting("general.anime.titlelanguage") == 1
-            show_id = info.get("simkl_show_id")
-            if show_id is not None:
-                from resources.lib.meta.list_paint import load_show_menu_context
-
-                show_ctx = load_show_menu_context(int(show_id))
-                if isinstance(show_ctx, dict):
-                    show_source = show_ctx.get("show_info")
-            resolved = localized_anime_show_title(
-                info,
-                source=show_source,
-                prefer_romaji=prefer_romaji,
-            )
+            resolved = localized_anime_show_title(info, source=show_source)
             if resolved:
                 show_title = resolved
         if not show_title:

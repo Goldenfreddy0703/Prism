@@ -26,44 +26,6 @@ class SimklSyncDatabase(database.SimklSyncDatabase):
         """Stamp local playback when the user pauses or stops mid-watch."""
         self.stamp_local_playback(simkl_id, media_type)
 
-    @staticmethod
-    def _playback_entry_from_bookmark(row: dict) -> dict | None:
-        if not row or row.get("simkl_id") is None:
-            return None
-        media_type = row.get("type") or row.get("media_type")
-        if media_type == "movie":
-            return {
-                "kind": "movie",
-                "simkl_id": int(row["simkl_id"]),
-                "simkl_show_id": None,
-                "season": None,
-                "episode": None,
-                "catalog": row.get("catalog") or "movie",
-                "activity_at": row.get("paused_at"),
-                "resume_time": row.get("resume_time"),
-                "percent_played": row.get("percent_played"),
-                "in_progress": True,
-            }
-        if media_type == "episode":
-            show_id = row.get("simkl_show_id")
-            if show_id is None:
-                return None
-            catalog = row.get("catalog")
-            if not catalog:
-                catalog = "tv"
-            return {
-                "kind": "episode",
-                "simkl_id": int(row["simkl_id"]),
-                "simkl_show_id": int(show_id),
-                "season": row.get("season_x") if row.get("season_x") is not None else row.get("season"),
-                "episode": row.get("episode_x") if row.get("episode_x") is not None else row.get("number"),
-                "catalog": catalog,
-                "activity_at": row.get("paused_at"),
-                "resume_time": row.get("resume_time"),
-                "percent_played": row.get("percent_played"),
-                "in_progress": True,
-            }
-        return None
 
     @staticmethod
     def _playback_entry_from_episode_row(row: dict) -> dict | None:

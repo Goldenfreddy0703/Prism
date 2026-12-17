@@ -71,7 +71,8 @@ def capture_season_list_folder_for_show(show_id: int) -> None:
     path = (xbmc.getInfoLabel("Container.FolderPath") or "").strip()
     if not path.startswith("plugin://plugin.video.prism"):
         return
-    if _folder_action(path) != "showSeasons":
+    action = _folder_action(path)
+    if action != "showSeasons":
         return
     g.set_runtime_setting(_season_list_parent_key(show_id), path)
     g.log(f"Captured season-list parent for show {show_id}: {path[:120]}", "debug")
