@@ -1,3 +1,6 @@
+Changelog 5.0.76
+[BUG] Scraper package updates — a4kScrapers always updates from Prism's own build of the package, even when it was installed from another repository, so it keeps Prism's scraper tiers
+
 Changelog 5.0.75
 [BUG] Quitting Kodi no longer hangs after a scrape — the scraper threads are stopped when the scrape ends, and an open Prism window (Source Select, resolver, calendar) closes itself when Kodi quits
 [IMPROVEMENT] Anime scraping — with Pre-emptive Termination on, the anime trackers (Nyaa, AnimeTosho, SubsPlease and others) start together with the fast cached sources, and the scrape waits for them before stopping, so anime lists show more release groups

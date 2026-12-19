@@ -22,6 +22,11 @@ from resources.lib.modules.zip_manager import ZipManager
 
 TEMP_FORMAT = "{}.temp"
 
+# Packs installed from another repo (e.g. minhgi's Seren build) update from the Prism build of the pack.
+REMOTE_META_OVERRIDES = {
+    "a4kScrapers": "https://raw.githubusercontent.com/Goldenfreddy0703/a4kScrapers/master/meta.json",
+}
+
 
 class ProviderInstallManager(CustomProviders, ZipManager):
     """
@@ -380,10 +385,11 @@ class ProviderInstallManager(CustomProviders, ZipManager):
             return []
 
         for package in packages:
-            if not package["remote_meta"]:
+            remote_meta = REMOTE_META_OVERRIDES.get(package["pack_name"]) or package["remote_meta"]
+            if not remote_meta:
                 continue
 
-            meta_file = requests.get(package["remote_meta"])
+            meta_file = requests.get(remote_meta)
             if meta_file.status_code != 200:
                 continue
 
