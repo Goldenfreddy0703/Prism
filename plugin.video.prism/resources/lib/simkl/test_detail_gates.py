@@ -73,6 +73,10 @@ def test_catalog_rules() -> None:
     assert catalog_rule(None, "english_title_slot") is False  # unknown catalog falls back to tv
     assert is_anime_info({"ids": {"mal": 1}}) and is_anime_info({"anime_episode": 0})
     assert not is_anime_info({"catalog": "tv"}) and not is_anime_info(None)
+    # Any anime id means anime: MAL / AniList / Kitsu / AniDB, in info.ids or flat.
+    for anime_ids in ({"ids": {"anilist": 5}}, {"ids": {"kitsu": 5}}, {"anidb_id": 5}, {"mal_show_id": 5}):
+        assert is_anime_info(dict(anime_ids, catalog="tv")), anime_ids
+    assert not is_anime_info({"ids": {"tmdb": 5, "imdb": "tt1"}})
     assert info_catalog({"mediatype": "movie"}) == "movie" and info_catalog({}) == "tv"
 
 

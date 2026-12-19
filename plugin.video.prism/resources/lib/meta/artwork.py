@@ -30,12 +30,9 @@ def _is_anime_catalog(info: dict[str, Any], row: dict[str, Any] | None = None) -
         return True
     if str(info.get("type") or "").lower() == "anime":
         return True
-    ids = info.get("ids")
-    if isinstance(ids, dict) and ids.get("mal"):
-        return True
-    if info.get("mal_id") or info.get("anime_type"):
-        return True
-    return False
+    from resources.lib.simkl.catalog import has_anime_id
+
+    return bool(info.get("anime_type")) or has_anime_id(info)
 
 
 def artwork_profile_for_row(row: dict[str, Any] | None, default_media_type: str = "tvshow") -> str:

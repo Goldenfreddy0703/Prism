@@ -74,9 +74,11 @@ def run_page_prefetch_invoke(page_params: dict[str, Any] | None) -> None:
     _set_in_flight(key, True)
     try:
         stamped = run_page_prefetch(work_params)
+        _mark_done(key)
+        # Clear our own in-flight flag first, or foreground_browse_busy() waits on itself.
+        _set_in_flight(key, False)
         if not stamped:
             warm_kodi_menu_page(work_params)
-        _mark_done(key)
     except Exception:
         g.log_stacktrace()
     finally:

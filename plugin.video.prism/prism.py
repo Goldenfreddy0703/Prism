@@ -80,8 +80,12 @@ def _profiled_dispatch() -> None:
         g.log(f"Profile written: {out}", "info")
 
 
+LISTING_SINCE_KEY = "prism.listing_since"
+
+
 def prism_endpoint():
     plugin_slot_token = None
+    listing = False
     try:
         try:
             from resources.lib.common.plugin_invoker_gate import (
@@ -95,6 +99,12 @@ def prism_endpoint():
 
             g.init_globals(sys.argv)
             _configure_invoker_thread_pool((g.REQUEST_PARAMS or {}).get("action"))
+            listing = int(getattr(g, "PLUGIN_HANDLE", 0) or 0) > 0
+            if listing:
+                # Kodi drops Container.Refresh while a folder loads; RunPlugin jobs wait on this.
+                import time
+
+                g.set_runtime_setting(LISTING_SINCE_KEY, time.time())
 
             if _sleeping_retry_handler() and not g.abort_requested():
                 from resources.lib.modules.widget_loader import WidgetLoadGate
@@ -116,6 +126,8 @@ def prism_endpoint():
                 release_prism_plugin_slot(plugin_slot_token)
             _release_plugin_threads()
             g.clear_runtime_setting("prism.inline_pool")
+            if listing:
+                g.clear_runtime_setting(LISTING_SINCE_KEY)
             try:
                 from resources.lib.common.thread_pool import log_alive_threads
 

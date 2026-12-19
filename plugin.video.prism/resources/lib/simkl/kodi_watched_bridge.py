@@ -125,22 +125,29 @@ def scan_kodi_watched_bridge(*, force: bool = False, trigger: str = "poll") -> N
             continue
 
         prev_state = snapshot.get(id_file)
-        prev_play_count = _normalize_play_count((prev_state or {}).get("play_count"))
         row_state = _row_state_tuple(play_count, mediatype)
 
         if prev_state is None:
             snapshot[id_file] = _snapshot_entry(filename, play_count, last_played)
-            # First sight of an idFile is always baseline-only (Kodi may recreate rows on play/stop).
-            continue
+            # Kodi's first "Mark as watched" on an item creates its files row with playCount=1.
+            # Rows from playback are covered by `suppressed`; the startup scan (not ready) stays baseline-only.
+            if not snapshot_ready or suppressed:
+                continue
+            if play_count > 0:
+                prev_state = {"play_count": 0}
+            elif last_played is None and _added_recently(row):
+                # Native "Mark as unwatched" on an item Kodi never stored (e.g. watched via
+                # Simkl Manager) creates a fresh row with playCount/lastPlayed NULL. Playback rows
+                # carry a lastPlayed resume stamp, so they never match here.
+                prev_state = {"play_count": 1}
+            else:
+                continue
         elif _snapshot_tuple(prev_state, mediatype) == row_state:
             continue
         else:
             snapshot[id_file] = _snapshot_entry(filename, play_count, last_played)
 
         if suppressed:
-            continue
-
-        if prev_state is not None and prev_play_count == play_count:
             continue
 
         kodi_watched = _kodi_row_is_watched(play_count, mediatype)
@@ -161,7 +168,7 @@ def scan_kodi_watched_bridge(*, force: bool = False, trigger: str = "poll") -> N
 
     _save_row_snapshot(snapshot)
     _save_sync_debounce_cache(sync_debounce)
-    if rows and not snapshot_ready:
+    if not snapshot_ready:
         g.set_runtime_setting(_SNAPSHOT_READY_KEY, True)
     if queued:
         g.log(f"Kodi watched bridge: queued {queued} sync(s)", "info")
@@ -174,6 +181,18 @@ def _normalize_play_count(raw) -> int:
         return max(0, int(raw))
     except (TypeError, ValueError):
         return 0
+
+
+def _added_recently(row: dict, max_age_sec: float = 60.0) -> bool:
+    """True when Kodi created this files row within the last minute (dateAdded is local time)."""
+    import datetime
+
+    raw = str(row.get("dateAdded") or row.get("dateadded") or "").strip()
+    try:
+        added = datetime.datetime.strptime(raw[:19], "%Y-%m-%d %H:%M:%S")
+    except ValueError:
+        return False
+    return abs((datetime.datetime.now() - added).total_seconds()) <= max_age_sec
 
 
 def _normalize_last_played(raw) -> str | None:
@@ -335,6 +354,18 @@ def _prism_is_watched(item_information: dict) -> bool:
 
 def apply_pending_transition(action_args: dict, *, watched: bool, id_file: str | None = None) -> None:
     """Router entry: resolve item metadata and apply watched state."""
+    # Kodi's native toggle reloads the folder itself; a Container.Refresh sent mid-reload is
+    # dropped ("updating in progress"), so wait for Prism's listing call to exit (max ~15 s).
+    # Container.IsUpdating stays false during plugin listings, so prism.py's flag is used instead.
+    monitor = xbmc.Monitor()
+    waited = False
+    for _ in range(60):
+        since = float(g.get_float_runtime_setting("prism.listing_since", 0) or 0)
+        if not since or time.time() - since > 30 or monitor.waitForAbort(0.25):
+            break
+        waited = True
+    if waited:
+        monitor.waitForAbort(0.5)  # Kodi applies the returned items just after the plugin exits.
     _apply_transition(action_args, watched=watched, id_file=id_file)
 
 
@@ -421,7 +452,7 @@ def _fetch_prism_file_rows() -> list[dict]:
             try:
                 return video_database.fetchall(
                     """
-                    SELECT f.idFile, f.strFilename, f.playCount, f.lastPlayed, p.strPath
+                    SELECT f.idFile, f.strFilename, f.playCount, f.lastPlayed, f.dateAdded, p.strPath
                     FROM files f
                     LEFT JOIN path p ON p.idPath = f.idPath
                     WHERE f.strFilename LIKE %s OR p.strPath LIKE %s
@@ -437,7 +468,7 @@ def _fetch_prism_file_rows() -> list[dict]:
         try:
             return video_database.fetchall(
                 """
-                SELECT f.idFile, f.strFilename, f.playCount, f.lastPlayed, p.strPath
+                SELECT f.idFile, f.strFilename, f.playCount, f.lastPlayed, f.dateAdded, p.strPath
                 FROM files f
                 LEFT JOIN path p ON p.idPath = f.idPath
                 WHERE f.strFilename LIKE '%plugin.video.prism%'

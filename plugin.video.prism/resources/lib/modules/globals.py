@@ -1883,23 +1883,11 @@ class GlobalVariables:
 
         return info_dict
 
-    _KODI_MENU_CACHE_PROP = "prism.kodi_menu_cache"
-
     def kodi_menu_caching_enabled(self) -> bool:
         """When true, Kodi may reuse cached folder listings (instant back navigation)."""
         if (self.REQUEST_PARAMS or {}).get("prism_reload") == "true":
             return False
-        if self.FROM_WIDGET:
-            return False
-        import xbmcgui
-
-        win = xbmcgui.Window(10000)
-        cached = win.getProperty(self._KODI_MENU_CACHE_PROP)
-        if cached in ("true", "false"):
-            return cached == "true"
-        enabled = self.get_bool_setting("general.menucaching", True)
-        win.setProperty(self._KODI_MENU_CACHE_PROP, "true" if enabled else "false")
-        return enabled
+        return not self.FROM_WIDGET
 
     def refresh_visible_container(self) -> bool:
         """Rebuild the active Prism folder without changing its place in Back history.
@@ -1943,7 +1931,8 @@ class GlobalVariables:
             ):
                 xbmcplugin.addSortMethod(self.PLUGIN_HANDLE, method, labelMask="%L")
         if not sort:
-            xbmcplugin.addSortMethod(self.PLUGIN_HANDLE, xbmcplugin.SORT_METHOD_NONE)
+            # same plugin order as SORT_METHOD_NONE, but Kodi labels NONE "Date" and UNSORTED "Default"
+            xbmcplugin.addSortMethod(self.PLUGIN_HANDLE, xbmcplugin.SORT_METHOD_UNSORTED)
         xbmcplugin.setContent(self.PLUGIN_HANDLE, self.kodi_content_type(content_type))
         if cache is False:
             menu_caching = False

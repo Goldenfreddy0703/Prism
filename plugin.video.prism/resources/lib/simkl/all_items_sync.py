@@ -634,6 +634,16 @@ def _reconcile_show_watch_entry(
     return local_watched_after
 
 
+def _watch_align_signature(db: "SimklSyncDatabase", show_id: int, catalog: str) -> str:
+    """Local watch data a Simkl alignment check was based on (status, show total, episode flags)."""
+    row = db.fetchone(
+        "SELECT simkl_status, watched_episodes FROM shows WHERE simkl_id=? AND catalog=?",
+        (int(show_id), catalog),
+    ) or {}
+    keys = _local_watched_episode_keys(db, int(show_id))
+    return f"{row.get('simkl_status') or ''}|{int(row.get('watched_episodes') or 0)}|{len(keys)}|{hash(frozenset(keys))}"
+
+
 def ensure_show_episode_watch_aligned_for_paint(
     db: "SimklSyncDatabase",
     simkl_show_id: int,
@@ -677,6 +687,12 @@ def ensure_show_episode_watch_aligned_for_paint(
     # set of episode flags while Simkl has already moved the title back to watching.
     if show_watched > 0 and len(local_keys) == show_watched and local_status != "completed":
         return False
+    # Already checked against Simkl this session with identical local data: skip. Anime counts
+    # Simkl episodes Prism keeps no rows for (e.g. 180 vs 148), so the gap never closes and
+    # every open re-fetched + re-reconciled. Sync / local edits change the signature.
+    sig_key = f"watch_align.sig.{show_id}"
+    if g.get_runtime_setting(sig_key) == _watch_align_signature(db, show_id, catalog):
+        return False
 
     entry = fetch_show_watch_entry_from_sync_watched(db.simkl_api, show_id, catalog)
     if not entry:
@@ -709,11 +725,13 @@ def ensure_show_episode_watch_aligned_for_paint(
             needs_reconcile = True
 
     if not needs_reconcile:
+        g.set_runtime_setting(sig_key, _watch_align_signature(db, show_id, catalog))
         return False
 
     local_watched_after = _reconcile_show_watch_entry(
         db, show_id, entry, catalog, resolved_status
     )
+    g.set_runtime_setting(sig_key, _watch_align_signature(db, show_id, catalog))
     try:
         from resources.lib.meta.paint_cache import invalidate_item_caches
 

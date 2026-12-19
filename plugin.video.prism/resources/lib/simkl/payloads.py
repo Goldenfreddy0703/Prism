@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from resources.lib.simkl.catalog import has_anime_id
 from resources.lib.simkl.ids import show_id_from_info
 
 
@@ -30,15 +31,10 @@ def _base_media(info: dict[str, Any]) -> dict[str, Any]:
 
 
 def _is_anime(info: dict[str, Any]) -> bool:
-    """Match anime detection used elsewhere (catalog + MAL/AniDB, not MAL alone)."""
+    """Catalog anime or any anime id (shared rule in simkl/catalog.has_anime_id)."""
     if not isinstance(info, dict):
         return False
-    if info.get("catalog") == "anime":
-        return True
-    if info.get("mal_id") or info.get("anidb_id"):
-        return True
-    ids = info.get("ids") or {}
-    return bool(ids.get("mal") or ids.get("anidb"))
+    return info.get("catalog") == "anime" or has_anime_id(info)
 
 
 def _show_info_for_child(info: dict[str, Any]) -> dict[str, Any]:

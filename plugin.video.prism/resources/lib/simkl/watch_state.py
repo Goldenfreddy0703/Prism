@@ -380,6 +380,14 @@ def episode_states_by_id(db, episode_ids: Iterable[int]) -> dict[int, bool]:
     }
 
 
+def _anime_episode_info(info: dict[str, Any]) -> bool:
+    """Explicit catalog wins: TV episode rows also carry ``anime_episode`` (=number)."""
+    catalog = info.get("catalog")
+    if catalog in ("tv", "movie"):
+        return False
+    return _is_anime_info(info)
+
+
 def episode_watched(db, show_id: int | None, info: dict[str, Any] | None, *, episode_id: int | None = None) -> bool | None:
     """Watched flag of one episode, or ``None`` when the sync DB has no row for it.
 
@@ -394,7 +402,7 @@ def episode_watched(db, show_id: int | None, info: dict[str, Any] | None, *, epi
     if episode_id is not None:
         found = episode_states_by_id(db, [episode_id])
         if int(episode_id) in found:
-            if found[int(episode_id)] or not _is_anime_info(info):
+            if found[int(episode_id)] or not _anime_episode_info(info):
                 return found[int(episode_id)]
             # Anime: Simkl's watch flag may sit on the cour / menu-coordinate row rather
             # than the milled entity row — check those before calling it unwatched.
@@ -630,7 +638,7 @@ def _stamp_menu_rows(rows: list[dict], db) -> None:
         ids = [_int(r.get("simkl_id")) for r in episodes]
         by_id = episode_states_by_id(db, [i for i in ids if i is not None])
         for row, eid in zip(episodes, ids):
-            if eid is not None and int(eid) in by_id and (by_id[int(eid)] or not _is_anime_info(_info(row))):
+            if eid is not None and int(eid) in by_id and (by_id[int(eid)] or not _anime_episode_info(_info(row))):
                 stamp_played(row, by_id[int(eid)])
                 continue
             watched = episode_watched(db, _row_show_id(row), _info(row), episode_id=eid)

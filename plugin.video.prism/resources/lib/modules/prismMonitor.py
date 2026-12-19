@@ -8,7 +8,6 @@ ONWAKE_NETWORK_UP_DELAY = 5
 
 _UI_REFRESH_SETTING_KEYS = (
     "searchHistory",
-    "general.menucaching",
     "general.anime.titlelanguage",
     "general.anime.showDubLabel",
 )
@@ -44,10 +43,6 @@ class PrismMonitor(xbmc.Monitor):
                 update_mal_dub_list()
             except Exception:
                 g.log_stacktrace()
-        if before_ui.get("general.menucaching") != g.get_setting("general.menucaching"):
-            import xbmcgui
-
-            xbmcgui.Window(10000).clearProperty(g._KODI_MENU_CACHE_PROP)
         try:
             if g.is_addon_visible() and ui_settings_changed:
                 g.refresh_visible_container()

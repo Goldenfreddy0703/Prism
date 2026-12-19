@@ -262,7 +262,7 @@ class ThreadPool:
 
     scaled_workers = _SCALED_WORKERS
 
-    def __init__(self, *, shared: bool = False):
+    def __init__(self, *, shared: bool = False, max_workers: int | None = None):
         self._shared = shared
         self._inline = False
         if shared:
@@ -274,7 +274,7 @@ class ThreadPool:
             self.max_workers = 1
             self._inline = True
         else:
-            self.max_workers = _max_pool_workers()
+            self.max_workers = max_workers or _max_pool_workers()
             self.executor = ThreadPoolExecutor(max_workers=self.max_workers)
         self.tasks = []
 

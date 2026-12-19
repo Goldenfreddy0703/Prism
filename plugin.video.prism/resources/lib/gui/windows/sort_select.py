@@ -117,7 +117,11 @@ class SortSelect(BaseWindow):
         sort_method = self._sortmethod_setting(level)
         method = SORT_METHODS[self.sort_options[sort_method]]
         options = SORT_OPTIONS[method]
-        loops = len(options) if options else 1
+        # Show only the sub-slots the profile stores (e.g. 4 video-codec slots out of 9 tags):
+        # rendering a slot without a key raised KeyError and blanked the whole window.
+        prefix = self._sub_sort_setting(method, "")
+        slots = sum(1 for key in self.sort_options if key.startswith(prefix))
+        loops = min(len(options), slots + 1) if options else 1
 
         last_lang_code = None
         for idx in range(loops):
@@ -136,8 +140,9 @@ class SortSelect(BaseWindow):
                 if not options:
                     continue
 
-                sub_setting = self._sub_sort_setting(method, idx)
-                lang_code = options[self.sort_options[sub_setting]]
+                # A stale stored index (option list changed) falls back to the first option.
+                value = self.sort_options.get(self._sub_sort_setting(method, idx), 0)
+                lang_code = options[value if 0 <= value < len(options) else 0]
                 self.setProperty(
                     f'general.sortmethod.{level}.label.{idx}',
                     sort_option_label(lang_code),

@@ -126,8 +126,19 @@ class Database:
             with sqlite.transaction():
                 self._create_tables(sqlite._connection)
 
+    # (db_file, checksum) verified in this process. Without it every instantiation spun on the
+    # window-property GlobalLock and ran a schema write transaction (DebridCache: ~4x per provider).
+    _verified: set = set()
+
     def _integrity_check_db(self):
         db_file_checksum = tools.md5_hash(self._database_layout)
+        key = (self._db_file, db_file_checksum)
+        if key in Database._verified and xbmcvfs.exists(self._db_file):
+            return
+        self._integrity_check_db_locked(db_file_checksum)
+        Database._verified.add(key)
+
+    def _integrity_check_db_locked(self, db_file_checksum):
         md5_path = f"{self._db_file}.md5"
         try:
             with GlobalLock(self.__class__.__name__, True, db_file_checksum):
@@ -474,9 +485,16 @@ class SQLiteConnection(_connection):
         connection.execute("PRAGMA synchronous = OFF")
         connection.execute("PRAGMA mmap_size = 268435456")
 
+    _checked_dirs: set = set()
+
     def _create_db_path(self):
-        if not xbmcvfs.exists(os.path.dirname(self.path)):
-            xbmcvfs.mkdirs(os.path.dirname(self.path))
+        # Once per folder per process: this ran on every connection (650+ per menu).
+        folder = os.path.dirname(self.path)
+        if folder in SQLiteConnection._checked_dirs:
+            return
+        if not xbmcvfs.exists(os.path.join(folder, "")):
+            xbmcvfs.mkdirs(folder)
+        SQLiteConnection._checked_dirs.add(folder)
 
 
 class MySqlConnection(_connection):

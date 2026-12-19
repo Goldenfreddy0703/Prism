@@ -33,6 +33,8 @@ def _settings_xml_path() -> str:
 
 def warm_settings_dict() -> dict[str, str] | None:
     """Parse profile settings.xml once and store all values in a window property."""
+    global _process_dict
+    _process_dict = None
     settings_path = _settings_xml_path()
     if not xbmcvfs.exists(settings_path):
         return None
@@ -54,9 +56,35 @@ def warm_settings_dict() -> dict[str, str] | None:
 
 
 def clear_settings_dict() -> None:
+    global _process_dict
+    _process_dict = None
     window = _home_window()
     if window is not None:
         window.clearProperty(_property_key())
+
+
+# Parsed blob for this plugin call. Each getProperty waits on Kodi's GUI lock (~3 ms, 100+ reads
+# per menu). Only plugin:// invocations (short-lived) keep it; the long-lived service reads live.
+_process_dict: dict | None = None
+
+
+def _plugin_process() -> bool:
+    import sys
+
+    return bool(sys.argv) and str(sys.argv[0]).startswith("plugin://")
+
+
+def _read_hot_dict(window) -> dict | None:
+    global _process_dict
+    if _process_dict is not None:
+        return _process_dict
+    raw = window.getProperty(_property_key())
+    if not raw:
+        return None
+    parsed = json.loads(raw)
+    if _plugin_process():
+        _process_dict = parsed
+    return parsed
 
 
 def get_hot_setting(setting_id: str, default_value=None):
@@ -65,10 +93,10 @@ def get_hot_setting(setting_id: str, default_value=None):
         window = _home_window()
         if window is None:
             return None
-        raw = window.getProperty(_property_key())
-        if not raw:
+        hot = _read_hot_dict(window)
+        if not hot:
             return None
-        value = json.loads(raw).get(setting_id)
+        value = hot.get(setting_id)
         if value is None:
             return None
         if value == "":
@@ -80,6 +108,8 @@ def get_hot_setting(setting_id: str, default_value=None):
 
 def patch_hot_setting(setting_id: str, value) -> None:
     """Update one key in the hot dict after a programmatic settings write."""
+    global _process_dict
+    _process_dict = None  # next read refetches the patched blob
     window = _home_window()
     if window is None:
         return

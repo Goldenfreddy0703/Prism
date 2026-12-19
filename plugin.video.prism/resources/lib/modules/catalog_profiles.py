@@ -34,7 +34,7 @@ DEFAULT_VIDEOCODECSORT = {1: 0, 2: 0, 3: 0, 4: 0}
 DEFAULT_AUDIOCODECSORT = {1: 0, 2: 0, 3: 0, 4: 0}
 DEFAULT_MISCSORT = {1: 0, 2: 0, 3: 0, 4: 0}
 DEFAULT_AUDIOCHANNELSSORT = {1: 1, 2: 2, 3: 3}
-DEFAULT_DEBRIDSORT = {1: 1, 2: 0, 3: 0, 4: 0}
+DEFAULT_DEBRIDSORT = {1: 1, 2: 0, 3: 0, 4: 0, 5: 0}  # one slot per service (PM, RD, AD, TB, OC)
 # audiosort: 2=Dual-Audio, 1=Multi-Audio, 0=None
 DEFAULT_AUDIOSORT = {1: 2, 2: 1, 3: 0, 4: 0}
 # subtitlesort: 1=Multi-Sub

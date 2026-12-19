@@ -25,7 +25,9 @@ def _valid_int(value):
 
 
 def _is_anime(info):
-    return info.get("catalog") == "anime" or bool(info.get("mal_id")) or bool(info.get("mal_show_id"))
+    from resources.lib.simkl.catalog import has_anime_id
+
+    return info.get("catalog") == "anime" or has_anime_id(info)
 
 
 def _resolve_mal_id(info):

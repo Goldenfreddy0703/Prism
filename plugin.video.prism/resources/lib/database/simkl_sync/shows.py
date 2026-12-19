@@ -71,7 +71,20 @@ class SimklSyncDatabase(database.SimklSyncDatabase):
 
     def show_catalog(self, simkl_show_id: int) -> str:
         """Return ``tv`` or ``anime`` for a synced show row."""
-        return self._infer_show_catalog(int(simkl_show_id)) or "tv"
+        sid = int(simkl_show_id)
+        memo = getattr(self, "_show_catalog_memo", None)
+        if memo is not None and sid in memo:
+            return memo[sid]
+        catalog = self._infer_show_catalog(sid) or "tv"
+        # Remembered only inside short-lived plugin calls (60+ lookups per anime menu);
+        # the long-lived service keeps inferring live.
+        import sys
+
+        if sys.argv and str(sys.argv[0]).startswith("plugin://"):
+            if memo is None:
+                memo = self._show_catalog_memo = {}
+            memo[sid] = catalog
+        return catalog
 
     def _filter_show_rows_by_catalog(self, rows, catalog: str | None):
         if not catalog:

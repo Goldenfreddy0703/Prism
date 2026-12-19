@@ -23,7 +23,11 @@ from resources.lib.modules.manual_timezone import validate_timezone_detected
 
 _PLUGIN_BASE = "plugin://plugin.video.prism/"
 
-_BRIDGE_POLL_INTERVAL_SEC = 30.0
+_BRIDGE_POLL_INTERVAL_SEC = 2.0
+# Bridge only watches while a Prism list with at least one playable (non-folder) item is on screen.
+_BRIDGE_LIST_CONDITION = (
+    "String.StartsWith(Container.FolderPath,plugin://plugin.video.prism) + Container.HasFiles"
+)
 _PARENT_REFRESH_POLL_INTERVAL_SEC = 1.0
 
 
@@ -45,13 +49,17 @@ def _run_kodi_watched_bridge_poller(monitor: PrismMonitor) -> None:
     try:
         from resources.lib.simkl.kodi_watched_bridge import bridge_enabled, scan_kodi_watched_bridge
 
+        was_in_list = False
         while not monitor.abortRequested():
             if bridge_enabled():
                 try:
                     from resources.lib.common.background_coordinator import idle_ok_for_background_work
 
-                    if idle_ok_for_background_work():
+                    in_list = xbmc.getCondVisibility(_BRIDGE_LIST_CONDITION)
+                    # One last scan on leaving the list catches a mark made just before Back.
+                    if (in_list or was_in_list) and idle_ok_for_background_work():
                         scan_kodi_watched_bridge(trigger="poller")
+                    was_in_list = in_list
                 except Exception:
                     g.log_stacktrace()
             if monitor.waitForAbort(int(_BRIDGE_POLL_INTERVAL_SEC)):

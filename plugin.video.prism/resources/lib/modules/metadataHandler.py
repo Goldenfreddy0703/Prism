@@ -463,6 +463,7 @@ class MetadataHandler:
             tvdb_data,
             imdb_data=imdb_data,
             anilist_data=anilist_data,
+            art_profile=art_profile,
         )
         if anilist_data and anilist_data.get("studio"):
             info = result.setdefault("info", {})
@@ -602,8 +603,14 @@ class MetadataHandler:
                 meta["info"]["sorttitle"] = title
                 meta["info"]["title"] = title
 
-    def _apply_best_fit_cast(self, result, tmdb_data, tvdb_data, imdb_data=None, anilist_data=None):
+    def _apply_best_fit_cast(self, result, tmdb_data, tvdb_data, imdb_data=None, anilist_data=None, art_profile=None):
         if tools.safe_dict_get(result, "info", "mediatype") in ("episode", "season"):
+            return
+        from resources.lib.meta.artwork import PROFILE_ANIME_MOVIE, PROFILE_ANIME_SERIES
+
+        # Anime: AniList (characters + voice actors with photos) first, IMDb as fallback.
+        if art_profile in (PROFILE_ANIME_MOVIE, PROFILE_ANIME_SERIES) and anilist_data and anilist_data.get("cast"):
+            result["cast"] = anilist_data.get("cast", [])
             return
         if imdb_data is not None and imdb_data.get("cast"):
             result["cast"] = imdb_data.get("cast", [])
@@ -1233,7 +1240,8 @@ class MetadataHandler:
         merge: dict[str, Any] = {}
         anilist_object: dict[str, Any] = {}
         if cast:
-            merge["cast"] = cast
+            # replace, don't extend: AniList is the primary anime cast, so an older IMDb cast must not stay mixed in
+            db_object["cast"] = list(cast)
             anilist_object["cast"] = cast
         if studio:
             anilist_object["studio"] = studio
@@ -1459,10 +1467,11 @@ class MetadataHandler:
     def _update_movie_cast(self, db_object):
         from resources.lib.meta.provider_settings import ART_SIMKL, ART_TVDB
 
-        self._fetch_imdb_cast_for_object(db_object)
+        # AniList first (it only acts on anime rows), then IMDb
+        self._fetch_anilist_cast_for_object(db_object)
         if db_object.get("cast"):
             return
-        self._fetch_anilist_cast_for_object(db_object)
+        self._fetch_imdb_cast_for_object(db_object)
         if db_object.get("cast"):
             return
         preferred = self._preferred_art_source_for_db_object(db_object)
@@ -1662,10 +1671,11 @@ class MetadataHandler:
     def _update_tvshow_cast(self, db_object):
         from resources.lib.meta.provider_settings import ART_SIMKL, ART_TMDB, ART_TVDB
 
-        self._fetch_imdb_cast_for_object(db_object)
+        # AniList first (it only acts on anime rows), then IMDb
+        self._fetch_anilist_cast_for_object(db_object)
         if db_object.get("cast"):
             return
-        self._fetch_anilist_cast_for_object(db_object)
+        self._fetch_imdb_cast_for_object(db_object)
         if db_object.get("cast"):
             return
         preferred = self._preferred_art_source_for_db_object(db_object)
@@ -2311,7 +2321,7 @@ class MetadataHandler:
         *,
         db,
     ) -> tuple[list[dict], int]:
-        """IMDb batch + fallback cast gap-fill for the given row subset."""
+        """AniList (anime) + IMDb batches, then TMDB/TVDB fallback cast gap-fill for the given row subset."""
         if not rows:
             return rows, 0
 
@@ -2339,6 +2349,18 @@ class MetadataHandler:
 
         provider_type = "movie" if str(media_type).lower() in ("movie", "movies") else "tvshow"
         cast_batch_count = 0
+        cast_by_id: dict[int, list] = {}
+        studio_by_id: dict[int, str] = {}
+        blobs_to_persist: list[dict] = []
+
+        # Anime: one AniList batch first; whatever it can't fill (and all non-anime) goes on to IMDb.
+        pending, anilist_cast_map, anilist_studio_map, anilist_blobs = self._fill_anilist_cast_batch(pending)
+        cast_by_id.update(anilist_cast_map)
+        studio_by_id.update(anilist_studio_map)
+        if anilist_blobs:
+            cast_batch_count += 1
+            blobs_to_persist.extend(anilist_blobs)
+
         imdb_pending: list[tuple[int, dict, str]] = []
         fallback_pending: list[tuple[int, dict]] = []
         if self._provider_enabled("imdb"):
@@ -2354,14 +2376,12 @@ class MetadataHandler:
         else:
             fallback_pending = list(pending)
 
-        cast_by_id: dict[int, list] = {}
-        blobs_to_persist: list[dict] = []
         if imdb_pending:
             from resources.lib.indexers.imdb import thread_imdb_api
 
             imdb_ids = [item[2] for item in imdb_pending]
             cast_map = thread_imdb_api().get_cast_batch(imdb_ids)
-            cast_batch_count = 1
+            cast_batch_count += 1
             for simkl_id, db_object, imdb_id in imdb_pending:
                 cast = cast_map.get(imdb_id)
                 if cast:
@@ -2370,14 +2390,6 @@ class MetadataHandler:
                     blobs_to_persist.append(db_object)
                 else:
                     fallback_pending.append((simkl_id, db_object))
-
-        studio_by_id: dict[int, str] = {}
-        fallback_pending, anilist_cast_map, anilist_studio_map, anilist_blobs = self._fill_anilist_cast_batch(fallback_pending)
-        cast_by_id.update(anilist_cast_map)
-        studio_by_id.update(anilist_studio_map)
-        if anilist_blobs:
-            cast_batch_count += 1
-            blobs_to_persist.extend(anilist_blobs)
 
         from resources.lib.common.thread_pool import ThreadPool
 

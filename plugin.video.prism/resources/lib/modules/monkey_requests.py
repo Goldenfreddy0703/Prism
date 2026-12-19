@@ -2,13 +2,24 @@
 Module to handle blocking of requests from providers
 Set PRE_TERM_BLOCK to True when you want to force providers from making requests using the requests package
 """
-import inspect
+import sys
 
 import requests
 
 from resources.lib.modules.exceptions import PreemptiveCancellation
 
 PRE_TERM_BLOCK = False
+
+
+def _called_from_provider():
+    # Plain frame walk: inspect.stack() resolves source lines for every frame and stalled scraping threads.
+    frame = sys._getframe(2)
+    while frame is not None:
+        filename = frame.f_code.co_filename
+        if "providerModules" in filename or "providers" in filename:
+            return True
+        frame = frame.f_back
+    return False
 
 
 def _monkey_check(method):
@@ -19,10 +30,7 @@ def _monkey_check(method):
         :param kwargs: kwargs
         :return: func results
         """
-        if (
-            any(True for i in inspect.stack() if "providerModules" in i[1])
-            or any(True for i in inspect.stack() if "providers" in i[1])
-        ) and PRE_TERM_BLOCK:
+        if PRE_TERM_BLOCK and _called_from_provider():
             raise PreemptiveCancellation('Pre-emptive termination has stopped this request')
 
         return method(*args, **kwargs)

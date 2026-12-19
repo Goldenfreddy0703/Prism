@@ -8,6 +8,7 @@ import json
 import random
 import re
 import sys
+import threading
 import time
 from collections import Counter
 from collections import OrderedDict
@@ -67,6 +68,14 @@ class Sources:
         self.direct_providers = []
         self.cloud_scrapers = []
         self.running_providers = []
+        self.provider_info = {}
+        self._pending_tiers = []
+        self._current_tier = []
+        self._tier_started = 0.0
+        self._tier_number = 0
+        self._simple_info_cache = None
+        self._simple_info_lock = threading.Lock()
+        self._apikeys = None
         self.language = 'en'
         self.sources_information = {
             "directSources": [],
@@ -155,6 +164,16 @@ class Sources:
 
             self._handle_pre_scrape_modifiers()
             self._get_imdb_info()
+            external_cache.prefetch_item_checks(
+                *TorrentCacheCheck._external_imdb_context(self.item_information),
+                rd=g.real_debrid_enabled() and g.get_bool_setting('rd.torrents'),
+                ad=g.all_debrid_enabled() and g.get_bool_setting('alldebrid.torrents'),
+            )
+
+            if g.get_bool_setting("general.torrentCache"):
+                from resources.lib.database.debridCache import DebridCache
+
+                DebridCache().preload()
 
             if overwrite_torrent_cache:
                 self._clear_local_torrent_results()
@@ -175,9 +194,19 @@ class Sources:
             )
             self._init_providers()
 
+            # One worker per provider so no scraper waits in the queue (plus cloud/local inspection).
+            from resources.lib.common.concurrency import pool_workers
+
+            workers = pool_workers()
+            if workers > 1:  # 1 means threadpool.limiter asked for serial scraping
+                self.torrent_threads = ThreadPool(max_workers=max(workers, len(self.torrent_providers) + 2))
+                self.hoster_threads = ThreadPool(max_workers=max(workers, len(self.hoster_providers)))
+
             # Add the users cloud inspection to the threads to be run
+            self._register_running("Cloud Inspection")
             self.torrent_threads.put(self._user_cloud_inspection)
             if self.local_scraping_enabled:
+                self._register_running("Local Inspection")
                 self.torrent_threads.put(self._user_local_inspection)
 
             # Load threads for all sources
@@ -254,11 +283,13 @@ class Sources:
                 except (KeyError, IndexError) as e:
                     g.log(f"Failed to set window text, {e}", "error")
 
+                self._start_next_tier()
                 g.log(f"Remaining Providers {self.sources_information['statistics']['remainingProviders']}", "debug")
-                if self._prem_terminate() is True or (
-                    len(self.sources_information['statistics']['remainingProviders']) == 0 and self.runtime > 5
+                # Providers are registered before their threads start, so an empty list means all done.
+                if (
+                    self._prem_terminate() is True
+                    or len(self.sources_information['statistics']['remainingProviders']) == 0
                 ):
-                    # Give some time for scrapers to initiate
                     break
 
                 if self.canceled or self.runtime >= self.timeout:
@@ -267,6 +298,7 @@ class Sources:
 
                 xbmc.sleep(200)
 
+            self._drop_pending_tiers()
             g.log('Exited Keep Alive', 'info')
             return self._finalise_results()
 
@@ -283,32 +315,88 @@ class Sources:
             self.silent = True
             self.timeout = 180
             self._prem_terminate = self._disabled_prem_terminate
+            self.preem_enabled = False  # also turns off tiered scraping
 
     def _disabled_prem_terminate(self):
         return False
+
+    def _register_running(self, name):
+        self.sources_information['statistics']['remainingProviders'].append(name)
 
     def _create_hoster_threads(self):
         if self._hosters_enabled():
             random.shuffle(self.hoster_providers)
             for i in self.hoster_providers:
+                self._register_running(i[1].upper())
                 self.hoster_threads.put(self._get_hosters, self.item_information, i)
 
     def _create_torrent_threads(self):
         if self._torrents_enabled():
             random.shuffle(self.torrent_providers)
+            tiers = self._torrent_tiers() if self.preem_enabled else None
+            if tiers is not None:
+                self._pending_tiers = tiers
+                self.torrent_providers = [p for tier in tiers for p in tier]
+            # Every provider is registered up front, so "remaining is empty" still means all done.
             for i in self.torrent_providers:
-                self.torrent_threads.put(
-                    self._get_provider_sources, self.item_information, i, 'torrentCache', self._process_torrent_source
-                )
+                self._register_running(i[1].upper())
+            if tiers is not None:
+                self._start_next_tier()
+            else:
+                for i in self.torrent_providers:
+                    self._start_torrent_provider(i)
+
+    def _start_torrent_provider(self, provider):
+        self.torrent_threads.put(
+            self._get_provider_sources, self.item_information, provider, 'torrentCache', self._process_torrent_source
+        )
+
+    def _torrent_tiers(self):
+        """Providers grouped by package-declared tier, or None when nothing is above tier 1 (start all at once)."""
+        declared = [self.provider_info.get((p[2], p[1]), (1, False)) for p in self.torrent_providers]
+        if all(tier == 1 for tier, _ in declared):
+            return None
+        from resources.lib.simkl.catalog import has_anime_id
+
+        anime = self._scrape_catalog() == "anime" or has_anime_id(self.item_information.get("info"))
+        tiers = {}
+        for provider, (tier, anime_only) in zip(self.torrent_providers, declared):
+            if anime_only and not anime:
+                continue
+            tiers.setdefault(tier, []).append(provider)
+        return [tiers[k] for k in sorted(tiers)]
+
+    def _start_next_tier(self):
+        """Start the next tier once the current one has finished or had its 3s head start."""
+        if not self._pending_tiers:
+            return
+        remaining = self.sources_information['statistics']['remainingProviders']
+        if time.time() - self._tier_started < 3 and any(p[1].upper() in remaining for p in self._current_tier):
+            return
+        self._current_tier = self._pending_tiers.pop(0)
+        self._tier_started = time.time()
+        self._tier_number += 1
+        g.log(f"Tiered scraping: tier {self._tier_number} -> {[p[1] for p in self._current_tier]}", "info")
+        for provider in self._current_tier:
+            self._start_torrent_provider(provider)
+
+    def _drop_pending_tiers(self):
+        """Scrape ended: tiers that never started come off the remaining list."""
+        for tier in self._pending_tiers:
+            for provider in tier:
+                self._exit_thread(provider[1].upper())
+        self._pending_tiers = []
 
     def _create_adaptive_threads(self):
         for i in self.adaptive_providers:
+            self._register_running(i[1].upper())
             self.adaptive_threads.put(
                 self._get_provider_sources, self.item_information, i, 'adaptive', self._process_adaptive_source
             )
 
     def _create_direct_threads(self):
         for i in self.direct_providers:
+            self._register_running(i[1].upper())
             self.direct_threads.put(
                 self._get_provider_sources, self.item_information, i, 'direct', self._process_direct_source
             )
@@ -335,6 +423,13 @@ class Sources:
     def _finalise_results(self):
         monkey_requests.allow_provider_requests = False
         self._send_provider_stop_event()
+        g.log(
+            f"Scrape summary: torrents={len(self.sources_information['allTorrents'])} "
+            f"cached={len(self.sources_information['torrentCacheSources'])} "
+            f"hosters={len(self.sources_information['hosterSources'])} "
+            f"cloud={len(self.sources_information['cloudFiles'])}",
+            "info",
+        )
 
         uncached = [
             i
@@ -523,6 +618,7 @@ class Sources:
 
         self.hoster_domains = resolver.Resolver.get_hoster_list()
         self.torrent_providers = torrent_providers
+        self.provider_info = self._load_provider_info(torrent_providers)
         self.hoster_providers = hoster_providers
         self.adaptive_providers = adaptive_providers
         self.direct_providers = direct_providers
@@ -540,6 +636,20 @@ class Sources:
                 for host in self.hoster_domains['premium'][provider]
             ]
         )
+
+    def _load_provider_info(self, providers):
+        """{name: (tier, anime_only)} from each package's optional get_provider_info(); unknown = (1, False)."""
+        info = {}
+        for package in {p[2] for p in providers}:
+            try:
+                module = importlib.import_module(f"providers.{package}.{self.language}")
+                declared = module.get_provider_info() if hasattr(module, "get_provider_info") else {}
+            except Exception as e:  # a third-party package must never break scraping
+                g.log(f"get_provider_info failed for {package}: {e}", "warning")
+                continue
+            for name, meta in (declared or {}).items():
+                info[(package, name)] = (int(meta.get("tier", 1)), bool(meta.get("anime_only", False)))
+        return info
 
     @staticmethod
     def _remove_duplicate_providers(torrent, hosters):
@@ -562,13 +672,12 @@ class Sources:
         return hosters, torrent
 
     def _exit_thread(self, provider_name):
-        if provider_name in self.sources_information['statistics']['remainingProviders']:
+        with contextlib.suppress(ValueError):
             self.sources_information['statistics']['remainingProviders'].remove(provider_name)
 
     def _get_provider_sources(self, info, provider, provider_type, process_function):
         provider_name = provider[1].upper()
         try:
-            self.sources_information['statistics']['remainingProviders'].append(provider_name)
             provider_module = importlib.import_module(f'{provider[0]}.{provider[1]}')
             if not hasattr(provider_module, "sources"):
                 g.log("Invalid provider, Source Class missing", "warning")
@@ -581,13 +690,12 @@ class Sources:
 
             self.running_providers.append(provider_source)
 
+            simple_info = self._simple_info()
             if self.media_type == g.MEDIA_EPISODE:
-                simple_info = self._build_simple_show_info(info)
-
-                results = provider_source.episode(simple_info, info)
+                results = provider_source.episode(
+                    simple_info, info, **self._apikeys_kwarg(provider_source.episode)
+                )
             else:
-                simple_info = self._build_simple_movie_info(info)
-
                 try:
                     results = provider_source.movie(
                         info['info']['title'],
@@ -595,6 +703,7 @@ class Sources:
                         info['info'].get('imdb_id'),
                         simple_info=simple_info,
                         info=info,
+                        **self._apikeys_kwarg(provider_source.movie),
                     )
                 except TypeError:
                     results = provider_source.movie(
@@ -602,7 +711,6 @@ class Sources:
                     )
 
             if results is None:
-                self.sources_information['statistics']['remainingProviders'].remove(provider_name)
                 return
 
             if self.canceled:
@@ -634,7 +742,7 @@ class Sources:
 
             return
         finally:
-            self.sources_information['statistics']['remainingProviders'].remove(provider_name)
+            self._exit_thread(provider_name)
 
     def _process_torrent_source(self, source, provider_name, provider_module, info):
         source["type"] = "torrent"
@@ -713,7 +821,6 @@ class Sources:
 
     def _get_hosters(self, info, provider):
         provider_name = provider[1].upper()
-        self.sources_information['statistics']['remainingProviders'].append(provider_name.upper())
         try:
             provider_module = importlib.import_module(f'{provider[0]}.{provider[1]}')
             if hasattr(provider_module, "source"):
@@ -776,13 +883,9 @@ class Sources:
                 self.sources_information['statistics']['remainingProviders'].remove(provider_name)
 
     def _user_cloud_inspection(self):
-        self.sources_information['statistics']['remainingProviders'].append("Cloud Inspection")
         try:
             thread_pool = ThreadPool()
-            if self.media_type == g.MEDIA_EPISODE:
-                simple_info = self._build_simple_show_info(self.item_information)
-            else:
-                simple_info = self._build_simple_movie_info(self.item_information)
+            simple_info = self._simple_info()
 
             cloud_scrapers = [
                 {
@@ -823,18 +926,14 @@ class Sources:
             self.sources_information['cloudFiles'] = sources or []
 
         finally:
-            self.sources_information['statistics']['remainingProviders'].remove("Cloud Inspection")
+            self._exit_thread("Cloud Inspection")
 
     def _user_local_inspection(self):
-        self.sources_information['statistics']['remainingProviders'].append("Local Inspection")
         try:
             if not self.local_scraping_enabled:
                 return
 
-            if self.media_type == g.MEDIA_EPISODE:
-                simple_info = self._build_simple_show_info(self.item_information)
-            else:
-                simple_info = self._build_simple_movie_info(self.item_information)
+            simple_info = self._simple_info()
 
             sources = LocalFileScraper(self._prem_terminate).get_sources(self.item_information, simple_info)
             if sources:
@@ -852,6 +951,18 @@ class Sources:
             return g.color_string(number, 'red')
 
     def _update_progress(self):
+        info = self.sources_information
+        signature = tuple(
+            len(info[key])
+            for key in (
+                'allTorrents', 'torrentCacheSources', 'hosterSources', 'cloudFiles', 'adaptiveSources', 'directSources'
+            )
+        )
+        # The loop calls this every 200ms; filtering every list each time is wasted CPU when nothing arrived.
+        if signature == getattr(self, '_progress_signature', None):
+            return
+        self._progress_signature = signature
+
         def _get_quality_count_dict(source_list):
             _4k = 0
             _1080p = 0
@@ -989,6 +1100,54 @@ class Sources:
             if alt and alt not in aliases:
                 aliases.append(alt)
                 Sources._append_clean_alias(alt, aliases)
+
+    def _apikeys_kwarg(self, method):
+        """{'apikeys': ...} when the scraper method can take it (named or **kwargs), else {}."""
+        import inspect
+
+        try:
+            params = inspect.signature(method).parameters.values()
+        except (TypeError, ValueError):
+            return {}
+        if not any(p.kind == p.VAR_KEYWORD or p.name == 'apikeys' for p in params):
+            return {}
+        if self._apikeys is None:
+            self._apikeys = self._scraper_apikeys()
+        return {'apikeys': self._apikeys}
+
+    @staticmethod
+    def _scraper_apikeys():
+        """Debrid keys for scrapers that read kwargs['apikeys'] (torrentio, aiostreams).
+
+        Only services that are enabled and used for torrents. Scrapers run locally in this
+        add-on (not a hosted service), so handing them the user's own keys stays on-device
+        apart from the requests those scrapers make. Never log this dict.
+        """
+        from resources.lib.debrid.torbox import TB_TOKEN_KEY
+
+        candidates = (
+            ('rd', g.real_debrid_enabled(), 'rd.torrents', 'rd.auth'),
+            ('pm', g.premiumize_enabled(), 'premiumize.torrents', 'premiumize.token'),
+            ('ad', g.all_debrid_enabled(), 'alldebrid.torrents', 'alldebrid.apikey'),
+            ('tb', g.torbox_enabled(), 'tb.torrents', TB_TOKEN_KEY),
+        )
+        apikeys = {}
+        for key, enabled, torrents_setting, token_setting in candidates:
+            if enabled and g.get_bool_setting(torrents_setting):
+                token = (g.get_setting(token_setting) or '').strip()
+                if token:
+                    apikeys[key] = token
+        return apikeys
+
+    def _simple_info(self):
+        """Build the scraper simple_info once per scrape; each caller gets its own copy (scrapers mutate it)."""
+        with self._simple_info_lock:
+            if self._simple_info_cache is None:
+                if self.media_type == g.MEDIA_EPISODE:
+                    self._simple_info_cache = self._build_simple_show_info(self.item_information)
+                else:
+                    self._simple_info_cache = self._build_simple_movie_info(self.item_information)
+        return copy.deepcopy(self._simple_info_cache)
 
     @staticmethod
     def _build_simple_show_info(info):

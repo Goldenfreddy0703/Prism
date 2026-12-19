@@ -9,6 +9,7 @@ from resources.lib.anime.coordinates import (
     menu_season_from_episode,
 )
 from resources.lib.discover.normalize import _int_or_none
+from resources.lib.simkl.catalog import has_anime_id
 from resources.lib.simkl.field_map import tvdb_from_episode
 
 
@@ -17,9 +18,8 @@ def is_anime_item(ep_info: dict[str, Any], item_info: dict[str, Any] | None) -> 
     item_info = item_info or {}
     if ep_info.get("catalog") == "anime" or item_info.get("catalog") == "anime":
         return True
-    for key in ("mal_id", "mal_show_id", "anidb_id", "anilist_id", "kitsu_id"):
-        if ep_info.get(key):
-            return True
+    if has_anime_id(ep_info) or has_anime_id(item_info):
+        return True
     genres = ep_info.get("genre", [])
     if not isinstance(genres, list):
         genres = [genres] if genres else []

@@ -56,11 +56,6 @@
 					<default>false</default>
 					<control type="toggle"/>
 				</setting>
-				<setting id="general.kodiWatchedBridge" type="boolean" label="31080" help="31081">
-					<level>0</level>
-					<default>true</default>
-					<control type="toggle"/>
-				</setting>
 				<setting id="home.showWatchHistory" type="boolean" label="31126" help="31127">
 					<level>0</level>
 					<default>true</default>
@@ -3467,7 +3462,7 @@
 		</category>
 		<category id="advanced" label="30260" help="">
 			<group id="1" label="30605">
-				<setting id="general.menucaching" type="boolean" label="30193" help="31020">
+				<setting id="general.kodiWatchedBridge" type="boolean" label="31080" help="31081">
 					<level>0</level>
 					<default>true</default>
 					<control type="toggle"/>
@@ -3480,11 +3475,6 @@
 						<maximum>5</maximum>
 						<step>1</step>
 					</constraints>
-					<dependencies>
-						<dependency type="visible">
-							<condition operator="is" setting="general.menucaching">true</condition>
-						</dependency>
-					</dependencies>
 					<control type="slider" format="integer">
 						<popup>false</popup>
 					</control>

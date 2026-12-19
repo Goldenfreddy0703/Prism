@@ -288,7 +288,7 @@ class SourceSorter:
             5: "offcloud",
         }
 
-        for i in range(1, 5):
+        for i in DEFAULT_DEBRIDSORT:
             idx = g.get_int_setting(
                 f"general.debridsort.{self.catalog}.{i}",
                 DEFAULT_DEBRIDSORT.get(i, 0),
@@ -296,7 +296,7 @@ class SourceSorter:
             debridp = debrid_priority_settings.get(idx)
             if debridp is None:
                 break
-            debrid_priorities[debridp] = -i
+            debrid_priorities.setdefault(debridp, -i)  # a repeated service keeps its first (highest) slot
         self.debrid_priorities = debrid_priorities
 
     def _get_audio_sort_order(self):

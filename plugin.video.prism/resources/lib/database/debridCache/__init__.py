@@ -36,11 +36,37 @@ class DebridCache(Database):
         self.table_name = next(iter(schema))
         self.enabled = g.get_bool_setting("general.torrentCache")
 
+    # hash -> {debrid: row}; set by preload() before a scrape starts its provider threads.
+    # Querying SQLite mid-scrape took 7-14s for a 3ms query: sqlite3 re-takes the GIL per row
+    # while ~30 scraper threads hold it.
+    _snapshot = None
+
+    def preload(self):
+        if not self.enabled:
+            return
+        try:
+            snapshot = {}
+            for row in self.fetchall(
+                "SELECT hash, debrid, cached, expires FROM debrid_data WHERE expires > ?", (int(time.time()),)
+            ) or []:
+                snapshot.setdefault(row["hash"], {})[row["debrid"]] = row
+            DebridCache._snapshot = snapshot
+        except Exception as exc:
+            g.log(f"DebridCache.preload error: {exc}", "warning")
+
     def get_many(self, hash_list):
         if not self.enabled or not hash_list:
             return []
         try:
             current_time = int(time.time())
+            snapshot = DebridCache._snapshot
+            if snapshot is not None:
+                return [
+                    row
+                    for info_hash in hash_list
+                    for row in snapshot.get(info_hash, {}).values()
+                    if row["expires"] > current_time
+                ]
             results = []
             batch_size = 500
             hash_list = list(hash_list)
@@ -64,14 +90,27 @@ class DebridCache(Database):
             return
         try:
             now = int(time.time())
-            for info_hash, cached in hash_results:
-                ttl_hours = CACHE_TTL_HOURS if cached == "True" else CACHE_TTL_HOURS_UNCACHED
-                expires = now + (ttl_hours * 3600)
-                self.execute_sql(
-                    "INSERT OR REPLACE INTO debrid_data (hash, debrid, cached, expires) "
-                    "VALUES (?, ?, ?, ?)",
-                    (info_hash, debrid, cached, expires),
+            rows = [
+                (
+                    info_hash,
+                    debrid,
+                    cached,
+                    now + (CACHE_TTL_HOURS if cached == "True" else CACHE_TTL_HOURS_UNCACHED) * 3600,
                 )
+                for info_hash, cached in hash_results
+            ]
+            # One connection + one transaction: a commit per row held the write lock
+            # for seconds and stalled every provider's cache-check read behind it.
+            snapshot = DebridCache._snapshot
+            if snapshot is not None:
+                for info_hash, service, cached, expires in rows:
+                    snapshot.setdefault(info_hash, {})[service] = {
+                        "hash": info_hash, "debrid": service, "cached": cached, "expires": expires
+                    }
+            self.execute_sql(
+                "INSERT OR REPLACE INTO debrid_data (hash, debrid, cached, expires) VALUES (?, ?, ?, ?)",
+                rows,
+            )
         except Exception as exc:
             g.log(f"DebridCache.set_many error: {exc}", "warning")
 
@@ -99,6 +138,7 @@ class DebridCache(Database):
             g.log(f"DebridCache.cleanup error: {exc}", "warning")
 
     def clear_all(self):
+        DebridCache._snapshot = None
         try:
             self.execute_sql("DELETE FROM debrid_data")
             g.log("DebridCache: Cleared all entries", "info")

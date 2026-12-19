@@ -52,6 +52,9 @@ def ensure_catalog_tables(db=None) -> None:
     from resources.lib.database.session import get_sync_database
 
     db = db or get_sync_database()
+    # Once per DB instance: show_catalog() calls this per lookup (60+ times per anime menu).
+    if getattr(db, "_catalog_tables_ensured", False):
+        return
     db.execute_sql(
         """
         CREATE TABLE IF NOT EXISTS catalog_items (
@@ -84,6 +87,10 @@ def ensure_catalog_tables(db=None) -> None:
     )
     _maybe_migrate_legacy_discover_tables(db)
     _maybe_drop_obsolete_tables(db)
+    try:
+        db._catalog_tables_ensured = True
+    except AttributeError:
+        pass
 
 
 def _maybe_drop_obsolete_tables(db) -> None:

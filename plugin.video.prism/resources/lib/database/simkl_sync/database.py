@@ -385,7 +385,7 @@ class SimklSyncDatabase(Database):
         return row
 
     def _prefetch_page_casts(self, rows: list, entity: str) -> None:
-        """Simkl detail wave first (thin rows learn their imdb/mal ids), then one IMDb + one AniList batch."""
+        """Simkl detail wave first (thin rows learn their imdb/mal ids), then one AniList + one IMDb batch."""
         from resources.lib.simkl.detail_gates import simkl_detail_needed
 
         thin = []
@@ -400,8 +400,9 @@ class SimklSyncDatabase(Database):
             for row in thin:
                 self.task_queue.put(self.metadataHandler._ensure_sync_simkl_bundle, row, entity)
             self.task_queue.wait_completion()
-        self._prefetch_imdb_cast(rows)
+        # anime: AniList first; the IMDb batch then skips rows that already have a cast
         self._prefetch_anilist_cast(rows)
+        self._prefetch_imdb_cast(rows)
 
     def _row_sync_noop(self, row: dict, entity: str) -> bool:
         noop = row.pop("_sync_noop", None)
@@ -762,8 +763,15 @@ class SimklSyncDatabase(Database):
         include_provider_ids: bool = True,
     ) -> None:
         """Clear formatted fields, provider meta blobs, and flag row for re-enrichment."""
+        # seasons have no simkl_id column: their id is season_meta_id(show, season)
+        if table == "seasons":
+            from resources.lib.simkl.ids import season_meta_id_sql
+
+            key_sql = season_meta_id_sql("seasons")
+        else:
+            key_sql = "simkl_id"
         row = self.fetchone(
-            f"SELECT simkl_id, tmdb_id, tvdb_id FROM {table} WHERE simkl_id = ?",
+            f"SELECT tmdb_id, tvdb_id FROM {table} WHERE {key_sql} = ?",
             (int(simkl_id),),
         )
         if not row:
@@ -776,7 +784,7 @@ class SimklSyncDatabase(Database):
                 meta_ids.append(int(row["tvdb_id"]))
         self._purge_meta_table_ids(meta_table, meta_ids)
         self.execute_sql(
-            f"UPDATE {table} SET info=null, art=null, cast=null, meta_hash=null, needs_update=1 WHERE simkl_id=?",
+            f"UPDATE {table} SET info=null, art=null, cast=null, meta_hash=null, needs_update=1 WHERE {key_sql}=?",
             (int(simkl_id),),
         )
 

@@ -29,16 +29,14 @@ def show_watch_snapshot(show_id: int) -> dict[str, Any]:
 
 
 def season_watch_snapshot(show_id: int, season: int) -> dict[str, Any]:
-    db = get_sync_database()
-    row = db.fetchone(
-        f"""
-        SELECT episode_count, watched_episodes, unwatched_episodes
-        FROM {db._st().season}
-        WHERE simkl_show_id=? AND season=?
-        """,
-        (int(show_id), int(season)),
-    )
-    return dict(row or {})
+    """Aired/watched counts from the episode rows — the same numbers the season list's
+    completion checkmark is painted from (the stored season row counts anime stub episodes)."""
+    from resources.lib.simkl.watch_state import episode_folder_stats
+
+    progress = episode_folder_stats(get_sync_database(), [int(show_id)]).get(int(show_id), {}).get(int(season))
+    if progress is None:
+        return {}
+    return {"episode_count": progress.aired, "watched_episodes": progress.watched}
 
 
 def _is_fully_watched(snap: dict[str, Any]) -> bool:
@@ -110,11 +108,9 @@ def deferred_drilldown_refresh_flags(
         season_before=season_before,
         season_after=season_after,
     )
-    # Episode lists repaint immediately. The season list behind them only
-    # repaints on Back when this flag is set. Anime season rows include stub
-    # episodes the menu does not show, so the stored season never flips from
-    # complete to incomplete and the Back refresh was skipped. TV season rows
-    # match the menu, so the same flag already fires there.
-    if (mediatype or "").lower() == "episode":
+    # Episode lists repaint immediately; the season list behind them repaints on Back only
+    # when this season's completion flips (snapshots come from the episode rows, so anime
+    # stub episodes no longer block it). Unknown season -> refresh to be safe.
+    if (mediatype or "").lower() == "episode" and (not season_before or not season_after):
         season_menu = True
     return show_hub, season_menu

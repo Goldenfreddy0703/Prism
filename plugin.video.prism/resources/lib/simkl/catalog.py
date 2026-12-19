@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from resources.lib.simkl.ids import secondary_id
+
 # Per-catalog gaps in what Simkl provides. A gap counts as complete, never as a reason to
 # refetch detail once ``simkl_detail_checked`` is set.
 #   no_season_meta:        no Simkl season objects; the display (cour) season comes from detail
@@ -36,14 +38,21 @@ def catalog_rule(catalog: str | None, rule: str) -> bool:
     return CATALOG_RULES.get(str(catalog or "tv").lower(), CATALOG_RULES["tv"])[rule]
 
 
-def is_anime_info(info: dict[str, Any] | None) -> bool:
-    """True for anime rows: explicit catalog, a MAL id, or anime episode coordinates."""
+ANIME_ID_PROVIDERS = ("mal", "anilist", "kitsu", "anidb")
+
+
+def has_anime_id(info: dict[str, Any] | None) -> bool:
+    """The one anime-id rule: any MAL / AniList / Kitsu / AniDB id (info.ids or flat) means anime."""
     if not isinstance(info, dict):
         return False
-    if info.get("catalog") == "anime" or info.get("mal_id") or info.get("anime_episode") is not None:
-        return True
-    ids = info.get("ids")
-    return isinstance(ids, dict) and ids.get("mal") is not None
+    return bool(info.get("mal_show_id")) or any(secondary_id(info, p) for p in ANIME_ID_PROVIDERS)
+
+
+def is_anime_info(info: dict[str, Any] | None) -> bool:
+    """True for anime rows: explicit catalog, an anime id, or anime episode coordinates."""
+    if not isinstance(info, dict):
+        return False
+    return info.get("catalog") == "anime" or info.get("anime_episode") is not None or has_anime_id(info)
 
 
 def info_catalog(info: dict[str, Any] | None) -> str:

@@ -173,7 +173,9 @@ class ProviderInstallManager(CustomProviders, ZipManager):
                 file_list = [
                     i
                     for i in self._file_list
-                    if i != "providers/__init__.py" and i.startswith(os.path.join(self._root_directory, folder))
+                    # Prism ships its own providers/__init__.py (per-catalog status); never take the package's.
+                    if i != f"{self._root_directory}providers/__init__.py"
+                    and i.startswith(os.path.join(self._root_directory, folder))
                 ]
                 self._extract_zip_members(
                     file_list, g.ADDON_USERDATA_PATH, os.path.join(g.ADDON_USERDATA_PATH, folder_path)

@@ -1,3 +1,5 @@
+import time
+
 from resources.lib.common import source_utils
 from resources.lib.debrid.all_debrid import AllDebrid
 from resources.lib.debrid.premiumize import Premiumize
@@ -56,7 +58,13 @@ class CloudScraper(ApiBase):
             self.simple_info = simple_info
             self._build_regex()
 
+        fetch_start = time.time()
         cloud_items = self._fetch_cloud_items()
+        g.log(
+            f"{self.debrid_provider} cloud fetch: {len(cloud_items) if isinstance(cloud_items, list) else '?'} "
+            f"items in {time.time() - fetch_start:.2f}s",
+            "debug",
+        )
 
         if type(cloud_items) != list:
             g.log(f"There was a faliure at the API level getting the cloud files from {self.debrid_provider}", "error")

@@ -5239,8 +5239,8 @@ msgstr "Enable AniList metadata"
 
 #: /resources/settings.xml
 msgctxt "#30989"
-msgid "Use AniList GraphQL for anime cast when IMDb has no cast. Requires MAL or AniList id on the title."
-msgstr "Use AniList GraphQL for anime cast when IMDb has no cast. Requires MAL or AniList id on the title."
+msgid "Use AniList GraphQL as the main anime cast source (IMDb is the fallback). Requires MAL or AniList id on the title."
+msgstr "Use AniList GraphQL as the main anime cast source (IMDb is the fallback). Requires MAL or AniList id on the title."
 
 #: /resources/lib/simkl/all_items_sync.py
 msgctxt "#31000"

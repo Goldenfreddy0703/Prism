@@ -13,8 +13,9 @@ import base64
 import json
 import random
 import re
+import threading
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -144,7 +145,46 @@ def _get_torrentio_debrid_param(service, debrid_key):
     return None
 
 
+_MEMO_TTL = 120
+_memo_lock = threading.Lock()
+_memo = {}  # key -> (created_at, Future)
+
+
+def _memoized(key, fn):
+    """Share one call per key: every scraped provider asks the same imdb/season/episode question."""
+    now = time.time()
+    with _memo_lock:
+        entry = _memo.get(key)
+        owner = entry is None or now - entry[0] > _MEMO_TTL
+        if owner:
+            future = Future()
+            _memo[key] = (now, future)
+        else:
+            future = entry[1]
+    if owner:
+        try:
+            future.set_result(fn())
+        except Exception as exc:  # the wrapped checks catch their own errors; this is a safety net
+            future.set_exception(exc)
+    return set(future.result())
+
+
 def torrentio_check_cache(imdb, season, episode, service="rd", debrid_key=None):
+    key = ("torrentio", imdb, season, episode, service, debrid_key)
+    return _memoized(key, lambda: _torrentio_check_cache(imdb, season, episode, service, debrid_key))
+
+
+def aio_check_cache(imdb, season, episode, service="ad", api_key=None):
+    key = ("aio", imdb, season, episode, service, api_key)
+    return _memoized(key, lambda: _aio_check_cache(imdb, season, episode, service, api_key))
+
+
+def comet_check_cache(imdb, season, episode, api_key=None, service="ad"):
+    key = ("comet", imdb, season, episode, service, api_key)
+    return _memoized(key, lambda: _comet_check_cache(imdb, season, episode, api_key, service))
+
+
+def _torrentio_check_cache(imdb, season, episode, service="rd", debrid_key=None):
     if not imdb:
         return set()
 
@@ -286,7 +326,7 @@ def _build_aio_user_data(service, api_key):
     return base64.b64encode(json.dumps(payload, separators=(",", ":")).encode()).decode()
 
 
-def aio_check_cache(imdb, season, episode, service="ad", api_key=None):
+def _aio_check_cache(imdb, season, episode, service="ad", api_key=None):
     if not imdb:
         return set()
 
@@ -344,7 +384,7 @@ def _build_comet_config(api_key, service="ad"):
     return base64.b64encode(json.dumps(payload, separators=(",", ":")).encode()).decode()
 
 
-def comet_check_cache(imdb, season, episode, api_key=None, service="ad"):
+def _comet_check_cache(imdb, season, episode, api_key=None, service="ad"):
     if not imdb:
         return set()
 
@@ -381,7 +421,9 @@ def comet_check_cache(imdb, season, episode, api_key=None, service="ad"):
 def _run_parallel_checks(futures_map, label, timeout=12):
     all_cached = set()
     checks_ran = 0
-    with ThreadPoolExecutor(max_workers=len(futures_map)) as executor:
+    executor = ThreadPoolExecutor(max_workers=len(futures_map))
+    # No `with`: its exit joins every worker, which turned the timeout into "wait for all".
+    try:
         futures = {executor.submit(fn): name for name, fn in futures_map.items()}
         try:
             for future in as_completed(futures, timeout=timeout):
@@ -405,6 +447,8 @@ def _run_parallel_checks(futures_map, label, timeout=12):
                         checks_ran += 1
                 except Exception as thread_exc:
                     g.log(f"ExternalCache {label}: {name} partial error: {thread_exc}", "warning")
+    finally:
+        executor.shutdown(wait=False)
 
     if all_cached:
         return all_cached, True
@@ -413,15 +457,44 @@ def _run_parallel_checks(futures_map, label, timeout=12):
     return all_cached, False
 
 
-def check_rd_external(hash_list, imdb, season, episode):
+def _rd_item_checks(imdb, season, episode):
+    """Hash-independent RD checks (memoized, so they run once per scrape)."""
     rd_token = g.get_setting("rd.auth")
-    futures_map = {
-        "dmm": lambda: dmm_check_cache_rd(hash_list, imdb),
+    checks = {
         "torrentio": lambda: torrentio_check_cache(imdb, season, episode, "rd", rd_token),
         "comet": lambda: comet_check_cache(imdb, season, episode, rd_token, "rd"),
     }
     if rd_token:
-        futures_map["aiostreams"] = lambda: aio_check_cache(imdb, season, episode, "rd", rd_token)
+        checks["aiostreams"] = lambda: aio_check_cache(imdb, season, episode, "rd", rd_token)
+    return checks
+
+
+def _ad_item_checks(imdb, season, episode):
+    """Hash-independent AD checks (memoized, so they run once per scrape)."""
+    ad_key = g.get_setting("alldebrid.apikey")
+    return {
+        "torrentio": lambda: torrentio_check_cache(imdb, season, episode, "ad", ad_key),
+        "aiostreams": lambda: aio_check_cache(imdb, season, episode, "ad", ad_key),
+        "comet": lambda: comet_check_cache(imdb, season, episode, ad_key or None, "ad"),
+    }
+
+
+def prefetch_item_checks(imdb, season, episode, rd=False, ad=False):
+    """Start the hash-independent checks at scrape start so they overlap with scraping."""
+    if not imdb:
+        return
+    checks = []
+    if rd:
+        checks += list(_rd_item_checks(imdb, season, episode).values())
+    if ad:
+        checks += list(_ad_item_checks(imdb, season, episode).values())
+    for check in checks:
+        threading.Thread(target=check, name="prism-extcache-prefetch", daemon=True).start()
+
+
+def check_rd_external(hash_list, imdb, season, episode):
+    futures_map = {"dmm": lambda: dmm_check_cache_rd(hash_list, imdb)}
+    futures_map.update(_rd_item_checks(imdb, season, episode))
     cached, success = _run_parallel_checks(futures_map, "RD")
     g.log(f"ExternalCache RD: {len(cached)} total cached hashes", "info")
     return cached, success
@@ -450,13 +523,8 @@ def prime_ad_cache_checker_devices():
 
 
 def check_ad_external(hash_list, imdb, season, episode):
-    ad_key = g.get_setting("alldebrid.apikey")
-    futures_map = {
-        "dmm": lambda: dmm_check_cache_ad(hash_list, imdb),
-        "torrentio": lambda: torrentio_check_cache(imdb, season, episode, "ad", ad_key),
-        "aiostreams": lambda: aio_check_cache(imdb, season, episode, "ad", ad_key),
-        "comet": lambda: comet_check_cache(imdb, season, episode, ad_key or None, "ad"),
-    }
+    futures_map = {"dmm": lambda: dmm_check_cache_ad(hash_list, imdb)}
+    futures_map.update(_ad_item_checks(imdb, season, episode))
     cached, success = _run_parallel_checks(futures_map, "AD", timeout=30)
     g.log(f"ExternalCache AD: {len(cached)} total cached hashes", "info")
     return cached, success

@@ -4,6 +4,7 @@ Module for common utilities that may be used when working with source items
 from __future__ import annotations
 
 import contextlib
+import functools
 import re
 import string
 
@@ -359,6 +360,7 @@ def strip_non_ascii_and_unprintable(text):
     return _ASCII_NON_PRINTABLE.sub("", text)
 
 
+@functools.lru_cache(maxsize=4096)  # pure; cloud matching re-cleans the same titles ~100x per file
 def clean_title(title, broken=None):
     """
     Returns a cleaned version of the provided title

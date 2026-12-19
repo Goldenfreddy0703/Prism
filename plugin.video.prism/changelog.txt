@@ -1,3 +1,17 @@
+Changelog 5.0.74
+[IMPROVEMENT] Scraping — with Pre-emptive Termination on, scrapers start in tiers set by the scraper package: fast cached sources first, then anime trackers (anime only), then public trackers. Each tier starts when the one before finishes or after 3 seconds, and the scrape stops as soon as enough sources are found. With it off, all scrapers start together as before
+[IMPROVEMENT] Scraping — debrid cache checks read a copy loaded before the scrapers start and save their results in one write, and the Torrentio, Comet and AIOStreams cache checks are asked once per episode instead of once per scraper
+[BUG] Sorting Configuration — choosing Debrid Provider no longer leaves the window blank. Offcloud has its own debrid slot, and a service listed twice keeps its highest slot
+[IMPROVEMENT] Anime cast — AniList characters and voice actors are the main cast for anime, IMDb fills the rest
+[BUG] Kodi's Mark as watched / unwatched on Prism lists — the first mark on an episode and unwatching an episode marked from Simkl Manager now reach Simkl. Marks are picked up within 2 seconds while a Prism list is open, and the list refreshes after Kodi reloads it. The setting moved to Advanced
+[BUG] Season ticks — after watching an anime episode, the season list updates when you go back
+[BUG] Anime detection — any MAL, AniList, Kitsu or AniDB id marks a title as anime for artwork, skip intro, scraping and Simkl, and TV episodes are no longer treated as anime
+[IMPROVEMENT] Anime menus open faster — settings, show types and database checks are read once per menu, and shows already matched with Simkl are not checked again
+[BUG] Refresh metadata on a season clears that season instead of nothing
+[BUG] Installing a scraper package keeps Prism's own provider settings file
+[BUG] Background page loading no longer makes the next menu wait on it
+[IMPROVEMENT] Kodi menu caching is always on (the setting was removed), and the list sort shows "Default" instead of "Date"
+
 Changelog 5.0.73
 [IMPROVEMENT] Menus — watchlist, Next Up, seasons, episodes, discover, genre, search and actor menus open faster. A title already checked on Simkl with a title and poster is not fetched again, and each page makes one cast request instead of one per title
 [IMPROVEMENT] Next Up for anime and TV — opening it no longer downloads Simkl details again for every show in the list
