@@ -442,6 +442,8 @@ def _synthesize_external_episode_item(db, show_id, season_num, episode_num, acti
         "is_airing": show_row.get("is_airing") or show_info.get("is_airing"),
         "season_count": show_row.get("season_count") or show_info.get("season_count"),
         "episode_count": show_row.get("episode_count") or show_info.get("episode_count"),
+        # The synthetic episode id can't be looked up again; playlists re-send these args instead.
+        "action_args": dict(action_args),
     }
 
 

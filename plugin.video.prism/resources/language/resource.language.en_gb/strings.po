@@ -4389,8 +4389,8 @@ msgstr "Skip Preview"
 
 #: /resources/settings.xml
 msgctxt "#30805"
-msgid "Enable Skip Segments (IntroDB / AniSkip)"
-msgstr "Enable Skip Segments (IntroDB / AniSkip)"
+msgid "Enable Skip Segments"
+msgstr "Enable Skip Segments"
 
 #: /resources/settings.xml
 msgctxt "#30806"
@@ -4449,8 +4449,8 @@ msgstr "Use Playing Next dialog for credits when a next episode is queued"
 
 #: /resources/settings.xml
 msgctxt "#30817"
-msgid "Skip Segments (IntroDB / AniSkip)"
-msgstr "Skip Segments (IntroDB / AniSkip)"
+msgid "Skip Segments"
+msgstr "Skip Segments"
 
 #: /resources/lib/gui/homeMenu.py
 msgctxt "#30818"
@@ -4494,12 +4494,12 @@ msgid "For anime, look up skip times from AniSkip (by MAL id) first, then fall b
 msgstr "For anime, look up skip times from AniSkip (by MAL id) first, then fall back to IntroDB."
 
 msgctxt "#30827"
-msgid "Use IntroDB for everything"
-msgstr "Use IntroDB for everything"
+msgid "Use TheIntroDB"
+msgstr "Use TheIntroDB"
 
 msgctxt "#30828"
-msgid "Look up skip times from IntroDB for movies and shows, and as a fallback for anime when AniSkip has no data."
-msgstr "Look up skip times from IntroDB for movies and shows, and as a fallback for anime when AniSkip has no data."
+msgid "Look up skip times from TheIntroDB for movies and shows, and as a fallback for anime when AniSkip has no data. SkipDB, IntroDB.app and chapter names fill whatever is still missing."
+msgstr "Look up skip times from TheIntroDB for movies and shows, and as a fallback for anime when AniSkip has no data. SkipDB, IntroDB.app and chapter names fill whatever is still missing."
 
 msgctxt "#30829"
 msgid "Anime title language"
@@ -6969,3 +6969,27 @@ msgstr "Last ep. = 100%"
 msgctxt "#31467"
 msgid "Library Filters"
 msgstr "Library Filters"
+
+msgctxt "#31468"
+msgid "Use SkipDB (open data)"
+msgstr "Use SkipDB (open data)"
+
+msgctxt "#31469"
+msgid "Look up skip times from SkipDB (skipdb.tv) for movies and shows when the sources above have no data."
+msgstr "Look up skip times from SkipDB (skipdb.tv) for movies and shows when the sources above have no data."
+
+msgctxt "#31470"
+msgid "Use IntroDB.app (open data)"
+msgstr "Use IntroDB.app (open data)"
+
+msgctxt "#31471"
+msgid "Look up skip times from IntroDB.app for movies and shows when the sources above have no data. Credits skips stop before post-credits scenes."
+msgstr "Look up skip times from IntroDB.app for movies and shows when the sources above have no data. Credits skips stop before post-credits scenes."
+
+msgctxt "#31472"
+msgid "Use chapter names from the video file"
+msgstr "Use chapter names from the video file"
+
+msgctxt "#31473"
+msgid "Last resort: when no database has a segment, use chapters named Opening/OP, Recap, Ending/ED/Credits or Preview in the file itself."
+msgstr "Last resort: when no database has a segment, use chapters named Opening/OP, Recap, Ending/ED/Credits or Preview in the file itself."

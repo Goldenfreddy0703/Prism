@@ -80,14 +80,16 @@ class PrismPlayer(xbmc.Player):
         self.simkl_enabled = bool(g.get_setting("simkl.auth", ""))
         self._running_path = None
 
-        # IntroDB / AniSkip skip segments
+        # Skip segments (resources/lib/skip: AniSkip, TheIntroDB, SkipDB, IntroDB.app, chapter names)
         self.introdb_enabled = g.get_bool_setting("introdb.enabled")
-        self.introdb_aniskip = g.get_bool_setting("introdb.aniskip")
-        self.introdb_introdb = g.get_bool_setting("introdb.introdb")
+        self.introdb_chapters = g.get_bool_setting("introdb.chapters")
         self.introdb_credits_playingnext = g.get_bool_setting("introdb.credits.playingnext")
         self.introdb_offset = g.get_int_setting("introdb.offset")
         self.introdb_segments = []
         self.introdb_fired = set()
+        self._skip_sources_done = False
+        self._skip_last_chapter = -1
+        self._skip_last_time = 0.0
 
         # Flags
         self.resumed = False
@@ -180,6 +182,9 @@ class PrismPlayer(xbmc.Player):
         self.pre_scrape_initiated = False
         self.introdb_segments = []
         self.introdb_fired = set()
+        self._skip_sources_done = False
+        self._skip_last_chapter = -1
+        self._skip_last_time = 0.0
         self._running_path = None
         self._keep_alive_generation = 0
 
@@ -732,6 +737,9 @@ class PrismPlayer(xbmc.Player):
                 self._handle_bookmark()
                 self._simkl_stop_watching()
 
+            if self.introdb_enabled and self.introdb_chapters and self._skip_sources_done:
+                self._check_chapter_segment()
+
             if self.introdb_enabled and self.introdb_segments:
                 self._handle_introdb_segments()
 
@@ -775,54 +783,53 @@ class PrismPlayer(xbmc.Player):
 
         def _runner():
             try:
-                self.introdb_segments = self._collect_skip_segments()
+                from resources.lib.skip.collect import collect_segments
+
+                try:
+                    duration = self.getTotalTime()  # real file length; total_time is not set yet here
+                except RuntimeError:
+                    duration = 0
+                self.introdb_segments = collect_segments(self.item_information, duration or self._episode_duration_seconds())
                 if self.introdb_segments:
-                    g.log(f"Skip segments: loaded {len(self.introdb_segments)} segment(s)", "debug")
                     self._publish_outro_property()
             except Exception:
                 g.log_stacktrace()
+            finally:
+                # Chapter fallback only starts now, so it never races the database results.
+                self._skip_sources_done = True
 
         thread = threading.Thread(target=_runner)
         thread.daemon = True
         thread.start()
 
-    def _collect_skip_segments(self):
-        """Merge skip segments from AniSkip (anime, preferred) and IntroDB (gap-fill / non-anime)."""
-        info = (self.item_information or {}).get("info", {})
-        is_anime = (
-            info.get("catalog") == "anime" or bool(info.get("mal_id")) or bool(info.get("mal_show_id"))
-        )
-        by_type = {}
-        aniskip_count = 0
-        introdb_count = 0
+    def _check_chapter_segment(self):
+        """Last-resort source: classify the current chapter name; only fills a type no database had."""
+        try:
+            index = int(xbmc.getInfoLabel("Player.Chapter") or 0)
+        except ValueError:
+            return
+        if index == self._skip_last_chapter:
+            return
+        self._skip_last_chapter = index
+        name = xbmc.getInfoLabel("Player.ChapterName")
+        if index < 1 or not name:
+            return
 
-        if is_anime and self.introdb_aniskip:
-            try:
-                from resources.lib.modules.aniskip import AniSkip
+        from resources.lib.skip.chapters import classify, segment_from_chapter
 
-                for segment in AniSkip().get_segments(self.item_information) or []:
-                    if by_type.setdefault(segment["type"], segment) is segment:
-                        aniskip_count += 1
-            except Exception:
-                g.log_stacktrace()
-
-        if self.introdb_introdb:
-            try:
-                from resources.lib.modules.introdb import IntroDB
-
-                for segment in IntroDB().get_segments(self.item_information) or []:
-                    if by_type.setdefault(segment["type"], segment) is segment:
-                        introdb_count += 1
-            except Exception:
-                g.log_stacktrace()
-
-        g.log(
-            f"Skip segments: anime={is_anime} aniskip={aniskip_count} introdb={introdb_count}",
-            "debug",
-        )
-        segments = list(by_type.values())
-        segments.sort(key=lambda s: (s["start"] if s.get("start") is not None else 0))
-        return segments
+        table = xbmc.getInfoLabel("Player.Chapters")
+        segment = segment_from_chapter(name, index, table, self._episode_duration_seconds())
+        if segment is None:
+            reason = "no match" if classify(name) is None else f"unusable chapter table {table!r}"
+            g.log(f"Skip chapters: idx={index} name={name!r} -> {reason}", "debug")
+            return
+        if any(s["type"] == segment["type"] for s in self.introdb_segments):
+            return
+        end = "end" if segment["end"] is None else f"{segment['end']:.1f}"
+        g.log(f"Skip chapters: idx={index} name={name!r} -> {segment['type']} {segment['start']:.1f}-{end}", "debug")
+        self.introdb_segments = sorted(self.introdb_segments + [segment], key=lambda s: s["start"] or 0)
+        if segment["type"] == "credits" and not g.HOME_WINDOW.getProperty("prism.outro.end"):
+            self._publish_outro_property()
 
     def _episode_duration_seconds(self):
         total = float(self.total_time or 0)
@@ -869,12 +876,16 @@ class PrismPlayer(xbmc.Player):
 
     def _handle_introdb_segments(self):
         current = self.current_time
+        seeked_back = current < self._skip_last_time - 5
+        self._skip_last_time = current
         for segment in self.introdb_segments:
             seg_type = segment["type"]
-            if seg_type in self.introdb_fired:
-                continue
             start = segment.get("start")
             end = segment.get("end")
+            if seg_type in self.introdb_fired:
+                if not (seeked_back and self._should_rearm(seg_type, start, end, current)):
+                    continue
+                self.introdb_fired.discard(seg_type)
             if start is None or current < start:
                 continue
             self.introdb_fired.add(seg_type)
@@ -883,6 +894,20 @@ class PrismPlayer(xbmc.Player):
                 continue
             self._trigger_introdb_segment(seg_type, start, end)
             break
+
+    @staticmethod
+    def _should_rearm(seg_type, start, end, current):
+        """After a seek back: offer the skip again when rewound before the segment, or into it (button mode).
+
+        Credits stay fired (Next Up is one-shot). With auto-skip, rewinding into a segment means
+        "let me watch it", so only a rewind to before its start re-arms.
+        """
+        if seg_type == "credits" or start is None:
+            return False
+        if current < start:
+            return True
+        inside = end is None or current < end
+        return inside and not g.get_bool_setting(f"introdb.{seg_type}.autoskip")
 
     def _trigger_introdb_segment(self, seg_type, start, end):
         if not g.get_bool_setting(f"introdb.{seg_type}"):

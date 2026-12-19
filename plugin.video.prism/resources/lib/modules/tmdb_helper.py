@@ -318,6 +318,7 @@ def play_from_tmdb_helper(params: dict[str, Any]) -> None:
         return
 
     if not _ensure_sync_item(normalized):
+        g.log(f"tmdbHelper: Simkl id {normalized.get('simkl_id')} found but no sync row could be built", "warning")
         _notify_resolution_failed(tmdb_id)
         return
 

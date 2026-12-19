@@ -3068,6 +3068,36 @@
 					</dependencies>
 					<control type="toggle"/>
 				</setting>
+				<setting id="introdb.skipdb" type="boolean" label="31468" help="31469" parent="introdb.enabled">
+					<level>0</level>
+					<default>true</default>
+					<dependencies>
+						<dependency type="visible">
+							<condition operator="is" setting="introdb.enabled">true</condition>
+						</dependency>
+					</dependencies>
+					<control type="toggle"/>
+				</setting>
+				<setting id="introdb.introdbapp" type="boolean" label="31470" help="31471" parent="introdb.enabled">
+					<level>0</level>
+					<default>true</default>
+					<dependencies>
+						<dependency type="visible">
+							<condition operator="is" setting="introdb.enabled">true</condition>
+						</dependency>
+					</dependencies>
+					<control type="toggle"/>
+				</setting>
+				<setting id="introdb.chapters" type="boolean" label="31472" help="31473" parent="introdb.enabled">
+					<level>0</level>
+					<default>true</default>
+					<dependencies>
+						<dependency type="visible">
+							<condition operator="is" setting="introdb.enabled">true</condition>
+						</dependency>
+					</dependencies>
+					<control type="toggle"/>
+				</setting>
 				<setting id="introdb.intro" type="boolean" label="30806" help="" parent="introdb.enabled">
 					<level>0</level>
 					<default>true</default>

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import json
 import random
 import sys
 import contextlib
@@ -574,11 +575,16 @@ class SmartPlay:
         if info.get("mediatype") != "episode":
             return None
         name = info.get("title") or item_information.get("name") or ""
+        external_args = item_information.get("action_args") if info.get("external_play") else None
         entry = g.add_directory_item(
             name,
             action="getSources",
             menu_item=copy.deepcopy(item_information),
-            action_args=encode_action_args(item_information),
+            action_args=(
+                parse.quote(json.dumps(external_args, sort_keys=True))
+                if isinstance(external_args, dict)
+                else encode_action_args(item_information)
+            ),
             bulk_add=True,
             is_playable=True,
             **(url_extras or {}),

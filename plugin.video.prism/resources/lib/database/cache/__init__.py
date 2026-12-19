@@ -450,7 +450,8 @@ def use_cache(cache_hours=12):
                 if func.__name__ == "get_sources" and (not fresh_result or len(fresh_result[1]) == 0):
                     return fresh_result
                 if func.__name__ in (
-                    "get_tv_episodes", "get_anime_episodes", "get_tmdb_genres", "_simkl_lookup_by_tmdb_cached"
+                    "get_tv_episodes", "get_anime_episodes", "get_tmdb_genres", "_simkl_lookup_by_tmdb_cached",
+                    "_fetch_segments",  # IntroDB/AniSkip: errors and "no data" both return []
                 ) and not fresh_result:  # a failed lookup must not stick for the whole cache period
                     return fresh_result
                 try:

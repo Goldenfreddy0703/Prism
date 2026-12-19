@@ -1,3 +1,8 @@
+Changelog 5.0.77
+[BUG] Playing from TMDb Helper — titles that are not in your Prism library yet are found again when your Simkl sign-in has expired (the Simkl id lookup no longer sends the sign-in, which made Simkl refuse it)
+[BUG] Playing an episode that is not in your Prism library — rescraping it a second time no longer fails with "Unable to load metadata"
+[IMPROVEMENT] Skip intro/outro — besides AniSkip and TheIntroDB, Prism can also use SkipDB, IntroDB.app and the chapter names in the video file, each with its own on/off setting. Nothing extra needs to be installed
+
 Changelog 5.0.76
 [BUG] Scraper package updates — a4kScrapers always updates from Prism's own build of the package, even when it was installed from another repository, so it keeps Prism's scraper tiers
 

@@ -970,11 +970,8 @@ class SimklAPI:
             response = self.session.get(
                 parse.urljoin(self.ApiUrl, "/redirect"),
                 params=params,
-                headers=self._build_headers(
-                    authorized=bool(self.access_token),
-                    api_key=True,
-                    api_key_client_id=self.client_id,
-                ),
+                # No user token: /redirect is public, and an expired token turns its 301 into a 401.
+                headers=self._build_headers(authorized=False, api_key=True, api_key_client_id=self.client_id),
                 allow_redirects=False,
                 timeout=15,
             )
@@ -982,6 +979,7 @@ class SimklAPI:
             g.log_stacktrace()
             return None
         if response is None or response.status_code not in (301, 302, 303, 307, 308):
+            g.log(f"Simkl /redirect {params.get('type')} got {getattr(response, 'status_code', None)}", "debug")
             return None
         location = response.headers.get("Location") or ""
         return parse_simkl_location(location)
