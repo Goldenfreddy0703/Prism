@@ -1,3 +1,12 @@
+Changelog 5.0.75
+[BUG] Quitting Kodi no longer hangs after a scrape — the scraper threads are stopped when the scrape ends, and an open Prism window (Source Select, resolver, calendar) closes itself when Kodi quits
+[IMPROVEMENT] Anime scraping — with Pre-emptive Termination on, the anime trackers (Nyaa, AnimeTosho, SubsPlease and others) start together with the fast cached sources, and the scrape waits for them before stopping, so anime lists show more release groups
+[IMPROVEMENT] Scraping log — each tier line names the scraper package's tier number next to the group counter
+[BUG] Playing from TMDb Helper — Rescrape (prism_reload) now scrapes again instead of showing the saved list, and a title that Simkl failed to find once is looked up again next time instead of staying "not found" for a day
+[BUG] Clear Cache no longer logs an error after scraping, and it now also clears the scraper package's saved site checks
+[BUG] Scraping window no longer stops the scrape when it opens a moment late
+[IMPROVEMENT] Minimum Sources can be set up to 100
+
 Changelog 5.0.74
 [IMPROVEMENT] Scraping — with Pre-emptive Termination on, scrapers start in tiers set by the scraper package: fast cached sources first, then anime trackers (anime only), then public trackers. Each tier starts when the one before finishes or after 3 seconds, and the scrape stops as soon as enough sources are found. With it off, all scrapers start together as before
 [IMPROVEMENT] Scraping — debrid cache checks read a copy loaded before the scrapers start and save their results in one write, and the Torrentio, Comet and AIOStreams cache checks are asked once per episode instead of once per scraper

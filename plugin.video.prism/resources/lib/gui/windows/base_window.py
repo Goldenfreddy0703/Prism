@@ -41,6 +41,25 @@ class BaseWindow(xbmcgui.WindowXMLDialog):
     def onInit(self):
         g.close_busy_dialog()
 
+    def doModal(self):
+        # Close on Kodi quit: a script still inside doModal is force-killed after 5s, which can hang Kodi's exit.
+        import threading
+
+        done = threading.Event()
+
+        def _close_on_abort():
+            while not done.is_set():
+                if g.wait_for_abort(0.5):
+                    if not done.is_set():
+                        self.close()
+                    return
+
+        threading.Thread(target=_close_on_abort, name="prism-window-abort", daemon=True).start()
+        try:
+            super().doModal()
+        finally:
+            done.set()
+
     def set_default_focus(self, control_list=None, control_id=None, control_list_reset=False):
         """
         Set the focus on a control
@@ -90,6 +109,7 @@ class BaseWindow(xbmcgui.WindowXMLDialog):
         except RuntimeError as e:
             g.log(f'Control does not exist {control_id}', 'error')
             g.log(e)
+            raise
         if not isinstance(control, xbmcgui.ControlList):
             raise AttributeError(f"Control with Id {control_id} should be of type ControlList")
 

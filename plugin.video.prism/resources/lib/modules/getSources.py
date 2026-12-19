@@ -73,6 +73,7 @@ class Sources:
         self._current_tier = []
         self._tier_started = 0.0
         self._tier_number = 0
+        self._anime_wait = set()
         self._simple_info_cache = None
         self._simple_info_lock = threading.Lock()
         self._apikeys = None
@@ -304,6 +305,9 @@ class Sources:
 
         finally:
             self.window.close()
+            # Idle pool workers keep this plugin script alive; Kodi then hangs killing it at quit.
+            for pool in (self.torrent_threads, self.hoster_threads, self.adaptive_threads, self.direct_threads):
+                pool.force_stop()
 
     def _handle_pre_scrape_modifiers(self):
         """
@@ -336,7 +340,7 @@ class Sources:
             tiers = self._torrent_tiers() if self.preem_enabled else None
             if tiers is not None:
                 self._pending_tiers = tiers
-                self.torrent_providers = [p for tier in tiers for p in tier]
+                self.torrent_providers = [p for _, tier in tiers for p in tier]
             # Every provider is registered up front, so "remaining is empty" still means all done.
             for i in self.torrent_providers:
                 self._register_running(i[1].upper())
@@ -352,19 +356,27 @@ class Sources:
         )
 
     def _torrent_tiers(self):
-        """Providers grouped by package-declared tier, or None when nothing is above tier 1 (start all at once)."""
+        """[(pack tiers, providers)] grouped by package-declared tier, or None when nothing is above tier 1.
+
+        Anime titles: anime-only trackers join the first group and early stop waits for them (Seren-style).
+        """
         declared = [self.provider_info.get((p[2], p[1]), (1, False)) for p in self.torrent_providers]
         if all(tier == 1 for tier, _ in declared):
             return None
         from resources.lib.simkl.catalog import has_anime_id
 
         anime = self._scrape_catalog() == "anime" or has_anime_id(self.item_information.get("info"))
-        tiers = {}
+        first = min((tier for tier, anime_only in declared if not anime_only), default=1)
+        tiers, labels = {}, {}
         for provider, (tier, anime_only) in zip(self.torrent_providers, declared):
-            if anime_only and not anime:
-                continue
-            tiers.setdefault(tier, []).append(provider)
-        return [tiers[k] for k in sorted(tiers)]
+            if anime_only:
+                if not anime:
+                    continue
+                self._anime_wait.add(provider[1].upper())
+            key = first if anime_only else tier
+            tiers.setdefault(key, []).append(provider)
+            labels.setdefault(key, set()).add(tier)
+        return [(sorted(labels[k]), tiers[k]) for k in sorted(tiers)]
 
     def _start_next_tier(self):
         """Start the next tier once the current one has finished or had its 3s head start."""
@@ -373,16 +385,20 @@ class Sources:
         remaining = self.sources_information['statistics']['remainingProviders']
         if time.time() - self._tier_started < 3 and any(p[1].upper() in remaining for p in self._current_tier):
             return
-        self._current_tier = self._pending_tiers.pop(0)
+        pack_tiers, self._current_tier = self._pending_tiers.pop(0)
         self._tier_started = time.time()
         self._tier_number += 1
-        g.log(f"Tiered scraping: tier {self._tier_number} -> {[p[1] for p in self._current_tier]}", "info")
+        g.log(
+            f"Tiered scraping: group {self._tier_number} (pack tier {'+'.join(map(str, pack_tiers))})"
+            f" -> {[p[1] for p in self._current_tier]}",
+            "info",
+        )
         for provider in self._current_tier:
             self._start_torrent_provider(provider)
 
     def _drop_pending_tiers(self):
         """Scrape ended: tiers that never started come off the remaining list."""
-        for tier in self._pending_tiers:
+        for _, tier in self._pending_tiers:
             for provider in tier:
                 self._exit_thread(provider[1].upper())
         self._pending_tiers = []
@@ -1375,10 +1391,11 @@ class Sources:
         if self.preem_waitfor_directfiles and self._direct_inspection_running():
             return False
 
-        if (
-            self.preem_waitfor_cloudfiles
-            and "Cloud Inspection" in self.sources_information['statistics']['remainingProviders']
-        ):
+        remaining = self.sources_information['statistics']['remainingProviders']
+        if self.preem_waitfor_cloudfiles and "Cloud Inspection" in remaining:
+            return False
+
+        if self._anime_wait.intersection(remaining):
             return False
 
         pre_term_log_string = 'Pre-emptively Terminated'

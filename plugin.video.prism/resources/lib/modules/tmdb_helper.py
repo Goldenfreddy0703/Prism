@@ -336,6 +336,8 @@ def play_from_tmdb_helper(params: dict[str, Any]) -> None:
         "forceresumecheck": params.get("forceresumecheck", "true"),
         "tmdb_external_play": "true",
     }
+    if params.get("prism_reload") == "true":
+        dispatch_params["prism_reload"] = "true"
 
     from resources.lib.modules import router
 

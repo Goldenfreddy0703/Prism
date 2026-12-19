@@ -2101,7 +2101,7 @@
 					<default>5</default>
 					<constraints>
 						<minimum>0</minimum>
-						<maximum>20</maximum>
+						<maximum>100</maximum>
 					</constraints>
 					<dependencies>
 						<dependency type="visible">

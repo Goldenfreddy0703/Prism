@@ -359,7 +359,7 @@ class MemCache(CacheBase):
         self._get_index()
         to_discard = set()
         for item in self._index:
-            cache_id, expires = item.split(":", 1)
+            cache_id, expires = item.rsplit(":", 1)  # cache ids may contain ':' (a4k URL keys)
             if float(expires) < cur_timestamp:
                 g.clear_runtime_setting(cache_id)
                 to_discard.add(item)
@@ -371,7 +371,7 @@ class MemCache(CacheBase):
     def clear_all(self):
         self._get_index()
         for item in self._index:
-            g.clear_runtime_setting(item.split(":", 1)[0])
+            g.clear_runtime_setting(item.rsplit(":", 1)[0])
         self._clear_index()
 
     def close(self):
@@ -449,7 +449,9 @@ def use_cache(cache_hours=12):
                 fresh_result = func(*args, **kwargs)
                 if func.__name__ == "get_sources" and (not fresh_result or len(fresh_result[1]) == 0):
                     return fresh_result
-                if func.__name__ in ("get_tv_episodes", "get_anime_episodes", "get_tmdb_genres") and not fresh_result:
+                if func.__name__ in (
+                    "get_tv_episodes", "get_anime_episodes", "get_tmdb_genres", "_simkl_lookup_by_tmdb_cached"
+                ) and not fresh_result:  # a failed lookup must not stick for the whole cache period
                     return fresh_result
                 try:
                     g.CACHE.set(

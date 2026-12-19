@@ -70,7 +70,7 @@ class GetSourcesWindow(SingleItemWindow):
             remaining_providers_list = self.getControlList(2000)
             remaining_providers_list.reset()
             remaining_providers_list.addItems(source_statistics["remainingProviders"])
-        except (KeyError, IndexError) as e:
+        except (KeyError, IndexError, RuntimeError) as e:  # RuntimeError: list control not loaded yet
             g.log(f'Failed to set window properties, {e}', 'error')
 
     def setProgress(self, progress):
