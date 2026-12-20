@@ -32,6 +32,12 @@ class PrismMonitor(xbmc.Monitor):
         from resources.lib.modules.settings_hot_cache import warm_settings_dict
 
         warm_settings_dict()
+        try:
+            from resources.lib.simkl.kodi_watched_bridge import publish_bridge_property
+
+            publish_bridge_property()
+        except Exception:
+            g.log_stacktrace()
         ui_settings_changed = before_ui != {k: g.get_setting(k) for k in _UI_REFRESH_SETTING_KEYS}
         if g.get_bool_setting("general.anime.showDubLabel", False) and before_ui.get(
             "general.anime.showDubLabel"

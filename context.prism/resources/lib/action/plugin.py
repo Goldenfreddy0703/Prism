@@ -38,6 +38,18 @@ class SimklManager(ContextPluginAction):
         self.action_path = f"plugin://{PRISM_ADDON_ID}/?{urlencode(args, quote_via=quote)}"
 
 
+class MarkFolderWatched(SimklManager):
+    @property
+    def action(self):
+        return "markFolderWatched"
+
+
+class MarkFolderUnwatched(SimklManager):
+    @property
+    def action(self):
+        return "markFolderUnwatched"
+
+
 class ShufflePlay(ContextPluginAction):
     @property
     def action(self):

@@ -591,6 +591,13 @@ def dispatch(params):
 
         SimklContextMenu(tools.get_item_information(action_args))
 
+    elif action in ("markFolderWatched", "markFolderUnwatched"):
+        from resources.lib.common import tools
+        from resources.lib.simkl.watch_toggle import apply_mark_unwatched, apply_mark_watched
+
+        toggle = apply_mark_watched if action == "markFolderWatched" else apply_mark_unwatched
+        toggle(tools.get_item_information(action_args), silent=False, refresh=True)
+
     elif action == "kodiWatchedSync":
         from resources.lib.simkl.kodi_watched_bridge import apply_pending_transition
 

@@ -152,18 +152,20 @@ try:
     _run_plugin("longLifeServiceManager")
 
     try:
-        from resources.lib.simkl.kodi_watched_bridge import bridge_enabled
-    except Exception:
-        bridge_enabled = lambda: False  # type: ignore[assignment, misc]
+        from resources.lib.simkl.kodi_watched_bridge import publish_bridge_property
 
-    if bridge_enabled():
-        _bridge_poller_thread = threading.Thread(
-            target=_run_kodi_watched_bridge_poller,
-            args=(monitor,),
-            daemon=True,
-            name="prism-kodi-watched-bridge",
-        )
-        _bridge_poller_thread.start()
+        publish_bridge_property()
+    except Exception:
+        g.log_stacktrace()
+
+    # Always started: the loop checks bridge_enabled() each tick, so toggling the setting needs no restart.
+    _bridge_poller_thread = threading.Thread(
+        target=_run_kodi_watched_bridge_poller,
+        args=(monitor,),
+        daemon=True,
+        name="prism-kodi-watched-bridge",
+    )
+    _bridge_poller_thread.start()
     _parent_refresh_poller_thread = threading.Thread(
         target=_run_parent_folder_refresh_poller,
         args=(monitor,),

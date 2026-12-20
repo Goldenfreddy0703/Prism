@@ -41,6 +41,15 @@ def bridge_enabled() -> bool:
     return g.get_bool_setting("general.kodiWatchedBridge", True)
 
 
+def publish_bridge_property() -> None:
+    """context.prism shows folder Mark as watched only while this home property is set."""
+    prop = "prism.kodiWatchedBridge"
+    if bridge_enabled():
+        xbmc.executebuiltin(f"SetProperty({prop},true,home)")
+    else:
+        xbmc.executebuiltin(f"ClearProperty({prop},home)")
+
+
 def set_prism_playback_active(active: bool) -> None:
     """Mark Prism-controlled playback so the bridge ignores transient MyVideos updates."""
     if active:

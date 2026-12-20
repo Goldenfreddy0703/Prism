@@ -1,3 +1,7 @@
+Changelog 5.0.80
+[NEW] Mark as watched / Mark as unwatched on show and season folders — with Sync Kodi Mark as Watched on, the context menu of a Prism show or season (TV and anime) gets the same Mark as watched / unwatched entry Kodi has for episodes and movies, and it updates Simkl. Needs context.prism 4.0.5, which Kodi installs automatically with this update
+[IMPROVEMENT] Sync Kodi Mark as Watched — turning the setting on or off takes effect right away, no Kodi restart needed
+
 Changelog 5.0.79
 [IMPROVEMENT] Smaller, faster Prism updates — the icon packs and genre art moved into the Prism context menu add-on (context.prism 4.0.4), so each Prism update is about 2 MB instead of 8.5 MB. Kodi installs the new context.prism automatically with this update
 [IMPROVEMENT] Discover menus — one-episode anime in the Simkl trending lists now play straight from the list too, using Simkl's new specials count

@@ -40,6 +40,14 @@ def context(argv):
         from resources.lib.action.plugin import SimklManager
 
         SimklManager().execute()
+    elif arg == "markFolderWatched":
+        from resources.lib.action.plugin import MarkFolderWatched
+
+        MarkFolderWatched().execute()
+    elif arg == "markFolderUnwatched":
+        from resources.lib.action.plugin import MarkFolderUnwatched
+
+        MarkFolderUnwatched().execute()
     else:
         from resources.lib.tools import log_error
 
