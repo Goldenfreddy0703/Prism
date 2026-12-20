@@ -531,6 +531,12 @@ listitem_properties = [
 ]
 
 
+def pick_myvideos_version(found, floor, ceiling):
+    """Newest MyVideos file in [floor, ceiling); old files linger after Kodi upgrades/downgrades."""
+    usable = [v for v in found if (floor is None or v >= floor) and (ceiling is None or v < ceiling)]
+    return max(usable) if usable else floor
+
+
 class GlobalVariables:
     CONTENT_MENU = ""
     CONTENT_FILES = "files"
@@ -967,48 +973,36 @@ class GlobalVariables:
 
             return MySqlConnection(config)
 
+    # Lowest MyVideos schema each Kodi major ships; alphas/betas bump it (Kodi 22 BETA1 = 150).
+    _KODI_MYVIDEOS_MIN_VERSION = {17: 107, 18: 116, 19: 119, 20: 121, 21: 131, 22: 146}
+
     def get_kodi_database_version(self):
-        kodi_myvideos_version_map = {
-            17: 107,
-            18: 116,
-            19: 119,
-            20: 121,
-            21: 131,
-            22: 146,
-        }
+        cached = getattr(self, "_myvideos_version", None)
+        if cached is None:
+            cached = self._resolve_myvideos_version()
+            self._myvideos_version = cached
+        return cached
 
-        if (db_version := kodi_myvideos_version_map.get(self.KODI_VERSION)) is not None:
-            return db_version
-
-        detected = self._detect_myvideos_db_version()
-        if detected is not None:
-            return detected
-
-        raise KeyError(f"Unsupported kodi version {self.KODI_VERSION}")
-
-    def _detect_myvideos_db_version(self) -> int | None:
-        """Pick the highest MyVideos schema present (covers Kodi alphas with bumped DB versions)."""
+    def _resolve_myvideos_version(self) -> int:
         import re
 
-        highest = 0
+        floor = self._KODI_MYVIDEOS_MIN_VERSION.get(self.KODI_VERSION)
+        if floor is None and self.KODI_VERSION > max(self._KODI_MYVIDEOS_MIN_VERSION):
+            floor = max(self._KODI_MYVIDEOS_MIN_VERSION.values())
+        ceiling = self._KODI_MYVIDEOS_MIN_VERSION.get(self.KODI_VERSION + 1)
         pattern = re.compile(r"^MyVideos(\d+)\.db$", re.IGNORECASE)
+        found = []
         try:
-            if not xbmcvfs.exists(self.KODI_DATABASE_PATH):
-                return None
-            for name in xbmcvfs.listdir(self.KODI_DATABASE_PATH):
-                match = pattern.match(name)
-                if match:
-                    highest = max(highest, int(match.group(1)))
+            if xbmcvfs.exists(self.KODI_DATABASE_PATH):
+                _dirs, files = xbmcvfs.listdir(self.KODI_DATABASE_PATH)
+                found = [int(m.group(1)) for m in map(pattern.match, files) if m]
         except Exception:
             self.log_stacktrace()
-            return None
-        if highest > 0:
-            self.log(
-                f"Resolved MyVideos{highest} from database folder for Kodi {self.KODI_VERSION}",
-                "debug",
-            )
-            return highest
-        return None
+        version = pick_myvideos_version(found, floor, ceiling)
+        if version is None:
+            raise KeyError(f"Unsupported kodi version {self.KODI_VERSION}")
+        self.log(f"Using MyVideos{version} for Kodi {self.KODI_VERSION}", "debug")
+        return version
 
     def get_kodi_video_db_config(self):
         result = {"type": "sqlite3", "database": f"MyVideos{self.get_kodi_database_version()}"}

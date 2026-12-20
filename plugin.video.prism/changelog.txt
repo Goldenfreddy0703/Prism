@@ -1,3 +1,6 @@
+Changelog 5.0.81
+[BUG] Sync Kodi Mark as Watched on Kodi 22 — Prism now reads the video database Kodi 22 really uses (MyVideos150 in the betas and RCs) instead of an old leftover copy, so marking items watched in Kodi 22 syncs to Simkl again. Future Kodi versions are detected automatically
+
 Changelog 5.0.80
 [NEW] Mark as watched / Mark as unwatched on show and season folders — with Sync Kodi Mark as Watched on, the context menu of a Prism show or season (TV and anime) gets the same Mark as watched / unwatched entry Kodi has for episodes and movies, and it updates Simkl. Needs context.prism 4.0.5, which Kodi installs automatically with this update
 [IMPROVEMENT] Sync Kodi Mark as Watched — turning the setting on or off takes effect right away, no Kodi restart needed
