@@ -35,6 +35,20 @@ def dispatch(params):
 
     g.log(f"Prism, Running Path - {g.REQUEST_PARAMS}")
 
+    if action == "playSingleAnime":
+        from resources.lib.anime.single_episode import single_play_action_args
+
+        episode_args = single_play_action_args((action_args or {}).get("simkl_id"))
+        if episode_args is None:
+            # The stored totals were wrong or stale: fall back to the season menu.
+            g.cancel_playback()
+            seasons_url = g.create_url(g.BASE_URL, {"action": "showSeasons", "action_args": dict(action_args or {})})
+            xbmc.executebuiltin(f"ActivateWindow(Videos,{seasons_url},return)")
+            return
+        action = "getSources"
+        action_args = episode_args
+        params["action_args"] = episode_args
+
     if action:
         from resources.lib.simkl.library_routes import dispatch_library_action
 

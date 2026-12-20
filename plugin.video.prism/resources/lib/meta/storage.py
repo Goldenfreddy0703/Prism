@@ -84,6 +84,7 @@ _DISPLAY_INFO_KEYS = frozenset(
         "uniqueid",
         "dbid",
         "total_episodes",
+        "total_specials",
         "total_episodes_count",
         "watched_episodes_count",
         "unwatched_episodes",

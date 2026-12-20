@@ -720,6 +720,7 @@ class ListBuilder:
                 )
                 if processed is None:
                     continue
+                action, row_params = self._single_play_override(processed, action, row_params)
                 list_items.append(
                     g.add_directory_item(
                         processed.get("name"),
@@ -1014,9 +1015,24 @@ class ListBuilder:
         stamped["library_status"] = library_status
         return stamped
 
+    @staticmethod
+    def _single_play_override(item, action, params):
+        """One-item anime (Simkl total_episodes/total_specials) plays on click instead of opening seasons."""
+        if action not in ("showSeasons", "flatEpisodes") or not isinstance(item, dict):
+            return action, params
+        info = item.get("info")
+        if not isinstance(info, dict) or (info.get("catalog") or item.get("catalog")) != "anime":
+            return action, params
+        from resources.lib.anime.single_episode import list_row_plays_directly
+
+        if not list_row_plays_directly(info):
+            return action, params
+        return "playSingleAnime", {**params, "is_folder": False, "is_playable": True}
+
     def _build_directory_item_entry(self, item, action, params, library_status=None):
         if not item:
             return None
+        action, params = self._single_play_override(item, action, params)
         return g.add_directory_item(
             item.get("name"),
             action=action,

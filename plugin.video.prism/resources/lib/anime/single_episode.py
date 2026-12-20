@@ -73,6 +73,14 @@ def _classify_raw(raw: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list
     return features, specials
 
 
+def _simkl_counts(show_info: dict[str, Any]) -> tuple[int, int] | None:
+    """(episodes, specials) from Simkl detail's total_episodes / total_specials, or None for older rows."""
+    try:
+        return int(show_info["episode_count"]), int(show_info["total_specials"])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 def _show_slug(db, show_id: int) -> str | None:
     try:
         return db._meta_slug(int(show_id), "shows")
@@ -372,58 +380,75 @@ def _playable_menu_item(
     return _episode_menu_item(source, label, show_info, show_art)
 
 
-def render_single_episode_open(show_id: int, rows: list[dict], show_ctx, db, *, catalog: str) -> bool:
-    """Show one playable row, or Specials beside it. False leaves the season menu alone."""
-    if catalog != "anime":
-        return False
-
-    show_info = {}
-    show_art = {}
+def _show_info_art(show_ctx) -> tuple[dict[str, Any], dict[str, Any]]:
+    show_info: dict[str, Any] = {}
+    show_art: dict[str, Any] = {}
     if isinstance(show_ctx, dict):
         if isinstance(show_ctx.get("show_info"), dict):
             show_info = show_ctx["show_info"]
         if isinstance(show_ctx.get("show_art"), dict):
             show_art = show_ctx["show_art"]
+    return show_info, show_art
+
+
+def list_row_plays_directly(info: dict[str, Any] | None) -> bool:
+    """True when Simkl's totals say this anime is one playable item (list rows open it with playSingleAnime)."""
+    if not isinstance(info, dict):
+        return False
+    counts = _simkl_counts(info)
+    if counts is None:
+        return False
+    from resources.lib.modules.globals import g
+
+    hide_specials = bool(g.get_bool_setting("general.hideSpecials"))
+    return single_episode_open_mode(*counts, hide_specials=hide_specials) == "play"
+
+
+def _resolve_feature(show_id: int, rows: list[dict], show_ctx, db) -> tuple[str, str, dict[str, Any]] | None:
+    """(mode, label, playable feature item) for a one-episode anime, or None for the normal season menu."""
+    show_info, show_art = _show_info_art(show_ctx)
 
     from resources.lib.modules.globals import g
     from resources.lib.pipeline.drilldown_page import load_raw_episode_tree
     from resources.lib.simkl.catalog import is_anime_movie_info
+
+    hide_specials = bool(g.get_bool_setting("general.hideSpecials"))
+    counts = _simkl_counts(show_info)
+    if counts is not None and single_episode_open_mode(*counts, hide_specials=hide_specials) == "passthrough":
+        return None  # Simkl's totals already say "season menu": skip the episode tree load
 
     slug = _show_slug(db, int(show_id))
     try:
         raw = load_raw_episode_tree(int(show_id), "anime", slug=slug, db=db) or []
     except Exception:
         g.log_stacktrace()
-        return False
-    features, specials = _classify_raw(raw)
-    hide_specials = bool(g.get_bool_setting("general.hideSpecials"))
-    mode = single_episode_open_mode(
-        len(features),
-        len(specials),
-        hide_specials=hide_specials,
-    )
+        return None
+    if counts is None:
+        features, specials = _classify_raw(raw)
+        counts = (len(features), len(specials))
+    mode = single_episode_open_mode(*counts, hide_specials=hide_specials)
     if mode == "passthrough":
-        return False
+        return None
 
     g.log(
-        f"Single episode open show_id={show_id} mode={mode} features={len(features)} specials={len(specials)}",
+        f"Single episode open show_id={show_id} mode={mode} features={counts[0]} specials={counts[1]}",
         "info",
     )
     label = _open_label(show_info, show_ctx if isinstance(show_ctx, dict) else None)
-    play_special = len(features) == 0
+    play_special = counts[0] == 0
     try:
         if play_special:
             episodes = _season_episodes(db, int(show_id), 0, show_ctx, slug)
         else:
             feature_season = _feature_season_number(int(show_id), rows or [], slug)
             if feature_season is None:
-                return False
+                return None
             episodes = _season_episodes(db, int(show_id), feature_season, show_ctx, slug)
     except Exception:
         g.log_stacktrace()
-        return False
+        return None
     if not episodes:
-        return False
+        return None
 
     source = _painted_source(db, episodes[0])
     feature_item = _playable_menu_item(
@@ -433,6 +458,30 @@ def render_single_episode_open(show_id: int, rows: list[dict], show_ctx, db, *, 
         show_art,
         as_movie=is_anime_movie_info(show_info) and not play_special,
     )
+    return mode, label, feature_item
+
+
+def single_play_action_args(show_id: int) -> dict[str, Any] | None:
+    """getSources args for the one playable item of an anime, or None when it needs the season menu."""
+    from resources.lib.database.session import get_sync_database
+    from resources.lib.meta.list_paint import load_show_menu_context
+
+    resolved = _resolve_feature(int(show_id), [], load_show_menu_context(int(show_id)), get_sync_database())
+    if resolved is None or resolved[0] != "play":
+        return None
+    return _action_args(resolved[2])
+
+
+def render_single_episode_open(show_id: int, rows: list[dict], show_ctx, db, *, catalog: str) -> bool:
+    """Show one playable row, or Specials beside it. False leaves the season menu alone."""
+    if catalog != "anime":
+        return False
+    resolved = _resolve_feature(show_id, rows, show_ctx, db)
+    if resolved is None:
+        return False
+    mode, label, feature_item = resolved
+    from resources.lib.modules.globals import g
+
     if mode == "menu":
         specials_row = next((row for row in rows or [] if isinstance(row, dict) and _row_season(row) == 0), None)
         if specials_row is None:

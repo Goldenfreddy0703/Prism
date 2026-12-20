@@ -678,6 +678,8 @@ def enrich_info_from_simkl(
         episode_count = source.get("episode_count")
     if episode_count is not None and info.get("episode_count") is None:
         info["episode_count"] = _int_or_none(episode_count)
+    if source.get("total_specials") is not None:
+        info["total_specials"] = _int_or_none(source.get("total_specials"))
 
     if catalog == "tv" and mt == "tvshow" and title and not info.get("tvshowtitle"):
         info["tvshowtitle"] = title
