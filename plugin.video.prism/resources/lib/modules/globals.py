@@ -918,11 +918,6 @@ class GlobalVariables:
         self.KODI_DATABASE_PATH = tools.translate_path("special://database/")
         self.GUI_PATH = tools.translate_path(os.path.join(self.ADDON_DATA_PATH, "resources", "lib", "gui"))
         self.IMAGES_PATH = f"{self.ADDON.getAddonInfo('path')}/resources/images/"
-        # Icon pack: 0 = colored (default), 1 = white. Menus/genres share the same filenames.
-        self.ICON_PACK = "white" if self.get_int_setting("general.iconpack", 0) == 1 else "colored"
-        self.ICONS_PATH = f"{self.IMAGES_PATH}{self.ICON_PACK}/icons/"
-        self.GENRES_PATH = f"{self.IMAGES_PATH}{self.ICON_PACK}/genres/"
-        self.SHARED_GENRES_PATH = f"{self.IMAGES_PATH}shared/genres/"
         self.SKINS_PATH = tools.translate_path(os.path.join(self.ADDON_USERDATA_PATH, "skins"))
         self.CACHE_DB_PATH = tools.translate_path(os.path.join(self.ADDON_USERDATA_PATH, "cache.db"))
         self.TORRENT_CACHE = tools.translate_path(os.path.join(self.ADDON_USERDATA_PATH, "torrentCache.db"))
@@ -937,6 +932,13 @@ class GlobalVariables:
             os.path.join("special://home/addons/", self.CONTEXT_ADDON_ID)
         )
         self.INFO_DB_PATH = os.path.join(self.CONTEXT_ADDON_PATH, "info.db")
+        # Icon packs and genre art ship in context.prism so Prism updates stay small.
+        context_images = os.path.join(self.CONTEXT_ADDON_PATH, "resources", "images", "")
+        # Icon pack: 0 = colored (default), 1 = white. Menus/genres share the same filenames.
+        self.ICON_PACK = "white" if self.get_int_setting("general.iconpack", 0) == 1 else "colored"
+        self.ICONS_PATH = f"{context_images}{self.ICON_PACK}/icons/"
+        self.GENRES_PATH = f"{context_images}{self.ICON_PACK}/genres/"
+        self.SHARED_GENRES_PATH = f"{context_images}shared/genres/"
         self.SEARCH_HISTORY_DB_PATH = tools.translate_path(os.path.join(self.ADDON_USERDATA_PATH, "search.db"))
         self.LISTS_DB_PATH = tools.translate_path(os.path.join(self.ADDON_USERDATA_PATH, "lists.db"))
         self.SKINS_DB_PATH = tools.translate_path(os.path.join(self.ADDON_USERDATA_PATH, "skins.db"))

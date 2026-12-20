@@ -1,3 +1,7 @@
+Changelog 5.0.79
+[IMPROVEMENT] Smaller, faster Prism updates — the icon packs and genre art moved into the Prism context menu add-on (context.prism 4.0.4), so each Prism update is about 2 MB instead of 8.5 MB. Kodi installs the new context.prism automatically with this update
+[IMPROVEMENT] Discover menus — one-episode anime in the Simkl trending lists now play straight from the list too, using Simkl's new specials count
+
 Changelog 5.0.78
 [IMPROVEMENT] Anime with one episode or one movie — Prism now uses Simkl's new episode and specials counts. Titles with one episode and no specials (or with Hide specials on) play straight from the list when clicked, instead of opening a page first. Titles with specials still show the movie with a Specials row, and shows with more episodes open the seasons page as before
 [IMPROVEMENT] Opening an anime with more than one episode no longer downloads its whole episode list just to check for specials

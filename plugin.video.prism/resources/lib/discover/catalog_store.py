@@ -22,6 +22,7 @@ _DISCOVER_ROW_KEYS = frozenset(
         "runtime",
         "release_date",
         "total_episodes",
+        "total_specials",
         "ratings_json",
         "genres_json",
     }
@@ -476,6 +477,7 @@ def _sync_base_to_cdn_row(
         "metadata_line",
         "anime_type",
         "total_episodes",
+        "total_specials",
         "trailer",
         "type",
     ):

@@ -70,6 +70,7 @@ def _blank_row(catalog: str, simkl_id: int) -> dict[str, Any]:
         "metadata_line": None,
         "anime_type": None,
         "total_episodes": None,
+        "total_specials": None,
         "trailer": None,
         "genres_json": None,
         "ids_json": None,
@@ -159,12 +160,13 @@ def _merge_from_trending_blob(row: dict[str, Any], blob: dict[str, Any]) -> None
     _merge_str_field(row, "metadata_line", blob.get("metadata"))
     _merge_str_field(row, "anime_type", blob.get("anime_type"))
     _merge_str_field(row, "trailer", blob.get("trailer"))
-    total_episodes = blob.get("total_episodes")
-    if total_episodes is not None and row.get("total_episodes") is None:
-        try:
-            row["total_episodes"] = int(total_episodes)
-        except (TypeError, ValueError):
-            pass
+    for key in ("total_episodes", "total_specials"):
+        total = blob.get(key)
+        if total is not None and row.get(key) is None:
+            try:
+                row[key] = int(total)
+            except (TypeError, ValueError):
+                pass
     if genres is not None:
         row["genres_json"] = json.dumps(genres, ensure_ascii=False)
     if ids:

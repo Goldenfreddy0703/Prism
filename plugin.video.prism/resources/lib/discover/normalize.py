@@ -215,6 +215,8 @@ def _build_info(item: dict[str, Any], catalog: str, simkl_id: int, ids: dict[str
         attach_show_identity(info, simkl_id, ids.get("slug"))
         info["tvshowtitle"] = item.get("title")
         info["episode_count"] = _int_or_none(item.get("total_episodes"))
+        if item.get("total_specials") is not None:
+            info["total_specials"] = _int_or_none(item.get("total_specials"))
 
     airing = _is_airing_status(item.get("status"))
     if airing is not None:
@@ -318,6 +320,7 @@ def db_row_to_sync_dict(row: dict[str, Any], catalog: str) -> dict[str, Any] | N
         "studios": row.get("studios"),
         "season_name_year": row.get("season_name_year"),
         "total_episodes": row.get("total_episodes"),
+        "total_specials": row.get("total_specials"),
         "anime_type": row.get("anime_type"),
         "type": row.get("type"),
         "genres": genres,
