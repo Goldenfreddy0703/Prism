@@ -1,3 +1,10 @@
+Changelog 5.0.84
+[BUG] Auto Resume Shows from Next Unwatched Episode — clicking a show no longer fails with a "season" error (broken in 5.0.83)
+[BUG] Auto Resume Shows — anime now starts at your next unwatched episode (Ascendance of a Bookworm S4 E9) instead of the first episode of the season
+[BUG] Auto Resume Shows — shows you have never opened (MobLand from Discover) now load their episodes from Simkl and play, instead of doing nothing
+[BUG] Watched Progress Resume Style now works with Auto Resume Shows — a half-watched episode resumes where you stopped (Automatic) or asks (Ask) instead of starting from 0:00
+[BUG] Closing Kodi no longer waits on Prism's background episode refresh until Kodi has to force-stop it
+
 Changelog 5.0.83
 [BUG] Anime episodes now queue the next episode when they play (Smart Play playlist). Anime numbered across seasons (Ascendance of a Bookworm: Adopted Daughter of an Archduke shows S4 E3 but is stored as episode 39) built no playlist, so playback stopped after one episode
 

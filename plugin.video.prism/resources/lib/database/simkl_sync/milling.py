@@ -598,6 +598,8 @@ def refresh_listed_episodes_from_simkl(db, media_items) -> int:
     refreshed = 0
 
     for show_id in sorted(targets_by_show):
+        if g.abort_requested():
+            break
         catalog, slug = show_meta[show_id]
         show_targets = targets_by_show[show_id]
         raw_episodes = fetch_raw_show_episodes(show_id, catalog, slug=slug, api=db.simkl_api)

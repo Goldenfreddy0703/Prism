@@ -26,6 +26,8 @@ from resources.lib.simkl.ids import (
     slug_from_item,
 )
 
+_QUICK_RESUME_SHOW = "smartplay.quick_resume_show"
+
 
 class SmartPlay:
     """
@@ -117,7 +119,16 @@ class SmartPlay:
             return
 
         if not self.seasons_info:
-            g.log("Quick Resume: no season data — open the show once so episodes can load", "warning")
+            # Never-opened shows (Discover rows) have no seasons yet: pull them like a drill-in.
+            from resources.lib.database.session import get_sync_database
+
+            try:
+                get_sync_database()._ensure_simkl_episode_tree(int(self.show_simkl_id))
+            except Exception:
+                g.log_stacktrace()
+            self.__dict__.pop("seasons_info", None)
+        if not self.seasons_info:
+            g.log("Quick Resume: no season data from Simkl", "warning")
             return
 
         window = None
@@ -149,6 +160,8 @@ class SmartPlay:
             )
 
             window.close()
+            # Kodi skips its resume dialog for playlists: let getSources apply the bookmark style.
+            g.set_runtime_setting(_QUICK_RESUME_SHOW, int(self.show_simkl_id))
             xbmc.Player().play(g.PLAYLIST)
         finally:
             if window is not None:
@@ -209,14 +222,17 @@ class SmartPlay:
         if action_args.get("external_play"):
             return self._build_external_playlist(season_num, minimum_episode)
 
-        stored_season, current_episode = self._storage_coords()
-        if season_num is None:
-            season_num = stored_season
-        if minimum_episode is None:
-            minimum_episode = int(current_episode) + 1
+        # Quick Resume / shuffle pass both on a tvshow item, which has no season to read.
+        if season_num is None or minimum_episode is None:
+            stored_season, current_episode = self._storage_coords()
+            if season_num is None:
+                season_num = stored_season
+            if minimum_episode is None:
+                minimum_episode = int(current_episode) + 1
 
         playlist_items = self._collect_binge_episode_items(season_num, minimum_episode)
-        if not playlist_items and not self.is_season_final():
+        is_episode = self.item_information["info"].get("mediatype") == g.MEDIA_EPISODE
+        if not playlist_items and not (is_episode and self.is_season_final()):
             # Continue Watching often only mills the bookmarked episode; pull the full season.
             try:
                 get_sync_database()._ensure_simkl_episode_tree_for_seasons(
@@ -370,9 +386,11 @@ class SmartPlay:
                 f"Quick Resume: next up at S{local_next[0]:02d}E{local_next[1]:02d}",
                 "info",
             )
-            season, episode = local_next
-        else:
-            season, episode = self._resume_episode_from_simkl_history()
+            # A real unwatched aired row: don't apply the overflow checks below (anime
+            # rows are numbered past the season's row count, e.g. E45 in a 24-row bucket).
+            return local_next
+
+        season, episode = self._resume_episode_from_simkl_history()
 
         season_info = self.seasons_info.get(season)
         if season_info:
@@ -726,7 +744,15 @@ class SmartPlay:
         :rtype: int
         """
         bookmark_style = g.get_int_setting("general.bookmarkstyle")
-        kodi_resume_handled = (g.REQUEST_PARAMS or {}).get("kodiresumehandled") == "true"
+        action_args = (g.REQUEST_PARAMS or {}).get("action_args") or {}
+        quick_resume_show = g.get_runtime_setting(_QUICK_RESUME_SHOW)
+        quick_resume = False
+        if quick_resume_show is not None:
+            g.clear_runtime_setting(_QUICK_RESUME_SHOW)
+            quick_resume = str(quick_resume_show) == str(action_args.get("simkl_show_id"))
+        kodi_resume_handled = (
+            (g.REQUEST_PARAMS or {}).get("kodiresumehandled") == "true" and not quick_resume
+        )
 
         if kodi_resume_handled and not force_resume_off:
             if resume_switch is None:
@@ -738,7 +764,6 @@ class SmartPlay:
                 return None
 
         if not resume_switch and not force_resume_off and bookmark_style != 2:
-            action_args = g.REQUEST_PARAMS.get("action_args") or {}
             simkl_id = action_args.get("simkl_id")
             if simkl_id:
                 from resources.lib.database.session import get_sync_database
@@ -746,7 +771,13 @@ class SmartPlay:
                 if bookmark := get_sync_database().get_bookmark(simkl_id):
                     resume_switch = bookmark["resume_time"]
 
-        if g.PLAYLIST.size() <= 1 and resume_switch is not None and bookmark_style != 2 and not force_resume_off:
+        # Later binge items (playlist > 1) never prompt; the Quick Resume start episode does.
+        if (
+            (g.PLAYLIST.size() <= 1 or quick_resume)
+            and resume_switch is not None
+            and bookmark_style != 2
+            and not force_resume_off
+        ):
 
             if bookmark_style == 0 and not force_resume_on:
                 import datetime
