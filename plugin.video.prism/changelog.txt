@@ -1,3 +1,6 @@
+Changelog 5.0.83
+[BUG] Anime episodes now queue the next episode when they play (Smart Play playlist). Anime numbered across seasons (Ascendance of a Bookworm: Adopted Daughter of an Archduke shows S4 E3 but is stored as episode 39) built no playlist, so playback stopped after one episode
+
 Changelog 5.0.82
 [BUG] Anime films scrape much better — they now use the anime scrapers (nyaa, AnimeTosho, Tokyo Toshokan…), search the film's English and romaji names, and no longer need the year in fansub release names. Needs a4kScrapers 2.99.193, which updates automatically
 [BUG] Anime films with several parts under one entry (Code Geass, Kizumonogatari, Heaven's Feel, Mononoke…) — each part is searched by its own title and year instead of all parts showing the same results, and from a trilogy pack Prism plays the right part

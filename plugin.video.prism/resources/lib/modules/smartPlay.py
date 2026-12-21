@@ -182,6 +182,21 @@ class SmartPlay:
             )
             return []
 
+    def _storage_coords(self):
+        """(season, episode) as keyed in the episodes table: anime rows use menu buckets, not cour display."""
+        from resources.lib.simkl.ids import episode_num_from_info
+
+        info = self.item_information["info"]
+        catalog = info.get("catalog") or (self.item_information.get("action_args") or {}).get("catalog")
+        if catalog == "anime":
+            from resources.lib.anime.coordinates import anime_storage_coords
+
+            coords = anime_storage_coords(info)
+            if coords is not None:
+                return coords
+        episode = episode_num_from_info(info)
+        return info["season"], episode if episode is not None else info.get("episode")
+
     def build_playlist(self, season_num=None, minimum_episode=None):
         """
         Uses available information to add relevant episodes to the current playlist
@@ -189,19 +204,15 @@ class SmartPlay:
         :param minimum_episode: Minimum episodes to add from
         """
         from resources.lib.database.session import get_sync_database
-        from resources.lib.simkl.ids import episode_num_from_info
 
         action_args = self.item_information.get("action_args") or {}
         if action_args.get("external_play"):
             return self._build_external_playlist(season_num, minimum_episode)
 
+        stored_season, current_episode = self._storage_coords()
         if season_num is None:
-            season_num = self.item_information["info"]["season"]
-
-        current_episode = episode_num_from_info(self.item_information["info"])
+            season_num = stored_season
         if minimum_episode is None:
-            if current_episode is None:
-                current_episode = self.item_information["info"].get("episode")
             minimum_episode = int(current_episode) + 1
 
         playlist_items = self._collect_binge_episode_items(season_num, minimum_episode)
@@ -454,8 +465,9 @@ class SmartPlay:
             self.build_playlist(next_season, 1)
             return
 
-        current_season_info = self.seasons_info[season]
-        if episode != current_season_info["episode_count"]:
+        season, episode = self._storage_coords()
+        current_season_info = self.seasons_info.get(season)
+        if not current_season_info or episode != current_season_info["episode_count"]:
             return
 
         next_season = self.seasons_info.get(season + 1)
@@ -685,16 +697,17 @@ class SmartPlay:
         """
         from resources.lib.simkl.ids import episode_num_from_info
 
-        season_num = self.item_information["info"]["season"]
         action_args = self.item_information.get("action_args") or {}
         if action_args.get("external_play"):
+            season_num = self.item_information["info"]["season"]
             episode_count = self._external_season_episode_count(int(season_num))
+            episode_num = episode_num_from_info(self.item_information["info"])
         else:
+            season_num, episode_num = self._storage_coords()
             season = self.seasons_info.get(season_num, {})
             episode_count = season.get("episode_count") or season.get("aired_episodes")
         if episode_count is None:
             return True
-        episode_num = episode_num_from_info(self.item_information["info"])
         return episode_num is not None and episode_num == episode_count
 
     @staticmethod
