@@ -865,6 +865,13 @@ def dispatch(params):
 
         SearchHistory().remove_search_history(mediatype, endpoint)
         g.container_refresh()
+    elif action == "editSearchHistory":
+        from resources.lib.database.searchHistory import SearchHistory
+
+        new_value = (g.get_keyboard_input(heading=g.get_language_string(31282), default=endpoint) or "").strip()
+        if new_value and new_value != endpoint:
+            SearchHistory().edit_search_history(mediatype, endpoint, new_value)
+            g.container_refresh()
     elif action == "clearSearchHistory":
         from resources.lib.database.searchHistory import SearchHistory
 

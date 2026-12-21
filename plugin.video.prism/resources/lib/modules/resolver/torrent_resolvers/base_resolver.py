@@ -102,6 +102,7 @@ class TorrentResolverBase(ApiBase):
         if identified_file is None:
             self._do_post_processing(item_information, torrent, identified_file)
             return None
+        g.log(f"Resolving file: {identified_file.get('path')}", "debug")
         stream_link = self.resolve_stream_url(identified_file)
         self._do_post_processing(item_information, torrent, identified_file)
         if not stream_link:
@@ -167,6 +168,14 @@ class TorrentResolverBase(ApiBase):
         if len(folder_details) == 1:
             return self._finalize_resolving(item_information, torrent, folder_details[0], folder_details)
 
+        part = item_information.get("info", {}).get("anime_part")
+        if part:  # one film of a multi-film entry inside a trilogy pack
+            from resources.lib.anime.film_parts import file_matches_part
+
+            matches = [i for i in folder_details if file_matches_part(i["path"].split("/")[-1], part)]
+            if matches:
+                return self._finalize_resolving(item_information, torrent, matches[0], folder_details)
+
         folder_details = source_utils.filter_files_for_resolving(folder_details, item_information)
         filter_list = [
             i
@@ -178,7 +187,20 @@ class TorrentResolverBase(ApiBase):
                 simple_info,
             )
         ]
-        if len(filter_list) == 1:
+        if filter_list:
+            # Files are sorted largest first: with several title matches the feature beats extras.
             return self._finalize_resolving(item_information, torrent, filter_list[0], folder_details)
 
-        raise FileIdentification([i["path"] for i in folder_details])
+        if not folder_details:
+            raise FileIdentification([])
+        if len(folder_details) == 1:
+            return self._finalize_resolving(item_information, torrent, folder_details[0], folder_details)
+        from resources.lib.anime.film_parts import best_title_file, release_titles
+
+        best = best_title_file(
+            [i["path"].split("/")[-1] for i in folder_details], release_titles(item_information.get("info"))
+        )
+        if best is not None:  # franchise collections: "(S.A.C) - Solid State Society" for "Stand Alone Complex - Solid State Society"
+            return self._finalize_resolving(item_information, torrent, folder_details[best], folder_details)
+        # File names don't carry the title (romaji vs English, numbered files): let the user pick.
+        return self._finalize_resolving(item_information, torrent, self._user_selection(folder_details), folder_details)

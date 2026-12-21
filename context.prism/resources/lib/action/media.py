@@ -21,6 +21,9 @@ class SourceSelect(ContextMediaAction):
 
     @property
     def action(self):
+        # One-item anime rows carry the show's args; Prism's playSingleAnime turns them into the playable item.
+        if "action=playSingleAnime" in (self.action_path or ""):
+            return "playSingleAnime"
         return "getSources"
 
     def handle_path(self):

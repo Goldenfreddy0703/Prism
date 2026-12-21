@@ -320,6 +320,10 @@ def render_search_history(
             {"action": "removeSearchHistory", "mediatype": clear_mediatype, "endpoint": term},
 
         )
+        edit_path = g.create_url(
+            g.BASE_URL,
+            {"action": "editSearchHistory", "mediatype": clear_mediatype, "endpoint": term},
+        )
 
         g.add_directory_item(
 
@@ -329,7 +333,10 @@ def render_search_history(
 
             action_args=tools.construct_action_args(term),
 
-            cm=[(g.get_language_string(30565), f"RunPlugin({remove_path})")],
+            cm=[
+                (g.get_language_string(31282), f"RunPlugin({edit_path})"),
+                (g.get_language_string(30565), f"RunPlugin({remove_path})"),
+            ],
 
         )
 

@@ -60,6 +60,13 @@ class SearchHistory(Database):
             (media_type, search_string),
         )
 
+    def edit_search_history(self, media_type, old_value, new_value):
+        """Rename a search term in place (keeps its position; merges into an existing equal term)."""
+        self.execute_sql(
+            "UPDATE search_history SET value = ? where type = ? and value = ?",
+            (new_value, media_type, old_value),
+        )
+
     def clear_search_history(self, media_type=None):
         """
         Clears optionall all records for a specific media type or all if not supplied

@@ -289,6 +289,46 @@ def _add_row(name: str, item: dict[str, Any], *, action: str, playable: bool, sp
     return True
 
 
+def _film_part(item: dict[str, Any], info: dict[str, Any], show_info: dict[str, Any]) -> dict[str, Any] | None:
+    """Part context when this episode is one film of a multi-film entry (Code Geass Movies, Heaven's Feel...)."""
+    from resources.lib.anime.film_parts import part_context, real_part_title
+
+    try:
+        if int(show_info.get("episode_count") or 0) < 2:
+            return None
+    except (TypeError, ValueError):
+        return None
+    if not real_part_title(info.get("title")):
+        return None
+    show_id = item.get("simkl_show_id") or info.get("simkl_show_id") or show_info.get("simkl_id")
+    if not show_id:
+        return None
+    from resources.lib.modules.globals import g
+    from resources.lib.pipeline.drilldown_page import load_raw_episode_tree
+
+    try:
+        raw = load_raw_episode_tree(int(show_id), "anime")
+    except Exception:
+        g.log_stacktrace()
+        return None
+    return part_context(info.get("episode"), info.get("title"), raw)
+
+
+def _apply_film_part(info: dict[str, Any], show_info: dict[str, Any], label: str, part: dict[str, Any]) -> None:
+    """Scrape part N by the series base title and its own year; keep the part title for display and filtering."""
+    from resources.lib.anime.film_parts import base_title
+
+    base = base_title(show_info.get("title_en") or label) or label
+    info["title"] = "%s: %s" % (base, part["title"])
+    info["scrape_title"] = base
+    info["anime_part"] = part
+    aliases = list(info.get("aliases") or show_info.get("aliases") or [])
+    for alias in (base_title(show_info.get("title_romaji") or show_info.get("originaltitle")), "%s %s" % (base, part["title"])):
+        if alias and alias not in aliases:
+            aliases.append(alias)
+    info["aliases"] = aliases
+
+
 def _reshape_as_movie(item: dict[str, Any], show_info: dict[str, Any]) -> bool:
     """Turn a loaded episode into a movie scrape item. The playback URL stays an episode."""
     from resources.lib.simkl.field_map import real_synopsis_text
@@ -297,15 +337,13 @@ def _reshape_as_movie(item: dict[str, Any], show_info: dict[str, Any]) -> bool:
     if not isinstance(info, dict):
         return False
     label = _open_label(show_info, None)
-    year = show_info.get("year")
+    part = _film_part(item, info, show_info)
+    year = None if part else show_info.get("year")
     if not year:
-        premiered = str(
-            show_info.get("premiered")
-            or show_info.get("aired")
-            or info.get("premiered")
-            or info.get("aired")
-            or ""
-        )
+        dates = (show_info.get("premiered"), show_info.get("aired"), info.get("premiered"), info.get("aired"))
+        if part:  # each film of a multi-film entry has its own release year
+            dates = dates[2:] + dates[:2]
+        premiered = str(next((d for d in dates if d), ""))
         year = premiered[:4] if len(premiered) >= 4 and premiered[:4].isdigit() else None
     for key in ("season", "episode", "tvshowtitle", "tvshow.year"):
         info.pop(key, None)
@@ -325,6 +363,8 @@ def _reshape_as_movie(item: dict[str, Any], show_info: dict[str, Any]) -> bool:
     for key in ("mpaa", "imdb_id", "tmdb_id", "aliases", "genre", "rating"):
         if show_info.get(key):
             info[key] = show_info[key]
+    if part:
+        _apply_film_part(info, show_info, label, part)
     item["catalog"] = "movie"
     return True
 
@@ -333,9 +373,9 @@ def present_anime_movie_feature(item: dict[str, Any], show_info: dict[str, Any] 
     """Scrape and resolve an anime film as a movie. Season 0 specials stay episodes."""
     if not isinstance(item, dict) or not isinstance(show_info, dict):
         return False
-    from resources.lib.simkl.catalog import is_anime_movie_info
+    from resources.lib.simkl.catalog import is_anime_film_like
 
-    if not is_anime_movie_info(show_info):
+    if not is_anime_film_like(show_info):
         return False
     info = item.get("info")
     if not isinstance(info, dict) or str(info.get("mediatype") or "").lower() != "episode":
@@ -391,6 +431,32 @@ def _show_info_art(show_ctx) -> tuple[dict[str, Any], dict[str, Any]]:
     return show_info, show_art
 
 
+def _open_mode(counts: tuple[int, int], show_info: dict[str, Any], hide_specials: bool) -> str:
+    """single_episode_open_mode, except an anime film always plays: its specials are extras, reached via the context menu."""
+    from resources.lib.simkl.catalog import is_anime_film_like
+
+    mode = single_episode_open_mode(*counts, hide_specials=hide_specials)
+    if mode == "menu" and is_anime_film_like(show_info):
+        return "play"
+    return mode
+
+
+def specials_context_item(show_id: int, info: dict[str, Any] | None) -> tuple[str, str] | None:
+    """("Specials", RunPlugin-able builtin) for an anime film row that has Simkl extras, else None."""
+    counts = _simkl_counts(info or {})
+    if not counts or counts[0] != 1 or counts[1] <= 0:
+        return None
+    from resources.lib.modules.globals import g
+
+    if g.get_bool_setting("general.hideSpecials"):
+        return None
+    args = {"catalog": "anime", "mediatype": "season", "season": 0, "simkl_id": int(show_id)}
+    url = g.create_url(g.BASE_URL, {"action": "seasonEpisodes", "action_args": args})
+    import xbmc
+
+    return xbmc.getLocalizedString(20381) or "Specials", f"ActivateWindow(Videos,{url},return)"
+
+
 def list_row_plays_directly(info: dict[str, Any] | None) -> bool:
     """True when Simkl's totals say this anime is one playable item (list rows open it with playSingleAnime)."""
     if not isinstance(info, dict):
@@ -401,7 +467,7 @@ def list_row_plays_directly(info: dict[str, Any] | None) -> bool:
     from resources.lib.modules.globals import g
 
     hide_specials = bool(g.get_bool_setting("general.hideSpecials"))
-    return single_episode_open_mode(*counts, hide_specials=hide_specials) == "play"
+    return _open_mode(counts, info, hide_specials) == "play"
 
 
 def _resolve_feature(show_id: int, rows: list[dict], show_ctx, db) -> tuple[str, str, dict[str, Any]] | None:
@@ -410,11 +476,11 @@ def _resolve_feature(show_id: int, rows: list[dict], show_ctx, db) -> tuple[str,
 
     from resources.lib.modules.globals import g
     from resources.lib.pipeline.drilldown_page import load_raw_episode_tree
-    from resources.lib.simkl.catalog import is_anime_movie_info
+    from resources.lib.simkl.catalog import is_anime_film_like
 
     hide_specials = bool(g.get_bool_setting("general.hideSpecials"))
     counts = _simkl_counts(show_info)
-    if counts is not None and single_episode_open_mode(*counts, hide_specials=hide_specials) == "passthrough":
+    if counts is not None and _open_mode(counts, show_info, hide_specials) == "passthrough":
         return None  # Simkl's totals already say "season menu": skip the episode tree load
 
     slug = _show_slug(db, int(show_id))
@@ -426,7 +492,7 @@ def _resolve_feature(show_id: int, rows: list[dict], show_ctx, db) -> tuple[str,
     if counts is None:
         features, specials = _classify_raw(raw)
         counts = (len(features), len(specials))
-    mode = single_episode_open_mode(*counts, hide_specials=hide_specials)
+    mode = _open_mode(counts, show_info, hide_specials)
     if mode == "passthrough":
         return None
 
@@ -456,7 +522,7 @@ def _resolve_feature(show_id: int, rows: list[dict], show_ctx, db) -> tuple[str,
         label,
         show_info,
         show_art,
-        as_movie=is_anime_movie_info(show_info) and not play_special,
+        as_movie=is_anime_film_like(show_info) and not play_special,
     )
     return mode, label, feature_item
 

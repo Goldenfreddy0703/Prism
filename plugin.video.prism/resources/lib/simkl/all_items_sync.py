@@ -385,10 +385,24 @@ def _library_entry_from_sync_watched(item: dict, catalog: str) -> dict | None:
     show_id = item.get("simkl")
     if show_id is None:
         return None
+    # extended=specials folds season 0 into the show totals; Simkl progress (all-items, website)
+    # counts regular episodes only, so take the specials season's own counts back out.
+    specials = next(
+        (s for s in item.get("seasons") or [] if isinstance(s, dict) and s.get("number") == 0),
+        {},
+    )
+
+    def _regular(key):
+        value = item.get(key)
+        if value is None:
+            return None
+        return max(0, int(value) - int(specials.get(key) or 0))
+
     entry: dict = {
         "status": item.get("list"),
-        "watched_episodes_count": item.get("episodes_watched"),
-        "total_episodes_count": item.get("episodes_total"),
+        "watched_episodes_count": _regular("episodes_watched"),
+        "total_episodes_count": _regular("episodes_total"),
+        "not_aired_episodes_count": _regular("episodes_to_be_aired"),
         "last_watched_at": item.get("last_watched_at"),
         "seasons": [],
     }
@@ -463,6 +477,11 @@ def _local_watched_episode_keys(db: "SimklSyncDatabase", show_id: int) -> set[tu
     return {(int(row["season"]), int(row["number"])) for row in rows or []}
 
 
+def _regular_count(keys: set[tuple[int, int]]) -> int:
+    """Watched count the way Simkl counts progress: specials (season 0) excluded."""
+    return sum(1 for season, _number in keys if season > 0)
+
+
 def _remote_watched_episode_keys(
     db: "SimklSyncDatabase",
     entry: dict,
@@ -519,7 +538,7 @@ def _show_watch_state_matches(
 ) -> bool:
     """True when local DB watch state already matches Simkl (safe to use cached menus)."""
     remote_watched = int(entry.get("watched_episodes_count") or 0)
-    local_watched = len(_local_watched_episode_keys(db, show_id))
+    local_watched = _regular_count(_local_watched_episode_keys(db, show_id))
     remote_status = str(entry.get("status") or "").strip().lower()
 
     if resolved_status and remote_status and resolved_status != remote_status:
@@ -599,23 +618,24 @@ def _reconcile_show_watch_entry(
         db.apply_sync_episode_stubs_from_entries([stub_entry], shows, catalog, selective=True)
 
     db._apply_entry_watch_state([watch_entry], shows)
-    local_watched_after = len(_local_watched_episode_keys(db, show_id))
+    local_watched_after = _regular_count(_local_watched_episode_keys(db, show_id))
     if has_watched_flags and simkl_watched_count > 0 and local_watched_after < simkl_watched_count:
         db.apply_sync_episode_stubs_from_entries([stub_entry], shows, catalog, selective=True)
         db._apply_entry_watch_state([watch_entry], shows)
-        local_watched_after = len(_local_watched_episode_keys(db, show_id))
+        local_watched_after = _regular_count(_local_watched_episode_keys(db, show_id))
     if simkl_watched_count > 0 and local_watched_after < simkl_watched_count:
         db.apply_watched_episodes_from_entries([watch_entry], shows)
-        local_watched_after = len(_local_watched_episode_keys(db, show_id))
+        local_watched_after = _regular_count(_local_watched_episode_keys(db, show_id))
     if simkl_watched_count > 0 and local_watched_after < simkl_watched_count and stub_entry is not watch_entry:
         db.apply_watched_episodes_from_entries([stub_entry], shows)
-        local_watched_after = len(_local_watched_episode_keys(db, show_id))
+        local_watched_after = _regular_count(_local_watched_episode_keys(db, show_id))
     if simkl_watched_count > 0 and local_watched_after < simkl_watched_count:
         progress_applied = db.apply_watched_progress_from_entry(watch_entry)
         local_watched_after = max(local_watched_after, progress_applied)
     remote_status = str((watch_entry or {}).get("status") or status or "").strip().lower()
+    # Simkl's summary replaces stored totals (no MAX), so a wrong total cannot stick.
+    db.apply_show_watch_counters([watch_entry])
     if remote_status == "completed":
-        db.apply_show_watch_counters([watch_entry])
         db.apply_completed_show_watch_flags([watch_entry])
     if catalog == "anime":
         db.prune_orphan_anime_seasons(show_id)
@@ -685,7 +705,7 @@ def ensure_show_episode_watch_aligned_for_paint(
     # Flags already saved by sync or a previous open. A second season open must not
     # wait on Simkl again. Completed is the exception: the show total can match a full
     # set of episode flags while Simkl has already moved the title back to watching.
-    if show_watched > 0 and len(local_keys) == show_watched and local_status != "completed":
+    if show_watched > 0 and _regular_count(local_keys) == show_watched and local_status != "completed":
         return False
     # Already checked against Simkl this session with identical local data: skip. Anime counts
     # Simkl episodes Prism keeps no rows for (e.g. 180 vs 148), so the gap never closes and
@@ -711,9 +731,9 @@ def ensure_show_episode_watch_aligned_for_paint(
     needs_reconcile = False
     if remote_status in _LIBRARY_WATCH_STATUSES and remote_status != local_status:
         needs_reconcile = True
-    elif remote_watched > 0 and len(local_keys) != remote_watched:
+    elif remote_watched > 0 and _regular_count(local_keys) != remote_watched:
         needs_reconcile = True
-    elif show_watched > 0 and len(local_keys) != show_watched:
+    elif show_watched > 0 and _regular_count(local_keys) != show_watched:
         needs_reconcile = True
     elif db._entry_has_full_episode_watch_detail(entry) and (remote_watched > 0 or local_keys):
         remote_keys = _remote_watched_episode_keys(db, entry, show_id=show_id, catalog=catalog)

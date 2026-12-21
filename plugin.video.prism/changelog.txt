@@ -1,3 +1,15 @@
+Changelog 5.0.82
+[BUG] Anime films scrape much better — they now use the anime scrapers (nyaa, AnimeTosho, Tokyo Toshokan…), search the film's English and romaji names, and no longer need the year in fansub release names. Needs a4kScrapers 2.99.193, which updates automatically
+[BUG] Anime films with several parts under one entry (Code Geass, Kizumonogatari, Heaven's Feel, Mononoke…) — each part is searched by its own title and year instead of all parts showing the same results, and from a trilogy pack Prism plays the right part
+[BUG] Anime films no longer list releases of other shows with a similar name (Hells / Hell's Paradise or Hellsing, Bubble / Bubblegum Crisis, Slime film / the TV seasons) or unrelated releases that don't name the film at all
+[BUG] Packs and collections — when a pack holds many files, Prism picks the file named after the film (GitS: Solid State Society from the full GitS collection) and otherwise shows the file list to choose from, instead of failing to play
+[IMPROVEMENT] Anime films and one-episode specials (Psycho-Pass: Providence, Mushi-shi specials, Hanamonogatari…) play straight from the list instead of opening a one-row page first. When the film has specials and Hide specials is off, they are in the context menu under Specials
+[IMPROVEMENT] Context menu on anime films that play straight from the list — Rescrape, Rescrape & Source Select and Source Select are there; show-only entries (Quick Resume, Shuffle, Random Episode) are hidden. Needs context.prism 4.0.6, which Kodi installs automatically with this update
+[IMPROVEMENT] Anime episodes — Prism now also passes Simkl's TMDB season and episode numbers to the scrapers (Jujutsu Kaisen S2 E1 is TMDB S1 E25, Bleach TYBW is TMDB season 2). Files in your debrid cloud named that way are found, and AIOStreams asks with the right numbers when a show has no IMDb id
+[IMPROVEMENT] Search history — Edit in the context menu renames an entry (the keyboard opens with the term filled in)
+[IMPROVEMENT] Library filter window — each filter shows a short description of what it hides
+[BUG] Show progress — specials no longer count toward a show's total episodes after Prism re-checks it against Simkl (South Park showed 372 episodes instead of 337)
+
 Changelog 5.0.81
 [BUG] Sync Kodi Mark as Watched on Kodi 22 — Prism now reads the video database Kodi 22 really uses (MyVideos150 in the betas and RCs) instead of an old leftover copy, so marking items watched in Kodi 22 syncs to Simkl again. Future Kodi versions are detected automatically
 

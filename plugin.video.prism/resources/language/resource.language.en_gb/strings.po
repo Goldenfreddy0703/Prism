@@ -6993,3 +6993,15 @@ msgstr "Use chapter names from the video file"
 msgctxt "#31473"
 msgid "Last resort: when no database has a segment, use chapters named Opening/OP, Recap, Ending/ED/Credits or Preview in the file itself."
 msgstr "Last resort: when no database has a segment, use chapters named Opening/OP, Recap, Ending/ED/Credits or Preview in the file itself."
+
+msgctxt "#31474"
+msgid "Hides titles you have already rated."
+msgstr "Hides titles you have already rated."
+
+msgctxt "#31475"
+msgid "Hides shows with every aired episode watched."
+msgstr "Hides shows with every aired episode watched."
+
+msgctxt "#31476"
+msgid "Also hides shows with the latest episode watched, even if older ones were skipped."
+msgstr "Also hides shows with the latest episode watched, even if older ones were skipped."

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="context.prism" version="4.0.5" name="Prism - Global Context Menu Items" provider-name="Nixgates">
+<addon id="context.prism" version="4.0.6" name="Prism - Global Context Menu Items" provider-name="Nixgates">
 	<requires>
 		<import addon="xbmc.addon" version="17.9.910" />
 		<import addon="xbmc.python" version="3.0.0" />
@@ -8,37 +8,37 @@
 		<menu id="kodi.core.main">
 			<item library="context.py" args="quickResume">
 				<label>$ADDON[context.prism 30000]</label>
-				<visible>String.IsEmpty(Window(home).Property(context.prism.quickResume)) + String.StartsWith(ListItem.path,plugin://plugin.video.prism/)+String.IsEqual(ListItem.dbtype,tvshow)</visible>
+				<visible>String.IsEmpty(Window(home).Property(context.prism.quickResume)) + String.StartsWith(ListItem.path,plugin://plugin.video.prism/)+String.IsEqual(ListItem.dbtype,tvshow)+!String.Contains(ListItem.FileNameAndPath,action=playSingleAnime)</visible>
 			</item>
 			<item library="context.py" args="shuffle">
 				<label>$ADDON[context.prism 30001]</label>
-				<visible>String.IsEmpty(Window(home).Property(context.prism.shuffle)) + String.StartsWith(ListItem.path,plugin://plugin.video.prism/)+[String.IsEqual(ListItem.dbtype,tvshow)|String.IsEqual(ListItem.dbtype,episode)]</visible>
+				<visible>String.IsEmpty(Window(home).Property(context.prism.shuffle)) + String.StartsWith(ListItem.path,plugin://plugin.video.prism/)+[String.IsEqual(ListItem.dbtype,tvshow)|String.IsEqual(ListItem.dbtype,episode)]+!String.Contains(ListItem.FileNameAndPath,action=playSingleAnime)</visible>
 			</item>
 			<item library="context.py" args="playFromRandomPoint">
 				<label>$ADDON[context.prism 30002]</label>
-				<visible>String.IsEmpty(Window(home).Property(context.prism.playFromRandomPoint)) + String.StartsWith(ListItem.path,plugin://plugin.video.prism/)+String.IsEqual(ListItem.dbtype,tvshow)</visible>
+				<visible>String.IsEmpty(Window(home).Property(context.prism.playFromRandomPoint)) + String.StartsWith(ListItem.path,plugin://plugin.video.prism/)+String.IsEqual(ListItem.dbtype,tvshow)+!String.Contains(ListItem.FileNameAndPath,action=playSingleAnime)</visible>
 			</item>
 			<item library="context.py" args="rescrape">
 				<label>$ADDON[context.prism 30003]</label>
-				<visible>String.IsEmpty(Window(home).Property(context.prism.rescrape)) + String.StartsWith(ListItem.path,plugin://plugin.video.prism/)+[String.IsEqual(ListItem.dbtype,episode)|String.IsEqual(ListItem.dbtype,movie)]</visible>
+				<visible>String.IsEmpty(Window(home).Property(context.prism.rescrape)) + String.StartsWith(ListItem.path,plugin://plugin.video.prism/)+[String.IsEqual(ListItem.dbtype,episode)|String.IsEqual(ListItem.dbtype,movie)|String.Contains(ListItem.FileNameAndPath,action=playSingleAnime)]</visible>
 			</item>
 			<item library="context.py" args="rescrape_ss">
 				<label>$ADDON[context.prism 30010]</label>
-				<visible>String.IsEmpty(Window(home).Property(context.prism.rescrape_ss)) + String.StartsWith(ListItem.path,plugin://plugin.video.prism/)+[String.IsEqual(ListItem.dbtype,episode)|String.IsEqual(ListItem.dbtype,movie)]</visible>
+				<visible>String.IsEmpty(Window(home).Property(context.prism.rescrape_ss)) + String.StartsWith(ListItem.path,plugin://plugin.video.prism/)+[String.IsEqual(ListItem.dbtype,episode)|String.IsEqual(ListItem.dbtype,movie)|String.Contains(ListItem.FileNameAndPath,action=playSingleAnime)]</visible>
 			</item>
 			<item library="context.py" args="sourceSelect">
 				<label>$ADDON[context.prism 30004]</label>
-				<visible>String.IsEmpty(Window(home).Property(context.prism.sourceSelect)) + String.StartsWith(ListItem.path,plugin://plugin.video.prism/)+[String.IsEqual(ListItem.dbtype,episode)|String.IsEqual(ListItem.dbtype,movie)]</visible>
+				<visible>String.IsEmpty(Window(home).Property(context.prism.sourceSelect)) + String.StartsWith(ListItem.path,plugin://plugin.video.prism/)+[String.IsEqual(ListItem.dbtype,episode)|String.IsEqual(ListItem.dbtype,movie)|String.Contains(ListItem.FileNameAndPath,action=playSingleAnime)]</visible>
 			</item>
 			<!-- Folders only (Kodi's own Mark as watched covers playable items); needs Prism's Kodi watched sync on.
 			     Placed here: above Find Recommendations on shows, above Simkl Manager on seasons. -->
 			<item library="context.py" args="markFolderWatched">
 				<label>$LOCALIZE[16103]</label>
-				<visible>!String.IsEmpty(Window(home).Property(prism.kodiWatchedBridge)) + String.StartsWith(ListItem.path,plugin://plugin.video.prism/)+[String.IsEqual(ListItem.dbtype,tvshow)|String.IsEqual(ListItem.dbtype,season)]+!Integer.IsGreater(ListItem.PlayCount,0)</visible>
+				<visible>!String.IsEmpty(Window(home).Property(prism.kodiWatchedBridge)) + String.StartsWith(ListItem.path,plugin://plugin.video.prism/)+[String.IsEqual(ListItem.dbtype,tvshow)|String.IsEqual(ListItem.dbtype,season)]+ListItem.IsFolder+!Integer.IsGreater(ListItem.PlayCount,0)</visible>
 			</item>
 			<item library="context.py" args="markFolderUnwatched">
 				<label>$LOCALIZE[16104]</label>
-				<visible>!String.IsEmpty(Window(home).Property(prism.kodiWatchedBridge)) + String.StartsWith(ListItem.path,plugin://plugin.video.prism/)+[String.IsEqual(ListItem.dbtype,tvshow)|String.IsEqual(ListItem.dbtype,season)]+Integer.IsGreater(ListItem.PlayCount,0)</visible>
+				<visible>!String.IsEmpty(Window(home).Property(prism.kodiWatchedBridge)) + String.StartsWith(ListItem.path,plugin://plugin.video.prism/)+[String.IsEqual(ListItem.dbtype,tvshow)|String.IsEqual(ListItem.dbtype,season)]+ListItem.IsFolder+Integer.IsGreater(ListItem.PlayCount,0)</visible>
 			</item>
 			<item library="context.py" args="findRecommendations">
 				<label>$ADDON[context.prism 30005]</label>

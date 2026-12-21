@@ -1023,11 +1023,15 @@ class ListBuilder:
         info = item.get("info")
         if not isinstance(info, dict) or (info.get("catalog") or item.get("catalog")) != "anime":
             return action, params
-        from resources.lib.anime.single_episode import list_row_plays_directly
+        from resources.lib.anime.single_episode import list_row_plays_directly, specials_context_item
 
         if not list_row_plays_directly(info):
             return action, params
-        return "playSingleAnime", {**params, "is_folder": False, "is_playable": True}
+        params = {**params, "is_folder": False, "is_playable": True}
+        specials = specials_context_item(item.get("simkl_id") or info.get("simkl_id"), info)
+        if specials:
+            params["cm"] = list(params.get("cm") or []) + [specials]
+        return "playSingleAnime", params
 
     def _build_directory_item_entry(self, item, action, params, library_status=None):
         if not item:

@@ -93,7 +93,22 @@ def test_franchise_part_grouping() -> None:
     assert parts[200]["anime_part"] is None
 
 
+def test_tmdb_numbers() -> None:
+    from resources.lib.common.source_utils import _anime_cloud_coordinate_sets
+    from resources.lib.simkl.field_map import tmdb_from_episode
+
+    assert tmdb_from_episode({"tmdb": {"season": 1, "episode": 25}}) == (1, 25)
+    assert tmdb_from_episode({"tmdb": None}) == (None, None), "Simkl sends tmdb: null for specials"
+    assert tmdb_from_episode({"tmdb_season": 2, "tmdb_episode": 41}) == (2, 41)
+
+    jjk = {"tvdb_season_number": "2", "tvdb_episode_number": "1", "tmdb_season": "1", "tmdb_episode": "25"}
+    assert ("tmdb", "1", "25") in _anime_cloud_coordinate_sets(jjk)
+    naruto = {"tvdb_season_number": "2", "tvdb_episode_number": "1", "tmdb_season": "2", "tmdb_episode": "33"}
+    assert all(label != "tmdb" for label, _s, _e in _anime_cloud_coordinate_sets(naruto)), "same season: S02E33 is another TVDB episode"
+
+
 def main() -> None:
+    test_tmdb_numbers()
     test_menu_not_display_season()
     test_tvdb_menu_fallback()
     test_non_anime_empty_cour()

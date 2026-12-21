@@ -118,6 +118,8 @@ _SIMKL_EXTRA_INFO_KEYS = frozenset(
         "last_watched_at",
         "anime_part",
         "tvdb_part",
+        "tmdb_season",
+        "tmdb_episode",
         "alt_titles",
         "mapped_tvdb_seasons",
         "relations",

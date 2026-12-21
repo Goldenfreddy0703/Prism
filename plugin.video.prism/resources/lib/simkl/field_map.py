@@ -720,6 +720,35 @@ def tvdb_from_episode(episode: dict[str, Any]) -> tuple[int | None, int | None]:
     return season, number
 
 
+def tmdb_from_episode(episode: dict[str, Any]) -> tuple[int | None, int | None]:
+    """TMDB season/episode from Simkl episode rows (nested ``tmdb`` block or flat, as stored)."""
+    tmdb = episode.get("tmdb")
+    if isinstance(tmdb, dict):
+        return _int_or_none(tmdb.get("season")), _int_or_none(tmdb.get("episode"))
+    return _int_or_none(episode.get("tmdb_season")), _int_or_none(episode.get("tmdb_episode"))
+
+
+def anime_tmdb_numbers(ep_info: dict[str, Any], show_id: Any) -> tuple[int | None, int | None]:
+    """TMDB season/episode for an anime episode: from the info, else from Simkl's episode list
+    (24h-cached for the menus, so normally no request), matched by the episode's Simkl id."""
+    season, number = tmdb_from_episode(ep_info)
+    if season is not None and number is not None:
+        return season, number
+    ep_id, sid = _int_or_none(ep_info.get("simkl_id")), _int_or_none(show_id)
+    if ep_id is None or sid is None:
+        return None, None
+    from resources.lib.database.simkl_sync.milling import fetch_raw_show_episodes
+
+    try:
+        raw_episodes = fetch_raw_show_episodes(sid, "anime")
+    except Exception:
+        return None, None
+    for raw in raw_episodes or []:
+        if _int_or_none((raw.get("ids") or {}).get("simkl_id")) == ep_id:
+            return tmdb_from_episode(raw)
+    return None, None
+
+
 def tvdb_episode_handoff_numbers(
     episode: dict[str, Any],
     *,
@@ -941,6 +970,10 @@ def enrich_episode_from_simkl_api(info: dict[str, Any], episode: dict[str, Any])
         info["tvdb_season"] = tvdb_season
     if tvdb_episode is not None:
         info["tvdb_episode"] = tvdb_episode
+    tmdb_season, tmdb_episode = tmdb_from_episode(episode)
+    if tmdb_season is not None and tmdb_episode is not None:
+        info["tmdb_season"] = tmdb_season
+        info["tmdb_episode"] = tmdb_episode
 
     # Simkl-native cour numbers — preserved before menu season/episode overwrites in milling.
     native_episode = ep_num

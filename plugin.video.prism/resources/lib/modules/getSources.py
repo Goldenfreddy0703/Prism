@@ -478,6 +478,11 @@ class Sources:
         imdb_id = self.item_information['info'].get("imdb_id")
         if imdb_id is None:
             return
+        from resources.lib.simkl.catalog import has_anime_id
+
+        # Simkl's year is right for anime (IMDb has Hells as 2012, and one IMDb id for every part of a multi-film entry).
+        if has_anime_id(self.item_information['info']):
+            return
         import requests
 
         try:
@@ -596,6 +601,12 @@ class Sources:
 
         info = (self.item_information or {}).get("info") or {}
         catalog = info.get("catalog")
+        if self.media_type == "movie":
+            from resources.lib.simkl.catalog import has_anime_id
+
+            # Anime films are reshaped to catalog "movie" for the scrape; they still use the Anime provider set.
+            if has_anime_id(info):
+                return "anime"
         if catalog:
             return catalog_profiles.normalize_catalog(catalog)
         if self.media_type == "movie":
@@ -712,9 +723,10 @@ class Sources:
                     simple_info, info, **self._apikeys_kwarg(provider_source.episode)
                 )
             else:
+                title = info['info'].get('scrape_title') or info['info']['title']
                 try:
                     results = provider_source.movie(
-                        info['info']['title'],
+                        title,
                         str(info['info']['year']),
                         info['info'].get('imdb_id'),
                         simple_info=simple_info,
@@ -722,12 +734,13 @@ class Sources:
                         **self._apikeys_kwarg(provider_source.movie),
                     )
                 except TypeError:
-                    results = provider_source.movie(
-                        info['info']['title'], str(info['info']['year']), simple_info=simple_info, info=info
-                    )
+                    results = provider_source.movie(title, str(info['info']['year']), simple_info=simple_info, info=info)
 
             if results is None:
                 return
+
+            if self.media_type == g.MEDIA_MOVIE and self._scrape_catalog() == "anime":
+                results = self._filter_anime_film_results(results, info['info'], provider_name)
 
             if self.canceled:
                 return
@@ -759,6 +772,25 @@ class Sources:
             return
         finally:
             self._exit_thread(provider_name)
+
+    @staticmethod
+    def _filter_anime_film_results(results, item_info, provider_name):
+        """Anime films: drop other shows' releases (id-based scrapers skip title checks) and other parts of a multi-film entry."""
+        from resources.lib.anime.film_parts import is_other_title, keep_release, names_title, release_titles, wrong_year
+
+        titles = release_titles(item_info)
+        part = item_info.get('anime_part')
+        year = item_info.get('year')
+        kept = [
+            r for r in results
+            if names_title(r.get('release_title'), titles)
+            and not is_other_title(r.get('release_title'), titles)
+            and keep_release(r.get('release_title'), part)
+            and not wrong_year(r.get('release_title'), year)
+        ]
+        if len(kept) != len(results):
+            g.log(f"{provider_name}: dropped {len(results) - len(kept)} releases of other titles or parts", "debug")
+        return kept
 
     def _process_torrent_source(self, source, provider_name, provider_module, info):
         source["type"] = "torrent"
@@ -1222,6 +1254,17 @@ class Sources:
             simple_info["tvdb_season_number"] = str(tvdb_bucket)
         if tvdb_ep is not None:
             simple_info["tvdb_episode_number"] = str(tvdb_ep)
+        from resources.lib.simkl.field_map import anime_tmdb_numbers, tmdb_from_episode
+
+        if simple_info['isanime']:
+            tmdb_season, tmdb_ep = anime_tmdb_numbers(
+                ep_info, ep_info.get('simkl_show_id') or show_info.get('simkl_id')
+            )
+        else:
+            tmdb_season, tmdb_ep = tmdb_from_episode(ep_info)
+        if tmdb_season is not None and tmdb_ep is not None:  # Simkl's TMDB numbering (JJK S2E1 = TMDB S1E25)
+            simple_info["tmdb_season"] = str(tmdb_season)
+            simple_info["tmdb_episode"] = str(tmdb_ep)
 
         if simple_info['isanime']:
             # Episode JSON has no Simkl season. alternative_* is the anime-database
@@ -1265,7 +1308,7 @@ class Sources:
                 simple_info["tvdb_part"] = str(simple_info.get("thetvdb_part"))
             g.log(
                 "Anime scraper handoff: isanime=%s, title='%s', aliases=%s, abs=%s, "
-                "simkl_ep=%s, tvdb=%sx%s, alt_s=%s, alt_e=%s, alt_part=%s, anidb=%s, mal=%s, "
+                "simkl_ep=%s, tvdb=%sx%s, tmdb=%sx%s, alt_s=%s, alt_e=%s, alt_part=%s, anidb=%s, mal=%s, "
                 "tvdb_season=%s, tvdb_part=%s, anime_part=%s"
                 % (
                     simple_info['isanime'],
@@ -1275,6 +1318,8 @@ class Sources:
                     simple_info.get('simkl_episode_number', ''),
                     simple_info.get('tvdb_season_number', ''),
                     simple_info.get('tvdb_episode_number', ''),
+                    simple_info.get('tmdb_season', ''),
+                    simple_info.get('tmdb_episode', ''),
                     simple_info.get('alternative_season', ''),
                     simple_info.get('alternative_episode', ''),
                     simple_info.get('alternative_part', ''),
@@ -1292,17 +1337,22 @@ class Sources:
     @staticmethod
     def _build_simple_movie_info(info):
         simple_info = {
-            'title': info['info'].get('title', ''),
+            'title': info['info'].get('scrape_title') or info['info'].get('title', ''),
             'year': str(info['info'].get('year', '')),
             'aliases': info['info'].get('aliases', []),
             'country': info['info'].get('country_origin', ''),
             'tmdb_id': info['info'].get('tmdb_id'),
         }
+        from resources.lib.simkl.catalog import has_anime_id
+
+        # Scraper packages search anime films by their English and romaji titles too.
+        simple_info['isanime'] = has_anime_id(info['info'])
 
         if '.' in simple_info['title']:
             simple_info['aliases'].append(source_utils.clean_title(simple_info['title'].replace('.', '')))
         Sources._append_clean_alias(simple_info['title'], simple_info['aliases'])
-        Sources._append_language_aliases(info['info'], simple_info['aliases'])
+        if not info['info'].get('anime_part'):  # a multi-film entry's English title names part 1 only
+            Sources._append_language_aliases(info['info'], simple_info['aliases'])
 
         return simple_info
 

@@ -9,6 +9,8 @@ from resources.lib.simkl import library_sort
 _LABEL_NOT_RATED = 31464
 _LABEL_INCOMPLETE = 31465
 _LABEL_LAST_EPISODE = 31466
+# Help line under the list for the focused row (wording from Simkl's website tooltips).
+_DESCRIPTION_IDS = {"notrated": 31474, "incomplete": 31475, "lastep": 31476}
 _LABEL_OFF = 30880
 _LABEL_ON = 30881
 
@@ -55,6 +57,7 @@ class LibraryFilter(BaseWindow):
         for field, label_id in rows:
             item = xbmcgui.ListItem(label=g.get_language_string(label_id))
             item.setProperty("action", field)
+            item.setProperty("description", g.get_language_string(_DESCRIPTION_IDS[field]))
             item.setProperty(
                 "value",
                 self._value_label(library_sort.library_filter_enabled(self.catalog, self.scope, field)),

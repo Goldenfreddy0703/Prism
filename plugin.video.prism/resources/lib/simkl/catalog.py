@@ -137,3 +137,15 @@ def is_anime_movie_info(info: dict[str, Any] | None) -> bool:
     if str(info.get("type") or "").lower() in ("movie", "movies") and info.get("catalog") == "anime":
         return True
     return False
+
+
+def is_anime_film_like(info: dict[str, Any] | None) -> bool:
+    """Anime film, or a one-episode special / OVA / ONA (Mushi-shi special, Solid State Society): played and scraped as a film."""
+    if is_anime_movie_info(info):
+        return True
+    if simkl_anime_type(info) not in ("special", "ova", "ona"):
+        return False
+    try:
+        return int(info.get("episode_count") or 0) == 1
+    except (TypeError, ValueError):
+        return False

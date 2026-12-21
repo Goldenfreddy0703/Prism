@@ -1,0 +1,136 @@
+"""Assertions for multi-film anime entries (run with python -m resources.lib.anime.test_film_parts)."""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+PLUGIN_ROOT = Path(__file__).resolve().parents[3]
+if str(PLUGIN_ROOT) not in sys.path:
+    sys.path.insert(0, str(PLUGIN_ROOT))
+
+from resources.lib.anime.film_parts import base_title, file_matches_part, keep_release, part_context  # noqa: E402
+
+CODE_GEASS = [
+    {"type": "episode", "episode": 1, "title": "Initiation", "date": "2017-10-21"},
+    {"type": "episode", "episode": 2, "title": "Transgression", "date": "2018-02-10"},
+    {"type": "episode", "episode": 3, "title": "Glorification", "date": "2018-05-26"},
+    {"type": "special", "episode": 1, "title": "Picture Drama", "date": "2017-10-21"},
+]
+FIVE_CM = [
+    {"type": "episode", "episode": 1, "title": "Cherry Blossom", "date": "2007-02-11"},
+    {"type": "episode", "episode": 2, "title": "Cosmonaut", "date": "2007-03-03"},
+    {"type": "episode", "episode": 3, "title": "5 Centimeters per Second", "date": "2007-03-03"},
+]
+KIZU = [
+    {"type": "episode", "episode": 1, "title": "Iron-Blooded Arc", "date": "2016-01-08"},
+    {"type": "episode", "episode": 2, "title": "Hot-Blooded Arc", "date": "2016-08-19"},
+    {"type": "episode", "episode": 3, "title": "Cold-Blooded Arc", "date": "2017-01-06"},
+]
+
+
+def test_base_title() -> None:
+    assert base_title("Code Geass: Lelouch of the Rebellion (Movies)") == "Code Geass: Lelouch of the Rebellion"
+    assert base_title("Kizumonogatari Part 1: Iron-Blooded") == "Kizumonogatari"
+    assert base_title("Mononoke The Movie") == "Mononoke"
+    assert base_title("Fate/stay night [Heaven&#039;s Feel]") == "Fate/stay night Heaven's Feel"
+
+
+def test_part_context() -> None:
+    assert part_context(1, "Complete Movie", CODE_GEASS) is None
+    assert part_context(2, "Cosmonaut", FIVE_CM) is None, "segments of one film stay one film"
+    part = part_context(2, "Transgression", CODE_GEASS)
+    assert part == {"number": 2, "count": 3, "title": "Transgression"}, part
+
+
+def test_keep_release() -> None:
+    p1 = part_context(1, "Initiation", CODE_GEASS)
+    p2 = part_context(2, "Transgression", CODE_GEASS)
+    two = "[Maximus] Code Geass: Lelouch of the Rebellion II - Transgression (2018) [BluRay 1080p x265 10bit AC3 5.1]"
+    three = "Code.Geass.Lelouch.of.the.Rebellion.Episode.III.Emperor.2018.1080p.BDRip.AAC5.1.10bits.x265-Rapta"
+    one = "[Maximus] Code Geass: Lelouch of the Rebellion I - Initiation (2017) [BluRay 1080p]"
+    pack = "[Judas] Code Geass - Hangyaku no Lelouch (Seasons 1-2 + Movies + OVAs) [BD 1080p][Dual-Audio]"
+    assert keep_release(two, p2) and not keep_release(three, p2) and not keep_release(one, p2)
+    assert keep_release(one, p1) and not keep_release(two, p1)
+    assert keep_release(pack, p2), "packs stay; the resolver picks the file"
+    assert not keep_release("Code Geass Lelouch of the Rebellion 2017 1080p", p2)
+    assert keep_release("Code Geass Lelouch of the Rebellion 2017 1080p", p1)
+    k2 = part_context(2, "Hot-Blooded Arc", KIZU)
+    assert keep_release("Kizumonogatari - 02 (Nekketsu-hen) [BDRip][720p x264 AAC][MP4]", k2)
+    assert keep_release("Kizumonogatari Part 2 - Nekketsu (2016) VOSTFR 1080p BluRay x265 FLAC", k2)
+    assert keep_release("[WF] Kizumonogatari (Trilogy) [BD 1080p x265 OPUS]", k2)
+    assert keep_release("Something Hot-Blooded 1080p", k2)
+    assert keep_release("anything", None)
+
+
+def test_file_matches_part() -> None:
+    k2 = part_context(2, "Hot-Blooded Arc", KIZU)
+    assert file_matches_part("Kizumonogatari - 02 (Nekketsu-hen) [1080p].mkv", k2)
+    assert not file_matches_part("Kizumonogatari - 01 (Tekketsu-hen) [1080p].mkv", k2)
+    assert not file_matches_part("x.mkv", None)
+
+
+def test_is_other_title() -> None:
+    from resources.lib.anime.film_parts import is_other_title, release_titles
+
+    hells = release_titles({"title": "Hells", "title_romaji": "Hells", "aliases": ["Hells Angels"]})
+    assert is_other_title("hells paradise - s02 - complete - 2160p hdr ai 2.0 dualdub", hells)
+    assert is_other_title("[Cytox] Hell's Paradise S02 1080p CR WEBRip Dual-Audio", hells)
+    assert is_other_title("Hells Paradise Jigokuraku 1080p BD", hells)
+    assert not is_other_title("[Zero-Raws] Hells (BD 1080p x264 FLAC)", hells)
+    assert not is_other_title("Hells.2008.1080p.BluRay.x264", hells)
+    assert not is_other_title("Hells Angels 2008 BDRip", hells), "alias continues the title"
+    assert is_other_title("[SCY] Hellsing Ultimate (BD 1080p Hi10 FLAC) [Dual-Audio]", hells)
+    assert is_other_title("Bubblegum Crisis Tokyo 2040 BD 1080p", release_titles({"title": "Bubble"}))
+    assert not is_other_title("Bubble.2022.1080p.NF.WEB-DL", release_titles({"title": "Bubble"}))
+
+    from resources.lib.anime.film_parts import wrong_year
+    assert wrong_year("Hell's Angels (1930) [1080p] [BluRay] [YTS]", 2008)
+    assert wrong_year("Hells Angels on Wheels 1967 1080p", "2008")
+    assert not wrong_year("Hells.2008.BluRay.1080p", 2008)
+    assert not wrong_year("[Zero-Raws] Hells (BD 1080p x264 FLAC)", 2008), "no year in the name"
+    assert not wrong_year("Kizumonogatari Trilogy 2016-2017 BD", 2017)
+    assert not wrong_year("anything 1999", None)
+    slime = release_titles({"title": "That Time I Got Reincarnated as a Slime the Movie: Scarlet Bond",
+                            "title_romaji": "Gekijouban Tensei Shitara Slime Datta Ken: Guren no Kizuna Hen"})
+    assert is_other_title("[Judas] Tensei Shitara Slime Datta Ken (Season 2) [1080p][Dual-Audio]", slime)
+    assert is_other_title("That Time I Got Reincarnated as a Slime S03E05 1080p", slime)
+    assert not is_other_title("That Time I Got Reincarnated as a Slime the Movie Scarlet Bond 2022 1080p", slime)
+    geass = release_titles({"title": "Code Geass: Lelouch of the Rebellion", "scrape_title": "Code Geass: Lelouch of the Rebellion"})
+    assert not is_other_title("[Judas] Code Geass - Hangyaku no Lelouch (Seasons 1-2 + Movies + OVAs) [BD 1080p]", geass)
+    stranger = release_titles({"title": "Sword of the Stranger", "title_romaji": "Stranger: Mukou Hadan"})
+    assert not is_other_title("Sword of the Stranger 2007 1080p BluRay", stranger)
+    assert not is_other_title("Stranger Mukou Hadan BD 1080p", stranger)
+
+    from resources.lib.anime.film_parts import names_title
+    assert not names_title("TUSHYRAW.25.10.26.AMIRAH.ADARA.4K.MP4", release_titles({"title": "Bubble"}))
+    assert not names_title("Metal - Hellsinger [FitGirl Repack]", hells)
+    assert names_title("The.Bubble.2022.2160p.NF.WEB-DL", release_titles({"title": "Bubble"}))
+    assert names_title("[Judas] Code Geass - Hangyaku no Lelouch (Seasons 1-2 + Movies) [BD 1080p]", geass)
+    assert names_title("[SubsPlease] Tensei Shitara Slime Datta Ken Movie - Guren no Kizuna-hen (1080p)", slime)
+    assert names_title("[Nep_Blanc] Mushishi Tokubetsu Hen - Hihamu Kage [1080p]",
+                       release_titles({"title": "Mushi-shi: The Shadow that Devours the Sun",
+                                       "title_romaji": "Mushishi Tokubetsu Hen: Hihamu Kage"}))
+    assert names_title("[字幕组] 蟲師 特別篇", hells), "no Latin letters: can't tell, keep"
+
+    from resources.lib.anime.film_parts import best_title_file
+    sss = release_titles({"title": "Ghost in the Shell: Stand Alone Complex - Solid State Society"})
+    files = ["Ghost in the Shell - The Movie (1995 - 1080p DUAL Audio).mkv",
+             "Ghost in the Shell (S.A.C) - Solid State Society OVA (2006 - 1080p DUAL Audio).mkv",
+             "Ghost in the Shell (S.A.C) - Solid State Society OVA (2006 - 1080p DUAL Audio).en.srt",
+             "Ghost in the Shell 2.0 (2008 - 1080p DUAL Audio).mkv"]
+    assert best_title_file(files[:2] + files[3:], sss) == 1
+    assert best_title_file(files, sss) is None, "tie: let the user pick"
+    assert best_title_file(["01.mkv", "02.mkv"], sss) is None
+
+
+def main() -> None:
+    test_base_title()
+    test_part_context()
+    test_keep_release()
+    test_file_matches_part()
+    test_is_other_title()
+    print("ok: film part tests passed")
+
+
+if __name__ == "__main__":
+    main()

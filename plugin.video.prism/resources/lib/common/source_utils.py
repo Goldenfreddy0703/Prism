@@ -1011,6 +1011,10 @@ def _anime_cloud_coordinate_sets(simple_info: dict) -> list[tuple[str, str, str]
     add("tvdb", simple_info.get("tvdb_season_number"), simple_info.get("tvdb_episode_number"))
     add("menu", simple_info.get("season_number"), simple_info.get("episode_number"))
     add("anime_cour", simple_info.get("alternative_season"), simple_info.get("alternative_episode"))
+    # TMDB-named files (JJK S2E1 = TMDB S1E25). Same season, other episode (Naruto S2E1 = TMDB S2E33)
+    # would collide with a different TVDB-named episode, so only when the seasons differ.
+    if str(simple_info.get("tmdb_season") or "") != str(simple_info.get("tvdb_season_number") or ""):
+        add("tmdb", simple_info.get("tmdb_season"), simple_info.get("tmdb_episode"))
     return candidates
 
 
