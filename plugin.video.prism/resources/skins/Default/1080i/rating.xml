@@ -1,0 +1,459 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Logo and colours: Simkl brand kit (orange FFBF00, ink 141414, canvas 0C0F11). Star N is lit while Window property rating.value >= N (set by gui/windows/rating.py). -->
+<window>
+	<coordinates>
+		<left>0</left>
+		<top>0</top>
+		<width>1920</width>
+		<height>1080</height>
+	</coordinates>
+
+	<defaultcontrol always="true">9001</defaultcontrol>
+
+	<controls>
+		<control type="image">
+			<width>1920</width>
+			<height>1080</height>
+			<texture>white.png</texture>
+			<colordiffuse>B3000000</colordiffuse>
+			<animation effect="fade" start="0" end="100" time="200">WindowOpen</animation>
+			<animation effect="fade" start="100" end="0" time="150">WindowClose</animation>
+		</control>
+
+		<control type="group">
+			<left>360</left>
+			<top>315</top>
+			<width>1200</width>
+			<height>450</height>
+			<animation type="WindowOpen">
+				<effect type="fade" start="0" end="100" time="200"/>
+				<effect type="zoom" start="90" end="100" center="960,540" time="250" tween="cubic" easing="out"/>
+			</animation>
+			<animation type="WindowClose">
+				<effect type="fade" start="100" end="0" time="150"/>
+				<effect type="zoom" start="100" end="94" center="960,540" time="150"/>
+			</animation>
+
+			<control type="image">
+				<width>1200</width>
+				<height>450</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>FF2A2F33</colordiffuse>
+			</control>
+			<control type="image">
+				<left>2</left>
+				<top>2</top>
+				<width>1196</width>
+				<height>446</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>FF0C0F11</colordiffuse>
+			</control>
+
+			<control type="image">
+				<left>40</left>
+				<top>40</top>
+				<width>247</width>
+				<height>370</height>
+				<aspectratio>scale</aspectratio>
+				<texture background="true" diffuse="rate_poster_mask.png">$INFO[Window().Property(rating.poster)]</texture>
+			</control>
+
+			<control type="image">
+				<left>1096</left>
+				<top>36</top>
+				<width>64</width>
+				<height>64</height>
+				<texture>simkl_logo.png</texture>
+			</control>
+
+			<control type="label">
+				<left>340</left>
+				<top>40</top>
+				<width>730</width>
+				<height>36</height>
+				<font>font12</font>
+				<textcolor>99FFFFFF</textcolor>
+				<aligny>center</aligny>
+				<label>[UPPERCASE]$ADDON[plugin.video.prism 30757][/UPPERCASE]</label>
+			</control>
+			<control type="label">
+				<left>340</left>
+				<top>78</top>
+				<width>730</width>
+				<height>56</height>
+				<font>font37</font>
+				<textcolor>FFFFFFFF</textcolor>
+				<aligny>center</aligny>
+				<scroll>true</scroll>
+				<label>[B]$INFO[Window().Property(rating.title)][/B]$INFO[Window().Property(rating.year),  (,)]</label>
+			</control>
+
+			<control type="group">
+				<left>334</left>
+				<top>166</top>
+				<width>760</width>
+				<height>76</height>
+				<control type="group">
+					<left>0</left>
+					<width>76</width>
+					<height>76</height>
+					<animation effect="zoom" start="100" end="122" center="auto" time="120" tween="sine" condition="Control.HasFocus(11030)">Conditional</animation>
+					<control type="image">
+						<left>6</left><top>6</top><width>64</width><height>64</height>
+						<texture>rate_star_off.png</texture>
+						<colordiffuse>80FFFFFF</colordiffuse>
+						<visible>!Integer.IsGreaterOrEqual(Window().Property(rating.value),1)</visible>
+					</control>
+					<control type="image">
+						<left>6</left><top>6</top><width>64</width><height>64</height>
+						<texture>rate_star_on.png</texture>
+						<colordiffuse>FFFFBF00</colordiffuse>
+						<visible>Integer.IsGreaterOrEqual(Window().Property(rating.value),1)</visible>
+					</control>
+					<control type="button" id="11030">
+						<width>76</width>
+						<height>76</height>
+						<texturefocus/>
+						<texturenofocus/>
+						<label>1</label>
+						<textcolor>00FFFFFF</textcolor>
+						<focusedcolor>00FFFFFF</focusedcolor>
+						<onleft>11039</onleft>
+						<onright>11031</onright>
+						<onup>9001</onup>
+						<ondown>9001</ondown>
+					</control>
+				</control>
+				<control type="group">
+					<left>76</left>
+					<width>76</width>
+					<height>76</height>
+					<animation effect="zoom" start="100" end="122" center="auto" time="120" tween="sine" condition="Control.HasFocus(11031)">Conditional</animation>
+					<control type="image">
+						<left>6</left><top>6</top><width>64</width><height>64</height>
+						<texture>rate_star_off.png</texture>
+						<colordiffuse>80FFFFFF</colordiffuse>
+						<visible>!Integer.IsGreaterOrEqual(Window().Property(rating.value),2)</visible>
+					</control>
+					<control type="image">
+						<left>6</left><top>6</top><width>64</width><height>64</height>
+						<texture>rate_star_on.png</texture>
+						<colordiffuse>FFFFBF00</colordiffuse>
+						<visible>Integer.IsGreaterOrEqual(Window().Property(rating.value),2)</visible>
+					</control>
+					<control type="button" id="11031">
+						<width>76</width>
+						<height>76</height>
+						<texturefocus/>
+						<texturenofocus/>
+						<label>2</label>
+						<textcolor>00FFFFFF</textcolor>
+						<focusedcolor>00FFFFFF</focusedcolor>
+						<onleft>11030</onleft>
+						<onright>11032</onright>
+						<onup>9001</onup>
+						<ondown>9001</ondown>
+					</control>
+				</control>
+				<control type="group">
+					<left>152</left>
+					<width>76</width>
+					<height>76</height>
+					<animation effect="zoom" start="100" end="122" center="auto" time="120" tween="sine" condition="Control.HasFocus(11032)">Conditional</animation>
+					<control type="image">
+						<left>6</left><top>6</top><width>64</width><height>64</height>
+						<texture>rate_star_off.png</texture>
+						<colordiffuse>80FFFFFF</colordiffuse>
+						<visible>!Integer.IsGreaterOrEqual(Window().Property(rating.value),3)</visible>
+					</control>
+					<control type="image">
+						<left>6</left><top>6</top><width>64</width><height>64</height>
+						<texture>rate_star_on.png</texture>
+						<colordiffuse>FFFFBF00</colordiffuse>
+						<visible>Integer.IsGreaterOrEqual(Window().Property(rating.value),3)</visible>
+					</control>
+					<control type="button" id="11032">
+						<width>76</width>
+						<height>76</height>
+						<texturefocus/>
+						<texturenofocus/>
+						<label>3</label>
+						<textcolor>00FFFFFF</textcolor>
+						<focusedcolor>00FFFFFF</focusedcolor>
+						<onleft>11031</onleft>
+						<onright>11033</onright>
+						<onup>9001</onup>
+						<ondown>9001</ondown>
+					</control>
+				</control>
+				<control type="group">
+					<left>228</left>
+					<width>76</width>
+					<height>76</height>
+					<animation effect="zoom" start="100" end="122" center="auto" time="120" tween="sine" condition="Control.HasFocus(11033)">Conditional</animation>
+					<control type="image">
+						<left>6</left><top>6</top><width>64</width><height>64</height>
+						<texture>rate_star_off.png</texture>
+						<colordiffuse>80FFFFFF</colordiffuse>
+						<visible>!Integer.IsGreaterOrEqual(Window().Property(rating.value),4)</visible>
+					</control>
+					<control type="image">
+						<left>6</left><top>6</top><width>64</width><height>64</height>
+						<texture>rate_star_on.png</texture>
+						<colordiffuse>FFFFBF00</colordiffuse>
+						<visible>Integer.IsGreaterOrEqual(Window().Property(rating.value),4)</visible>
+					</control>
+					<control type="button" id="11033">
+						<width>76</width>
+						<height>76</height>
+						<texturefocus/>
+						<texturenofocus/>
+						<label>4</label>
+						<textcolor>00FFFFFF</textcolor>
+						<focusedcolor>00FFFFFF</focusedcolor>
+						<onleft>11032</onleft>
+						<onright>11034</onright>
+						<onup>9001</onup>
+						<ondown>9001</ondown>
+					</control>
+				</control>
+				<control type="group">
+					<left>304</left>
+					<width>76</width>
+					<height>76</height>
+					<animation effect="zoom" start="100" end="122" center="auto" time="120" tween="sine" condition="Control.HasFocus(11034)">Conditional</animation>
+					<control type="image">
+						<left>6</left><top>6</top><width>64</width><height>64</height>
+						<texture>rate_star_off.png</texture>
+						<colordiffuse>80FFFFFF</colordiffuse>
+						<visible>!Integer.IsGreaterOrEqual(Window().Property(rating.value),5)</visible>
+					</control>
+					<control type="image">
+						<left>6</left><top>6</top><width>64</width><height>64</height>
+						<texture>rate_star_on.png</texture>
+						<colordiffuse>FFFFBF00</colordiffuse>
+						<visible>Integer.IsGreaterOrEqual(Window().Property(rating.value),5)</visible>
+					</control>
+					<control type="button" id="11034">
+						<width>76</width>
+						<height>76</height>
+						<texturefocus/>
+						<texturenofocus/>
+						<label>5</label>
+						<textcolor>00FFFFFF</textcolor>
+						<focusedcolor>00FFFFFF</focusedcolor>
+						<onleft>11033</onleft>
+						<onright>11035</onright>
+						<onup>9001</onup>
+						<ondown>9001</ondown>
+					</control>
+				</control>
+				<control type="group">
+					<left>380</left>
+					<width>76</width>
+					<height>76</height>
+					<animation effect="zoom" start="100" end="122" center="auto" time="120" tween="sine" condition="Control.HasFocus(11035)">Conditional</animation>
+					<control type="image">
+						<left>6</left><top>6</top><width>64</width><height>64</height>
+						<texture>rate_star_off.png</texture>
+						<colordiffuse>80FFFFFF</colordiffuse>
+						<visible>!Integer.IsGreaterOrEqual(Window().Property(rating.value),6)</visible>
+					</control>
+					<control type="image">
+						<left>6</left><top>6</top><width>64</width><height>64</height>
+						<texture>rate_star_on.png</texture>
+						<colordiffuse>FFFFBF00</colordiffuse>
+						<visible>Integer.IsGreaterOrEqual(Window().Property(rating.value),6)</visible>
+					</control>
+					<control type="button" id="11035">
+						<width>76</width>
+						<height>76</height>
+						<texturefocus/>
+						<texturenofocus/>
+						<label>6</label>
+						<textcolor>00FFFFFF</textcolor>
+						<focusedcolor>00FFFFFF</focusedcolor>
+						<onleft>11034</onleft>
+						<onright>11036</onright>
+						<onup>9001</onup>
+						<ondown>9001</ondown>
+					</control>
+				</control>
+				<control type="group">
+					<left>456</left>
+					<width>76</width>
+					<height>76</height>
+					<animation effect="zoom" start="100" end="122" center="auto" time="120" tween="sine" condition="Control.HasFocus(11036)">Conditional</animation>
+					<control type="image">
+						<left>6</left><top>6</top><width>64</width><height>64</height>
+						<texture>rate_star_off.png</texture>
+						<colordiffuse>80FFFFFF</colordiffuse>
+						<visible>!Integer.IsGreaterOrEqual(Window().Property(rating.value),7)</visible>
+					</control>
+					<control type="image">
+						<left>6</left><top>6</top><width>64</width><height>64</height>
+						<texture>rate_star_on.png</texture>
+						<colordiffuse>FFFFBF00</colordiffuse>
+						<visible>Integer.IsGreaterOrEqual(Window().Property(rating.value),7)</visible>
+					</control>
+					<control type="button" id="11036">
+						<width>76</width>
+						<height>76</height>
+						<texturefocus/>
+						<texturenofocus/>
+						<label>7</label>
+						<textcolor>00FFFFFF</textcolor>
+						<focusedcolor>00FFFFFF</focusedcolor>
+						<onleft>11035</onleft>
+						<onright>11037</onright>
+						<onup>9001</onup>
+						<ondown>9001</ondown>
+					</control>
+				</control>
+				<control type="group">
+					<left>532</left>
+					<width>76</width>
+					<height>76</height>
+					<animation effect="zoom" start="100" end="122" center="auto" time="120" tween="sine" condition="Control.HasFocus(11037)">Conditional</animation>
+					<control type="image">
+						<left>6</left><top>6</top><width>64</width><height>64</height>
+						<texture>rate_star_off.png</texture>
+						<colordiffuse>80FFFFFF</colordiffuse>
+						<visible>!Integer.IsGreaterOrEqual(Window().Property(rating.value),8)</visible>
+					</control>
+					<control type="image">
+						<left>6</left><top>6</top><width>64</width><height>64</height>
+						<texture>rate_star_on.png</texture>
+						<colordiffuse>FFFFBF00</colordiffuse>
+						<visible>Integer.IsGreaterOrEqual(Window().Property(rating.value),8)</visible>
+					</control>
+					<control type="button" id="11037">
+						<width>76</width>
+						<height>76</height>
+						<texturefocus/>
+						<texturenofocus/>
+						<label>8</label>
+						<textcolor>00FFFFFF</textcolor>
+						<focusedcolor>00FFFFFF</focusedcolor>
+						<onleft>11036</onleft>
+						<onright>11038</onright>
+						<onup>9001</onup>
+						<ondown>9001</ondown>
+					</control>
+				</control>
+				<control type="group">
+					<left>608</left>
+					<width>76</width>
+					<height>76</height>
+					<animation effect="zoom" start="100" end="122" center="auto" time="120" tween="sine" condition="Control.HasFocus(11038)">Conditional</animation>
+					<control type="image">
+						<left>6</left><top>6</top><width>64</width><height>64</height>
+						<texture>rate_star_off.png</texture>
+						<colordiffuse>80FFFFFF</colordiffuse>
+						<visible>!Integer.IsGreaterOrEqual(Window().Property(rating.value),9)</visible>
+					</control>
+					<control type="image">
+						<left>6</left><top>6</top><width>64</width><height>64</height>
+						<texture>rate_star_on.png</texture>
+						<colordiffuse>FFFFBF00</colordiffuse>
+						<visible>Integer.IsGreaterOrEqual(Window().Property(rating.value),9)</visible>
+					</control>
+					<control type="button" id="11038">
+						<width>76</width>
+						<height>76</height>
+						<texturefocus/>
+						<texturenofocus/>
+						<label>9</label>
+						<textcolor>00FFFFFF</textcolor>
+						<focusedcolor>00FFFFFF</focusedcolor>
+						<onleft>11037</onleft>
+						<onright>11039</onright>
+						<onup>9001</onup>
+						<ondown>9001</ondown>
+					</control>
+				</control>
+				<control type="group">
+					<left>684</left>
+					<width>76</width>
+					<height>76</height>
+					<animation effect="zoom" start="100" end="122" center="auto" time="120" tween="sine" condition="Control.HasFocus(11039)">Conditional</animation>
+					<control type="image">
+						<left>6</left><top>6</top><width>64</width><height>64</height>
+						<texture>rate_star_off.png</texture>
+						<colordiffuse>80FFFFFF</colordiffuse>
+						<visible>!Integer.IsGreaterOrEqual(Window().Property(rating.value),10)</visible>
+					</control>
+					<control type="image">
+						<left>6</left><top>6</top><width>64</width><height>64</height>
+						<texture>rate_star_on.png</texture>
+						<colordiffuse>FFFFBF00</colordiffuse>
+						<visible>Integer.IsGreaterOrEqual(Window().Property(rating.value),10)</visible>
+					</control>
+					<control type="button" id="11039">
+						<width>76</width>
+						<height>76</height>
+						<texturefocus/>
+						<texturenofocus/>
+						<label>10</label>
+						<textcolor>00FFFFFF</textcolor>
+						<focusedcolor>00FFFFFF</focusedcolor>
+						<onleft>11038</onleft>
+						<onright>11030</onright>
+						<onup>9001</onup>
+						<ondown>9001</ondown>
+					</control>
+				</control>
+			</control>
+
+			<control type="label">
+				<left>340</left>
+				<top>262</top>
+				<width>760</width>
+				<height>50</height>
+				<font>font37</font>
+				<textcolor>FFFFFFFF</textcolor>
+				<aligny>center</aligny>
+				<label>[COLOR FFFFBF00][B]$INFO[Window().Property(rating.value)][/B][/COLOR][COLOR 99FFFFFF]/10[/COLOR]   $INFO[Window().Property(rating.caption)]</label>
+				<visible>Integer.IsGreater(Window().Property(rating.value),0)</visible>
+			</control>
+
+			<control type="button" id="9001">
+				<left>340</left>
+				<top>346</top>
+				<width>240</width>
+				<height>64</height>
+				<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+				<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+				<label>$ADDON[plugin.video.prism 31479]</label>
+				<font>font12</font>
+				<align>center</align>
+				<aligny>center</aligny>
+				<textcolor>CCFFFFFF</textcolor>
+				<focusedcolor>FF141414</focusedcolor>
+				<onleft>9002</onleft>
+				<onright>9002</onright>
+				<onup>11034</onup>
+				<ondown>11034</ondown>
+			</control>
+			<control type="button" id="9002">
+				<left>600</left>
+				<top>346</top>
+				<width>300</width>
+				<height>64</height>
+				<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+				<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+				<label>$ADDON[plugin.video.prism 30758]</label>
+				<font>font12</font>
+				<align>center</align>
+				<aligny>center</aligny>
+				<textcolor>CCFFFFFF</textcolor>
+				<focusedcolor>FF141414</focusedcolor>
+				<onleft>9001</onleft>
+				<onright>9001</onright>
+				<onup>11034</onup>
+				<ondown>11034</ondown>
+				<visible>!String.IsEmpty(Window().Property(rating.stored))</visible>
+			</control>
+		</control>
+	</controls>
+</window>

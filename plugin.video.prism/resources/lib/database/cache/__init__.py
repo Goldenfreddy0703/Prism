@@ -451,6 +451,7 @@ def use_cache(cache_hours=12):
                     return fresh_result
                 if func.__name__ in (
                     "get_tv_episodes", "get_anime_episodes", "get_tmdb_genres", "_simkl_lookup_by_tmdb_cached",
+                    "fetch_json", "get_anime_timetable",  # Simkl CDN files, AnimeSchedule
                     "_fetch_segments",  # IntroDB/AniSkip: errors and "no data" both return []
                 ) and not fresh_result:  # a failed lookup must not stick for the whole cache period
                     return fresh_result

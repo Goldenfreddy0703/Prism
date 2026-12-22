@@ -1,3 +1,14 @@
+Changelog 5.0.87
+[NEW] Release Calendar — rebuilt from scratch, with movies, TV shows and anime in one window: a strip of days covering about five weeks, live countdowns, plot, genres, network and ratings (Simkl, IMDb, MyAnimeList), and badges for premieres and finales. It opens in a few seconds
+[NEW] Release Calendar — filters: All, Popular and My List, plus Sub and Dub for anime. Raw, sub and dub times are shown side by side (sub and dub times from AnimeSchedule.net, this week and next)
+[NEW] Release Calendar — press Menu on a title for the Simkl options (add to a list, rate) without leaving the calendar
+[NEW] Simkl star rating window — "Rate on Simkl" now shows ten stars, with a button to clear a rating you already gave. Prism can also ask for a rating when you finish a movie or a completed show: turn on "Ask for a rating when finished" in Settings > Accounts > Simkl (off by default)
+[BUG] Calendar — picking a title opens it again instead of failing
+[BUG] Rating an episode now rates its show under the show's name, and rating a show you already completed no longer changes the watched dates of its episodes
+[BUG] Movies — finishing a movie counts as one play instead of two, and Watch History no longer hides movies you have watched more than once
+[BUG] Discover and calendar lists no longer stay empty for hours after a failed download from Simkl
+[IMPROVEMENT] The MDBList settings are gone: only the old calendar used them, and the new one gets its ratings from Simkl
+
 Changelog 5.0.86
 [BUG] Next Up and Watching — a show no longer disappears from both lists after you play its next episode while more episodes are left (Haunted Hotel: playing S1 E8 now brings up S1 E9)
 [BUG] Next Up — when you catch up on a show that is still airing, it stays in Watching instead of moving to Completed, and its new episodes show up once they air

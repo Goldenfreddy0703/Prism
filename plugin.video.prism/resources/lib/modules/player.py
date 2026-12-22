@@ -104,6 +104,7 @@ class PrismPlayer(xbmc.Player):
         self.last_attempted_scrobble_stop = 0
         self.last_attempted_scrobble_pause = 0
         self.marked_watched = False
+        self.ask_rating = False
         self.dialogs_triggered = False
         self.pre_scrape_initiated = False
         self.playback_timestamp = 0
@@ -179,6 +180,7 @@ class PrismPlayer(xbmc.Player):
         self.scrobbled = False
         self.scrobble_started = False
         self.marked_watched = False
+        self.ask_rating = False
         self.resumed = False
         self.dialogs_triggered = False
         self.pre_scrape_initiated = False
@@ -508,6 +510,18 @@ class PrismPlayer(xbmc.Player):
         self._handle_bookmark()
         self._simkl_stop_watching()
         self._simkl_mark_playing_item_watched()
+        if self.ask_rating and not g.abort_requested():
+            from resources.lib.simkl.ids import encode_action_args, show_id_from_info
+
+            self.ask_rating = False
+            info = self.item_information["info"]
+            is_episode = self.mediatype == "episode"  # Simkl rates the show, and an episode row can be missing.
+            args = encode_action_args({
+                "mediatype": "tvshow" if is_episode else "movie",
+                "simkl_id": show_id_from_info(info) if is_episode else self.simkl_id,
+                "catalog": info.get("catalog"),
+            })
+            xbmc.executebuiltin(f'RunPlugin("plugin://plugin.video.prism/?action=rateFinished&action_args={args}")')
         if g.get_bool_setting("general.force.widget.refresh.playback"):
             g.trigger_widget_refresh()
 
@@ -705,8 +719,15 @@ class PrismPlayer(xbmc.Player):
             movie_db.mark_movie_watched(self.simkl_id)
             movie_db.stamp_local_playback(self.simkl_id, self.mediatype)
         from resources.lib.simkl.library_status import apply_local_status_after_watch
+        from resources.lib.simkl.ratings import should_ask, stored_status_and_rating
 
+        ask_setting = self.simkl_enabled and g.get_bool_setting("simkl.rateWhenFinished")
+        status_before = stored_status_and_rating(self.item_information)[0] if ask_setting else None
         apply_local_status_after_watch(self.item_information)
+        if ask_setting:  # The dialog itself opens in _end_playback; this can run mid-video.
+            self.ask_rating = should_ask(
+                self.mediatype, status_before, *stored_status_and_rating(self.item_information)
+            )
         try:
             from resources.lib.simkl.watch_toggle import clear_watch_paint_caches
 

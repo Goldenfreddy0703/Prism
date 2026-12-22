@@ -160,17 +160,17 @@ def dispatch(params):
         DiscoverRenderer().render_list(g.REQUEST_PARAMS.get("catalog"), g.REQUEST_PARAMS.get("list_id"))
 
     elif action == "animeAiringCalendar":
-        from resources.lib.calendar.simkl_calendar import open_calendar
+        from resources.lib.calendar.release_calendar import open_calendar
 
         open_calendar("anime")
 
     elif action == "tvAiringCalendar":
-        from resources.lib.calendar.simkl_calendar import open_calendar
+        from resources.lib.calendar.release_calendar import open_calendar
 
         open_calendar("tv")
 
     elif action == "movieAiringCalendar":
-        from resources.lib.calendar.simkl_calendar import open_calendar
+        from resources.lib.calendar.release_calendar import open_calendar
 
         open_calendar("movie")
 
@@ -1044,6 +1044,12 @@ def dispatch(params):
             player_dialogs.display_dialog()
         finally:
             del player_dialogs
+
+    elif action == "rateFinished":
+        from resources.lib.common import tools
+        from resources.lib.simkl.ratings import open_rating_dialog
+
+        open_rating_dialog(tools.get_item_information(action_args), after_playback=True)
 
     elif action == "showSkipSegment":
         from resources.lib.gui.windows.skip_segment import SkipSegment

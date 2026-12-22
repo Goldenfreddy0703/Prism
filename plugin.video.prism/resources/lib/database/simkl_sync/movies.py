@@ -94,7 +94,7 @@ class SimklSyncDatabase(database.SimklSyncDatabase):
             FROM movies AS m
                      LEFT JOIN movies_meta AS meta
                                ON m.simkl_id = meta.id AND meta.type = 'simkl'
-            WHERE watched = 1
+            WHERE watched > 0
             ORDER BY last_watched_at DESC
             LIMIT {self.page_limit} OFFSET {self.page_limit * (page - 1)}
             """

@@ -13,11 +13,14 @@ SIMKL_CDN_BASE = "https://data.simkl.in"
 # Trending and DVD files change on a daily cycle. Keep the download for a day
 # so discover lists reuse it instead of pulling the full catalog again.
 TRENDING_CACHE_HOURS = 24
+CALENDAR_CACHE_HOURS = 6  # Simkl rebuilds the calendar files every 6 hours
 
 
 def cache_hours_for_path(path: str) -> int:
     if path.startswith("/discover/trending/") or path.startswith("/discover/dvd/"):
         return TRENDING_CACHE_HOURS
+    if path.startswith("/calendar/"):
+        return CALENDAR_CACHE_HOURS
     return 1
 
 
@@ -77,27 +80,6 @@ class SimklCDN:
             "tv": "/calendar/v2/tv.json",
             "anime": "/calendar/v2/anime.json",
         }
-        path = paths.get(catalog)
-        if not path:
-            return {"calendar": [], "metadata": {}}
-        data = self.fetch_json(path)
-        if isinstance(data, dict) and isinstance(data.get("calendar"), list):
-            metadata = data.get("metadata")
-            return {
-                "calendar": data["calendar"],
-                "metadata": metadata if isinstance(metadata, dict) else {},
-            }
-        if isinstance(data, list):
-            return {"calendar": data, "metadata": {}}
-        return {"calendar": [], "metadata": {}}
-
-    def calendar_list(self, catalog: str) -> list:
-        """Flatten v2 calendar bundle into legacy row dicts (calendar entry + show metadata)."""
-        from resources.lib.calendar.simkl_calendar import merge_v2_calendar_rows
-
-        bundle = self.calendar_bundle(catalog)
-        return merge_v2_calendar_rows(
-            bundle.get("calendar") or [],
-            bundle.get("metadata") or {},
-            catalog,
-        )
+        path = paths[catalog]
+        data = self.fetch_json(path, cache_hours=cache_hours_for_path(path))
+        return data if isinstance(data, dict) else {}

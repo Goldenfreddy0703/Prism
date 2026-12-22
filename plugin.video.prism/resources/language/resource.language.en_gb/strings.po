@@ -4257,7 +4257,7 @@ msgid "current: {}"
 msgstr "current: {}"
 
 #: /resources/lib/gui/simkl_context_menu.py
-msgctxt "#30760"
+msgctxt "#31490"
 msgid "Rated {} out of 10 on Simkl"
 msgstr "Rated {} out of 10 on Simkl"
 
@@ -4766,11 +4766,6 @@ msgid "Base List Type for Anime Genres"
 msgstr "Base List Type for Anime Genres"
 
 #: /resources/settings.xml
-msgctxt "#30888"
-msgid "MDBList API Key"
-msgstr "MDBList API Key"
-
-#: /resources/settings.xml
 msgctxt "#30889"
 msgid "Treat episodes that air today as unaired until tomorrow. Affects Hide Unaired, Next Up, and red labels in lists."
 msgstr "Treat episodes that air today as unaired until tomorrow. Affects Hide Unaired, Next Up, and red labels in lists."
@@ -5110,10 +5105,6 @@ msgctxt "#30957"
 msgid "Enable Fanart.tv artwork"
 msgstr "Enable Fanart.tv artwork"
 
-msgctxt "#30958"
-msgid "Enable MDBList metadata"
-msgstr "Enable MDBList for calendar"
-
 msgctxt "#30959"
 msgid "TMDB metadata is disabled in settings"
 msgstr "TMDB browse features are disabled in settings"
@@ -5129,14 +5120,6 @@ msgstr "Fetch cast and artwork from TVDB when Simkl data is incomplete. Title, p
 msgctxt "#30962"
 msgid "Fetch disc art, landscape, and character art from Fanart.tv. Disabling stops all Fanart.tv requests; clearlogo, clearart, and banner remain available from TMDB or TVDB."
 msgstr "Fetch disc art, landscape, and character art from Fanart.tv. Disabling stops all Fanart.tv requests; clearlogo, clearart, and banner remain available from TMDB or TVDB."
-
-msgctxt "#30963"
-msgid "Use MDBList for weekly airing calendar ratings and plot gap-fill. Does not affect browse or discover lists."
-msgstr "Use MDBList for weekly airing calendar ratings and plot gap-fill. Does not affect browse or discover lists."
-
-msgctxt "#30964"
-msgid "MDBList metadata is disabled in settings"
-msgstr "MDBList metadata is disabled in settings"
 
 msgctxt "#30965"
 msgid "When the chosen provider is disabled, Prism uses the next available source, then Simkl artwork. Fanart.tv as a source requires Enable Fanart.tv artwork."
@@ -7005,3 +6988,123 @@ msgstr "Hides shows with every aired episode watched."
 msgctxt "#31476"
 msgid "Also hides shows with the latest episode watched, even if older ones were skipped."
 msgstr "Also hides shows with the latest episode watched, even if older ones were skipped."
+
+msgctxt "#31477"
+msgid "Ask for a rating when finished"
+msgstr "Ask for a rating when finished"
+
+msgctxt "#31478"
+msgid "Opens the Simkl star rating when you finish a movie, or the last episode of a show or anime. Titles you already rated are skipped."
+msgstr "Opens the Simkl star rating when you finish a movie, or the last episode of a show or anime. Titles you already rated are skipped."
+
+msgctxt "#31479"
+msgid "Not now"
+msgstr "Not now"
+
+msgctxt "#31480"
+msgid "Terrible"
+msgstr "Terrible"
+
+msgctxt "#31481"
+msgid "Very bad"
+msgstr "Very bad"
+
+msgctxt "#31482"
+msgid "Bad"
+msgstr "Bad"
+
+msgctxt "#31483"
+msgid "Poor"
+msgstr "Poor"
+
+msgctxt "#31484"
+msgid "Average"
+msgstr "Average"
+
+msgctxt "#31485"
+msgid "Fair"
+msgstr "Fair"
+
+msgctxt "#31486"
+msgid "Good"
+msgstr "Good"
+
+msgctxt "#31487"
+msgid "Great"
+msgstr "Great"
+
+msgctxt "#31488"
+msgid "Superb"
+msgstr "Superb"
+
+msgctxt "#31489"
+msgid "Masterpiece"
+msgstr "Masterpiece"
+
+msgctxt "#31500"
+msgid "Release Calendar"
+msgstr "Release Calendar"
+
+msgctxt "#31501"
+msgid "My List"
+msgstr "My List"
+
+msgctxt "#31502"
+msgid "Sub"
+msgstr "Sub"
+
+msgctxt "#31503"
+msgid "Tomorrow"
+msgstr "Tomorrow"
+
+msgctxt "#31504"
+msgid "Out now"
+msgstr "Out now"
+
+msgctxt "#31505"
+msgid "Airing now"
+msgstr "Airing now"
+
+msgctxt "#31506"
+msgid "Premiere"
+msgstr "Premiere"
+
+msgctxt "#31507"
+msgid "Mid-season finale"
+msgstr "Mid-season finale"
+
+msgctxt "#31508"
+msgid "Season finale"
+msgstr "Season finale"
+
+msgctxt "#31509"
+msgid "Series finale"
+msgstr "Series finale"
+
+msgctxt "#31510"
+msgid "Nothing scheduled here"
+msgstr "Nothing scheduled here"
+
+msgctxt "#31511"
+msgid "Dub"
+msgstr "Dub"
+
+msgctxt "#31512"
+msgid "All"
+msgstr "All"
+
+msgctxt "#31513"
+msgid "Sub and dub times: AnimeSchedule.net"
+msgstr "Sub and dub times: AnimeSchedule.net"
+
+msgctxt "#31514"
+msgid "Could not load this title from Simkl"
+msgstr "Could not load this title from Simkl"
+
+msgctxt "#31515"
+msgid "Could not load the calendar. Please try again later."
+msgstr "Could not load the calendar. Please try again later."
+
+msgctxt "#31516"
+msgid "OK: open    Menu: Simkl options"
+msgstr "OK: open    Menu: Simkl options"

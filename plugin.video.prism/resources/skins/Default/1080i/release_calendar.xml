@@ -1,0 +1,1012 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Release calendar (gui/windows/calendar_window.py). 3001-3003 catalog tabs, 4001-4005 filters, 2000 days, 1000 titles.
+     Colours: Simkl brand kit (orange FFBF00, ink 141414, canvas 0C0F11). -->
+<window>
+	<defaultcontrol>3002</defaultcontrol>
+	<coordinates>
+		<left>0</left>
+		<top>0</top>
+		<width>1920</width>
+		<height>1080</height>
+	</coordinates>
+	<controls>
+		<control type="image">
+			<left>0</left>
+			<top>0</top>
+			<width>1920</width>
+			<height>1080</height>
+			<texture>white.png</texture>
+			<colordiffuse>FF0C0F11</colordiffuse>
+		</control>
+		<control type="image">
+			<width>1920</width>
+			<height>1080</height>
+			<aspectratio>scale</aspectratio>
+			<fadetime>300</fadetime>
+			<texture background="true">$INFO[Container(1000).ListItem.Art(fanart)]</texture>
+			<colordiffuse>1CFFFFFF</colordiffuse>
+		</control>
+		<!-- Header: title, catalogs, filters -->
+		<control type="label">
+			<left>80</left>
+			<top>36</top>
+			<width>400</width>
+			<height>52</height>
+			<font>font37</font>
+			<textcolor>FFFFFFFF</textcolor>
+			<align>left</align>
+			<aligny>center</aligny>
+			<label>[B]$ADDON[plugin.video.prism 31500][/B]</label>
+		</control>
+		<control type="grouplist">
+			<left>490</left>
+			<top>36</top>
+			<width>560</width>
+			<height>52</height>
+			<orientation>horizontal</orientation>
+			<itemgap>8</itemgap>
+			<align>left</align>
+			<usecontrolcoords>true</usecontrolcoords>
+			<control type="group">
+				<width>160</width>
+				<height>52</height>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>160</width>
+					<height>52</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>FF3A3216</colordiffuse>
+					<visible>String.IsEqual(Window().Property(calendar.catalog),movie)</visible>
+				</control>
+				<control type="button" id="3001">
+					<width>160</width>
+					<height>52</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus/>
+					<label>$ADDON[plugin.video.prism 30833]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onleft>4005</onleft>
+					<onright>3002</onright>
+					<onup>1000</onup>
+					<ondown>2000</ondown>
+				</control>
+			</control>
+			<control type="group">
+				<width>160</width>
+				<height>52</height>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>160</width>
+					<height>52</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>FF3A3216</colordiffuse>
+					<visible>String.IsEqual(Window().Property(calendar.catalog),tv)</visible>
+				</control>
+				<control type="button" id="3002">
+					<width>160</width>
+					<height>52</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus/>
+					<label>$ADDON[plugin.video.prism 30834]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onleft>3001</onleft>
+					<onright>3003</onright>
+					<onup>1000</onup>
+					<ondown>2000</ondown>
+				</control>
+			</control>
+			<control type="group">
+				<width>160</width>
+				<height>52</height>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>160</width>
+					<height>52</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>FF3A3216</colordiffuse>
+					<visible>String.IsEqual(Window().Property(calendar.catalog),anime)</visible>
+				</control>
+				<control type="button" id="3003">
+					<width>160</width>
+					<height>52</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus/>
+					<label>$ADDON[plugin.video.prism 30494]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onleft>3002</onleft>
+					<onright>4001</onright>
+					<onup>1000</onup>
+					<ondown>2000</ondown>
+				</control>
+			</control>
+		</control>
+		<control type="grouplist">
+			<left>1080</left>
+			<top>36</top>
+			<width>760</width>
+			<height>52</height>
+			<orientation>horizontal</orientation>
+			<itemgap>8</itemgap>
+			<align>right</align>
+			<usecontrolcoords>true</usecontrolcoords>
+			<control type="group">
+				<width>130</width>
+				<height>52</height>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>130</width>
+					<height>52</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>FF3A3216</colordiffuse>
+					<visible>String.IsEqual(Window().Property(calendar.filter),all)</visible>
+				</control>
+				<control type="button" id="4001">
+					<width>130</width>
+					<height>52</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus/>
+					<label>$ADDON[plugin.video.prism 31512]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onleft>3003</onleft>
+					<onright>4002</onright>
+					<onup>1000</onup>
+					<ondown>2000</ondown>
+				</control>
+			</control>
+			<control type="group">
+				<width>150</width>
+				<height>52</height>
+				<visible>!String.IsEqual(Window().Property(calendar.catalog),anime)</visible>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>150</width>
+					<height>52</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>FF3A3216</colordiffuse>
+					<visible>String.IsEqual(Window().Property(calendar.filter),popular)</visible>
+				</control>
+				<control type="button" id="4002">
+					<width>150</width>
+					<height>52</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus/>
+					<label>$ADDON[plugin.video.prism 30660]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onleft>4001</onleft>
+					<onright>4003</onright>
+					<onup>1000</onup>
+					<ondown>2000</ondown>
+				</control>
+			</control>
+			<control type="group">
+				<width>150</width>
+				<height>52</height>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>150</width>
+					<height>52</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>FF3A3216</colordiffuse>
+					<visible>String.IsEqual(Window().Property(calendar.filter),mine)</visible>
+				</control>
+				<control type="button" id="4003">
+					<width>150</width>
+					<height>52</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus/>
+					<label>$ADDON[plugin.video.prism 31501]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onleft>4002</onleft>
+					<onright>4004</onright>
+					<onup>1000</onup>
+					<ondown>2000</ondown>
+				</control>
+			</control>
+			<control type="group">
+				<width>110</width>
+				<height>52</height>
+				<visible>String.IsEqual(Window().Property(calendar.catalog),anime)</visible>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>110</width>
+					<height>52</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>FF3A3216</colordiffuse>
+					<visible>String.IsEqual(Window().Property(calendar.filter),sub)</visible>
+				</control>
+				<control type="button" id="4004">
+					<width>110</width>
+					<height>52</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus/>
+					<label>$ADDON[plugin.video.prism 31502]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onleft>4003</onleft>
+					<onright>4005</onright>
+					<onup>1000</onup>
+					<ondown>2000</ondown>
+				</control>
+			</control>
+			<control type="group">
+				<width>110</width>
+				<height>52</height>
+				<visible>String.IsEqual(Window().Property(calendar.catalog),anime)</visible>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>110</width>
+					<height>52</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>FF3A3216</colordiffuse>
+					<visible>String.IsEqual(Window().Property(calendar.filter),dub)</visible>
+				</control>
+				<control type="button" id="4005">
+					<width>110</width>
+					<height>52</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus/>
+					<label>$ADDON[plugin.video.prism 31511]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onleft>4004</onleft>
+					<onright>3001</onright>
+					<onup>1000</onup>
+					<ondown>2000</ondown>
+				</control>
+			</control>
+		</control>
+		<!-- Days -->
+		<control type="list" id="2000">
+			<left>76</left>
+			<top>116</top>
+			<width>1764</width>
+			<height>92</height>
+			<orientation>horizontal</orientation>
+			<scrolltime tween="sine" easing="out">200</scrolltime>
+			<onup>3002</onup>
+			<ondown>1000</ondown>
+			<onleft>2000</onleft>
+			<onright>2000</onright>
+			<itemlayout width="110" height="92">
+				<control type="image">
+					<left>4</left>
+					<top>0</top>
+					<width>102</width>
+					<height>92</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>66222629</colordiffuse>
+				</control>
+				<control type="label">
+					<left>4</left>
+					<top>8</top>
+					<width>102</width>
+					<height>24</height>
+					<font>font10</font>
+					<textcolor>99FFFFFF</textcolor>
+					<align>center</align>
+					<aligny>center</aligny>
+					<label>$INFO[ListItem.Label]</label>
+					<visible>String.IsEmpty(ListItem.Property(today))</visible>
+				</control>
+				<control type="label">
+					<left>4</left>
+					<top>8</top>
+					<width>102</width>
+					<height>24</height>
+					<font>font10</font>
+					<textcolor>FFFFBF00</textcolor>
+					<align>center</align>
+					<aligny>center</aligny>
+					<label>[B]$ADDON[plugin.video.prism 31331][/B]</label>
+					<visible>!String.IsEmpty(ListItem.Property(today))</visible>
+				</control>
+				<control type="label">
+					<left>4</left>
+					<top>32</top>
+					<width>102</width>
+					<height>30</height>
+					<font>font12</font>
+					<textcolor>FFFFFFFF</textcolor>
+					<align>center</align>
+					<aligny>center</aligny>
+					<label>[B]$INFO[ListItem.Property(day)][/B] $INFO[ListItem.Property(month)]</label>
+				</control>
+				<control type="label">
+					<left>4</left>
+					<top>62</top>
+					<width>102</width>
+					<height>24</height>
+					<font>font10</font>
+					<textcolor>99FFFFFF</textcolor>
+					<align>center</align>
+					<aligny>center</aligny>
+					<label>$INFO[ListItem.Property(count)]</label>
+				</control>
+			</itemlayout>
+			<focusedlayout width="110" height="92">
+				<control type="image">
+					<left>4</left>
+					<top>0</top>
+					<width>102</width>
+					<height>92</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>FFFFBF00</colordiffuse>
+					<visible>Control.HasFocus(2000)</visible>
+				</control>
+				<control type="image">
+					<left>4</left>
+					<top>0</top>
+					<width>102</width>
+					<height>92</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>FF3A3216</colordiffuse>
+					<visible>!Control.HasFocus(2000)</visible>
+				</control>
+				<control type="label">
+					<left>4</left>
+					<top>8</top>
+					<width>102</width>
+					<height>24</height>
+					<font>font10</font>
+					<textcolor>CC141414</textcolor>
+					<align>center</align>
+					<aligny>center</aligny>
+					<label>$INFO[ListItem.Label]</label>
+					<visible>String.IsEmpty(ListItem.Property(today)) + Control.HasFocus(2000)</visible>
+				</control>
+				<control type="label">
+					<left>4</left>
+					<top>8</top>
+					<width>102</width>
+					<height>24</height>
+					<font>font10</font>
+					<textcolor>FF141414</textcolor>
+					<align>center</align>
+					<aligny>center</aligny>
+					<label>[B]$ADDON[plugin.video.prism 31331][/B]</label>
+					<visible>!String.IsEmpty(ListItem.Property(today)) + Control.HasFocus(2000)</visible>
+				</control>
+				<control type="label">
+					<left>4</left>
+					<top>32</top>
+					<width>102</width>
+					<height>30</height>
+					<font>font12</font>
+					<textcolor>FF141414</textcolor>
+					<align>center</align>
+					<aligny>center</aligny>
+					<label>[B]$INFO[ListItem.Property(day)][/B] $INFO[ListItem.Property(month)]</label>
+					<visible>Control.HasFocus(2000)</visible>
+				</control>
+				<control type="label">
+					<left>4</left>
+					<top>62</top>
+					<width>102</width>
+					<height>24</height>
+					<font>font10</font>
+					<textcolor>CC141414</textcolor>
+					<align>center</align>
+					<aligny>center</aligny>
+					<label>$INFO[ListItem.Property(count)]</label>
+					<visible>Control.HasFocus(2000)</visible>
+				</control>
+				<control type="label">
+					<left>4</left>
+					<top>8</top>
+					<width>102</width>
+					<height>24</height>
+					<font>font10</font>
+					<textcolor>99FFFFFF</textcolor>
+					<align>center</align>
+					<aligny>center</aligny>
+					<label>$INFO[ListItem.Label]</label>
+					<visible>String.IsEmpty(ListItem.Property(today)) + !Control.HasFocus(2000)</visible>
+				</control>
+				<control type="label">
+					<left>4</left>
+					<top>8</top>
+					<width>102</width>
+					<height>24</height>
+					<font>font10</font>
+					<textcolor>FFFFBF00</textcolor>
+					<align>center</align>
+					<aligny>center</aligny>
+					<label>[B]$ADDON[plugin.video.prism 31331][/B]</label>
+					<visible>!String.IsEmpty(ListItem.Property(today)) + !Control.HasFocus(2000)</visible>
+				</control>
+				<control type="label">
+					<left>4</left>
+					<top>32</top>
+					<width>102</width>
+					<height>30</height>
+					<font>font12</font>
+					<textcolor>FFFFFFFF</textcolor>
+					<align>center</align>
+					<aligny>center</aligny>
+					<label>[B]$INFO[ListItem.Property(day)][/B] $INFO[ListItem.Property(month)]</label>
+					<visible>!Control.HasFocus(2000)</visible>
+				</control>
+				<control type="label">
+					<left>4</left>
+					<top>62</top>
+					<width>102</width>
+					<height>24</height>
+					<font>font10</font>
+					<textcolor>99FFFFFF</textcolor>
+					<align>center</align>
+					<aligny>center</aligny>
+					<label>$INFO[ListItem.Property(count)]</label>
+					<visible>!Control.HasFocus(2000)</visible>
+				</control>
+			</focusedlayout>
+		</control>
+		<!-- Focused title -->
+		<control type="group">
+			<left>80</left>
+			<top>236</top>
+			<width>440</width>
+			<height>800</height>
+			<visible>Integer.IsGreater(Container(1000).NumItems,0)</visible>
+			<control type="image">
+				<left>0</left>
+				<top>0</top>
+				<width>440</width>
+				<height>248</height>
+				<aspectratio>scale</aspectratio>
+				<texture background="true">$INFO[Container(1000).ListItem.Art(fanart)]</texture>
+				<fadetime>150</fadetime>
+				<visible>!String.IsEmpty(Container(1000).ListItem.Art(fanart))</visible>
+			</control>
+			<control type="image">
+				<left>0</left>
+				<top>0</top>
+				<width>440</width>
+				<height>248</height>
+				<aspectratio>scale</aspectratio>
+				<texture background="true">$INFO[Container(1000).ListItem.Art(poster)]</texture>
+				<fadetime>150</fadetime>
+				<visible>String.IsEmpty(Container(1000).ListItem.Art(fanart))</visible>
+			</control>
+			<control type="label">
+				<left>0</left>
+				<top>262</top>
+				<width>440</width>
+				<height>46</height>
+				<font>font37</font>
+				<textcolor>FFFFFFFF</textcolor>
+				<align>left</align>
+				<aligny>center</aligny>
+				<scroll>true</scroll>
+				<label>[B]$INFO[Container(1000).ListItem.Label][/B]</label>
+			</control>
+			<control type="label">
+				<left>0</left>
+				<top>310</top>
+				<width>440</width>
+				<height>32</height>
+				<font>font12</font>
+				<textcolor>FFFFBF00</textcolor>
+				<align>left</align>
+				<aligny>center</aligny>
+				<scroll>true</scroll>
+				<label>$INFO[Container(1000).ListItem.Property(episode)]</label>
+			</control>
+			<control type="label">
+				<left>0</left>
+				<top>344</top>
+				<width>440</width>
+				<height>32</height>
+				<font>font12</font>
+				<textcolor>CCFFFFFF</textcolor>
+				<align>left</align>
+				<aligny>center</aligny>
+				<label>$INFO[Container(1000).ListItem.Property(when)]</label>
+			</control>
+			<control type="label">
+				<left>0</left>
+				<top>344</top>
+				<width>440</width>
+				<height>32</height>
+				<font>font12</font>
+				<textcolor>FFFFBF00</textcolor>
+				<align>right</align>
+				<aligny>center</aligny>
+				<label>[B]$INFO[Container(1000).ListItem.Property(countdown)][/B]</label>
+			</control>
+			<control type="label">
+				<left>0</left>
+				<top>378</top>
+				<width>440</width>
+				<height>28</height>
+				<font>font10</font>
+				<textcolor>99FFFFFF</textcolor>
+				<align>left</align>
+				<aligny>center</aligny>
+				<scroll>true</scroll>
+				<label>$INFO[Container(1000).ListItem.Property(meta)]</label>
+			</control>
+			<control type="label">
+				<left>0</left>
+				<top>406</top>
+				<width>440</width>
+				<height>28</height>
+				<font>font10</font>
+				<textcolor>99FFFFFF</textcolor>
+				<align>left</align>
+				<aligny>center</aligny>
+				<scroll>true</scroll>
+				<label>$INFO[Container(1000).ListItem.Property(genres)]</label>
+			</control>
+			<control type="grouplist">
+				<top>446</top>
+				<width>440</width>
+				<height>330</height>
+				<itemgap>14</itemgap>
+				<control type="grouplist">
+					<top>0</top>
+					<width>440</width>
+					<height>54</height>
+					<orientation>horizontal</orientation>
+					<itemgap>4</itemgap>
+					<usecontrolcoords>false</usecontrolcoords>
+					<visible>!String.IsEmpty(Container(1000).ListItem.Property(time.raw)) | !String.IsEmpty(Container(1000).ListItem.Property(time.sub)) | !String.IsEmpty(Container(1000).ListItem.Property(time.dub))</visible>
+					<control type="group">
+						<width>146</width>
+						<height>54</height>
+						<visible>!String.IsEmpty(Container(1000).ListItem.Property(time.raw))</visible>
+						<control type="image">
+							<left>0</left>
+							<top>0</top>
+							<width>142</width>
+							<height>54</height>
+							<texture border="18">rate_panel.png</texture>
+							<colordiffuse>FF22272B</colordiffuse>
+						</control>
+						<control type="label">
+							<left>0</left>
+							<top>4</top>
+							<width>142</width>
+							<height>22</height>
+							<font>font10</font>
+							<textcolor>99FFFFFF</textcolor>
+							<align>center</align>
+							<aligny>center</aligny>
+							<label>RAW</label>
+						</control>
+						<control type="label">
+							<left>0</left>
+							<top>25</top>
+							<width>142</width>
+							<height>26</height>
+							<font>font12</font>
+							<textcolor>FFFFFFFF</textcolor>
+							<align>center</align>
+							<aligny>center</aligny>
+							<label>[B]$INFO[Container(1000).ListItem.Property(time.raw)][/B]</label>
+						</control>
+					</control>
+					<control type="group">
+						<width>146</width>
+						<height>54</height>
+						<visible>!String.IsEmpty(Container(1000).ListItem.Property(time.sub))</visible>
+						<control type="image">
+							<left>0</left>
+							<top>0</top>
+							<width>142</width>
+							<height>54</height>
+							<texture border="18">rate_panel.png</texture>
+							<colordiffuse>FF22272B</colordiffuse>
+						</control>
+						<control type="label">
+							<left>0</left>
+							<top>4</top>
+							<width>142</width>
+							<height>22</height>
+							<font>font10</font>
+							<textcolor>99FFFFFF</textcolor>
+							<align>center</align>
+							<aligny>center</aligny>
+							<label>SUB</label>
+						</control>
+						<control type="label">
+							<left>0</left>
+							<top>25</top>
+							<width>142</width>
+							<height>26</height>
+							<font>font12</font>
+							<textcolor>FFFFFFFF</textcolor>
+							<align>center</align>
+							<aligny>center</aligny>
+							<label>[B]$INFO[Container(1000).ListItem.Property(time.sub)][/B]</label>
+						</control>
+					</control>
+					<control type="group">
+						<width>146</width>
+						<height>54</height>
+						<visible>!String.IsEmpty(Container(1000).ListItem.Property(time.dub))</visible>
+						<control type="image">
+							<left>0</left>
+							<top>0</top>
+							<width>142</width>
+							<height>54</height>
+							<texture border="18">rate_panel.png</texture>
+							<colordiffuse>FF22272B</colordiffuse>
+						</control>
+						<control type="label">
+							<left>0</left>
+							<top>4</top>
+							<width>142</width>
+							<height>22</height>
+							<font>font10</font>
+							<textcolor>99FFFFFF</textcolor>
+							<align>center</align>
+							<aligny>center</aligny>
+							<label>DUB</label>
+						</control>
+						<control type="label">
+							<left>0</left>
+							<top>25</top>
+							<width>142</width>
+							<height>26</height>
+							<font>font12</font>
+							<textcolor>FFFFFFFF</textcolor>
+							<align>center</align>
+							<aligny>center</aligny>
+							<label>[B]$INFO[Container(1000).ListItem.Property(time.dub)][/B]</label>
+						</control>
+					</control>
+				</control>
+				<control type="grouplist">
+					<top>0</top>
+					<width>440</width>
+					<height>36</height>
+					<orientation>horizontal</orientation>
+					<itemgap>4</itemgap>
+					<usecontrolcoords>false</usecontrolcoords>
+					<visible>!String.IsEmpty(Container(1000).ListItem.Property(rating.simkl)) | !String.IsEmpty(Container(1000).ListItem.Property(rating.imdb)) | !String.IsEmpty(Container(1000).ListItem.Property(rating.mal))</visible>
+					<control type="group">
+						<width>108</width>
+						<height>36</height>
+						<visible>!String.IsEmpty(Container(1000).ListItem.Property(rating.simkl))</visible>
+						<control type="image">
+							<left>0</left>
+							<top>3</top>
+							<width>30</width>
+							<height>30</height>
+							<texture>$INFO[Window().Property(texture.simkl)]</texture>
+							<aspectratio>keep</aspectratio>
+						</control>
+						<control type="label">
+							<left>38</left>
+							<top>0</top>
+							<width>66</width>
+							<height>36</height>
+							<font>font12</font>
+							<textcolor>FFFFFFFF</textcolor>
+							<align>left</align>
+							<aligny>center</aligny>
+							<label>[B]$INFO[Container(1000).ListItem.Property(rating.simkl)][/B]</label>
+						</control>
+					</control>
+					<control type="group">
+						<width>108</width>
+						<height>36</height>
+						<visible>!String.IsEmpty(Container(1000).ListItem.Property(rating.imdb))</visible>
+						<control type="image">
+							<left>0</left>
+							<top>3</top>
+							<width>30</width>
+							<height>30</height>
+							<texture>$INFO[Window().Property(texture.imdb)]</texture>
+							<aspectratio>keep</aspectratio>
+						</control>
+						<control type="label">
+							<left>38</left>
+							<top>0</top>
+							<width>66</width>
+							<height>36</height>
+							<font>font12</font>
+							<textcolor>FFFFFFFF</textcolor>
+							<align>left</align>
+							<aligny>center</aligny>
+							<label>[B]$INFO[Container(1000).ListItem.Property(rating.imdb)][/B]</label>
+						</control>
+					</control>
+					<control type="group">
+						<width>108</width>
+						<height>36</height>
+						<visible>!String.IsEmpty(Container(1000).ListItem.Property(rating.mal))</visible>
+						<control type="image">
+							<left>0</left>
+							<top>3</top>
+							<width>30</width>
+							<height>30</height>
+							<texture>$INFO[Window().Property(texture.mal)]</texture>
+							<aspectratio>keep</aspectratio>
+						</control>
+						<control type="label">
+							<left>38</left>
+							<top>0</top>
+							<width>66</width>
+							<height>36</height>
+							<font>font12</font>
+							<textcolor>FFFFFFFF</textcolor>
+							<align>left</align>
+							<aligny>center</aligny>
+							<label>[B]$INFO[Container(1000).ListItem.Property(rating.mal)][/B]</label>
+						</control>
+					</control>
+				</control>
+				<control type="label">
+					<left>0</left>
+					<top>0</top>
+					<width>440</width>
+					<height>30</height>
+					<font>font12</font>
+					<textcolor>FF7FD1A0</textcolor>
+					<align>left</align>
+					<aligny>center</aligny>
+					<label>[B]$INFO[Container(1000).ListItem.Property(status)][/B]</label>
+					<visible>!String.IsEmpty(Container(1000).ListItem.Property(status))</visible>
+				</control>
+				<control type="textbox">
+					<width>440</width>
+					<height>216</height>
+					<font>font12</font>
+					<textcolor>CCFFFFFF</textcolor>
+					<label>$INFO[Window().Property(calendar.plot)]</label>
+					<autoscroll delay="5000" time="2500" repeat="8000">true</autoscroll>
+				</control>
+			</control>
+		</control>
+		<!-- Titles of the day -->
+		<control type="panel" id="1000">
+			<left>560</left>
+			<top>228</top>
+			<width>1290</width>
+			<height>800</height>
+			<scrolltime tween="sine" easing="out">250</scrolltime>
+			<preloaditems>2</preloaditems>
+			<onup>2000</onup>
+			<ondown>1000</ondown>
+			<onleft>2000</onleft>
+			<onright>1000</onright>
+			<itemlayout width="215" height="400">
+				<control type="group">
+					<top>6</top>
+					<control type="image">
+						<left>6</left>
+						<top>6</top>
+						<width>194</width>
+						<height>291</height>
+						<aspectratio>scale</aspectratio>
+						<texture background="true">$INFO[ListItem.Art(poster)]</texture>
+						<fadetime>150</fadetime>
+					</control>
+					<control type="image">
+						<left>6</left>
+						<top>257</top>
+						<width>194</width>
+						<height>40</height>
+						<texture>white.png</texture>
+						<colordiffuse>E60C0F11</colordiffuse>
+					</control>
+					<control type="label">
+						<left>12</left>
+						<top>257</top>
+						<width>182</width>
+						<height>40</height>
+						<font>font12</font>
+						<textcolor>FFFFBF00</textcolor>
+						<align>center</align>
+						<aligny>center</aligny>
+						<label>[B]$INFO[ListItem.Property(countdown)][/B]</label>
+					</control>
+					<control type="image">
+						<left>12</left>
+						<top>12</top>
+						<width>182</width>
+						<height>32</height>
+						<texture>white.png</texture>
+						<colordiffuse>F2FFBF00</colordiffuse>
+						<visible>!String.IsEmpty(ListItem.Property(badge))</visible>
+					</control>
+					<control type="label">
+						<left>14</left>
+						<top>12</top>
+						<width>178</width>
+						<height>32</height>
+						<font>font10</font>
+						<textcolor>FF141414</textcolor>
+						<align>center</align>
+						<aligny>center</aligny>
+						<label>[B]$INFO[ListItem.Property(badge)][/B]</label>
+						<visible>!String.IsEmpty(ListItem.Property(badge))</visible>
+					</control>
+					<control type="label">
+						<left>8</left>
+						<top>302</top>
+						<width>192</width>
+						<height>30</height>
+						<font>font12</font>
+						<textcolor>DDFFFFFF</textcolor>
+						<align>left</align>
+						<aligny>center</aligny>
+						<label>$INFO[ListItem.Label]</label>
+					</control>
+					<control type="label">
+						<left>8</left>
+						<top>331</top>
+						<width>192</width>
+						<height>26</height>
+						<font>font10</font>
+						<textcolor>99FFFFFF</textcolor>
+						<align>left</align>
+						<aligny>center</aligny>
+						<label>$INFO[ListItem.Property(subtitle)]</label>
+					</control>
+				</control>
+			</itemlayout>
+			<focusedlayout width="215" height="400">
+				<control type="group">
+					<top>6</top>
+					<control type="image">
+						<left>1</left>
+						<top>1</top>
+						<width>204</width>
+						<height>301</height>
+						<texture>white.png</texture>
+						<colordiffuse>FFFFBF00</colordiffuse>
+						<visible>Control.HasFocus(1000)</visible>
+					</control>
+					<control type="image">
+						<left>6</left>
+						<top>6</top>
+						<width>194</width>
+						<height>291</height>
+						<aspectratio>scale</aspectratio>
+						<texture background="true">$INFO[ListItem.Art(poster)]</texture>
+						<fadetime>150</fadetime>
+					</control>
+					<control type="image">
+						<left>6</left>
+						<top>257</top>
+						<width>194</width>
+						<height>40</height>
+						<texture>white.png</texture>
+						<colordiffuse>E60C0F11</colordiffuse>
+					</control>
+					<control type="label">
+						<left>12</left>
+						<top>257</top>
+						<width>182</width>
+						<height>40</height>
+						<font>font12</font>
+						<textcolor>FFFFBF00</textcolor>
+						<align>center</align>
+						<aligny>center</aligny>
+						<label>[B]$INFO[ListItem.Property(countdown)][/B]</label>
+					</control>
+					<control type="image">
+						<left>12</left>
+						<top>12</top>
+						<width>182</width>
+						<height>32</height>
+						<texture>white.png</texture>
+						<colordiffuse>F2FFBF00</colordiffuse>
+						<visible>!String.IsEmpty(ListItem.Property(badge))</visible>
+					</control>
+					<control type="label">
+						<left>14</left>
+						<top>12</top>
+						<width>178</width>
+						<height>32</height>
+						<font>font10</font>
+						<textcolor>FF141414</textcolor>
+						<align>center</align>
+						<aligny>center</aligny>
+						<label>[B]$INFO[ListItem.Property(badge)][/B]</label>
+						<visible>!String.IsEmpty(ListItem.Property(badge))</visible>
+					</control>
+					<control type="label">
+						<left>8</left>
+						<top>302</top>
+						<width>192</width>
+						<height>30</height>
+						<font>font12</font>
+						<textcolor>FFFFFFFF</textcolor>
+						<align>left</align>
+						<aligny>center</aligny>
+						<scroll>true</scroll>
+						<label>$INFO[ListItem.Label]</label>
+					</control>
+					<control type="label">
+						<left>8</left>
+						<top>331</top>
+						<width>192</width>
+						<height>26</height>
+						<font>font10</font>
+						<textcolor>99FFFFFF</textcolor>
+						<align>left</align>
+						<aligny>center</aligny>
+						<scroll>true</scroll>
+						<label>$INFO[ListItem.Property(subtitle)]</label>
+					</control>
+				</control>
+			</focusedlayout>
+		</control>
+		<control type="label">
+			<left>560</left>
+			<top>560</top>
+			<width>1280</width>
+			<height>60</height>
+			<font>font37</font>
+			<textcolor>99FFFFFF</textcolor>
+			<align>center</align>
+			<aligny>center</aligny>
+			<label>$INFO[Window().Property(calendar.empty)]</label>
+		</control>
+		<!-- Footer -->
+		<control type="label">
+			<left>80</left>
+			<top>1036</top>
+			<width>700</width>
+			<height>30</height>
+			<font>font10</font>
+			<textcolor>80FFFFFF</textcolor>
+			<align>left</align>
+			<aligny>center</aligny>
+			<label>$ADDON[plugin.video.prism 31516]</label>
+		</control>
+		<control type="label">
+			<left>1140</left>
+			<top>1036</top>
+			<width>700</width>
+			<height>30</height>
+			<font>font10</font>
+			<textcolor>80FFFFFF</textcolor>
+			<align>right</align>
+			<aligny>center</aligny>
+			<label>$ADDON[plugin.video.prism 31513]</label>
+			<visible>String.IsEqual(Window().Property(calendar.catalog),anime)</visible>
+		</control>
+	</controls>
+</window>

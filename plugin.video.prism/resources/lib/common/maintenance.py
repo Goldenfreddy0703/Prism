@@ -359,6 +359,9 @@ def run_maintenance():
     g.log("Performing Maintenance", "debug")
     # ADD COMMON HOUSE KEEPING ITEMS HERE #
 
+    # Files of the calendar before 5.0.87; it now uses cache.db
+    shutil.rmtree(tools.translate_path(os.path.join(g.ADDON_USERDATA_PATH, "calendar")), ignore_errors=True)
+
     # Refresh API tokens
 
     try:

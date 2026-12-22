@@ -209,7 +209,9 @@ def apply_local_library_status(
 
     if status == "completed":
         if catalog == "movie":
-            db.mark_movie_watched(simkl_id)
+            # The player and Mark as Watched already counted this play; only a plain move to Completed has not.
+            if not (db.fetchone("SELECT watched FROM movies WHERE simkl_id=?", (int(simkl_id),)) or {}).get("watched"):
+                db.mark_movie_watched(simkl_id)
         else:
             db.mark_show_watched(simkl_id, 1)
 

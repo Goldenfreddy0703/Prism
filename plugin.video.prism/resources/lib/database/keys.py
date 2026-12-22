@@ -14,7 +14,6 @@ _SETTING_API_KEYS = {
     "TMDB": "tmdb.apikey",
     "TVDB": "tvdb.apikey",
     "Fanart-TV": "fanart.apikey",
-    "MDBList": "mdblist.apikey",
 }
 _SETTING_CLIENT_IDS = {
     "Simkl": "simkl.client_id",

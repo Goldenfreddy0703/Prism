@@ -138,19 +138,3 @@ class CatalogPagePipeline:
             label2_for_item=label2_for_item,
             list_id=list_id,
         )
-
-    @staticmethod
-    def open_calendar(
-        catalog: str,
-        refs: list[dict],
-        list_builder: Callable,
-        *,
-        list_kwargs: dict | None = None,
-    ) -> None:
-        CatalogPagePipeline.open_library_browse(
-            catalog,
-            refs,
-            list_builder,
-            list_kwargs=list_kwargs,
-            library_paint=False,
-        )

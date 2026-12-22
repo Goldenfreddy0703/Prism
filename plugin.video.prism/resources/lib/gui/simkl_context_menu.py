@@ -19,17 +19,16 @@ from resources.lib.simkl.watch_toggle import (
 from resources.lib.simkl.payloads import (
     info_to_history_payload,
     info_to_list_payload,
-    info_to_ratings_payload,
-    ratings_force_show,
+)
+from resources.lib.simkl.ratings import (
+    clear_rating,
+    open_rating_dialog,
+    stored_status_and_rating,
 )
 from resources.lib.simkl.statuses import (
     current_simkl_status,
     in_simkl_library,
-    library_catalog,
-    library_hub_catalog,
-    library_row_id,
     resolved_list_status_from_response,
-    resolved_watched_status_from_response,
     status_label,
     status_options_for_info,
     movie_show_mark_watched,
@@ -85,11 +84,10 @@ class SimklContextMenu:
                 "info_key": "info",
             },
             g.get_language_string(30757): {
-                "method": self._rate_item,
-                "info_key": "info",
+                "method": open_rating_dialog,
             },
             g.get_language_string(30758): {
-                "method": self._clear_rating,
+                "method": clear_rating,
                 "info_key": "info",
             },
             g.get_language_string(30754): {
@@ -144,110 +142,12 @@ class SimklContextMenu:
 
     def _handle_rating_options(self, item_information):
         self.dialog_list.append(g.get_language_string(30757))
-        if self._current_user_rating(item_information) is not None:
+        if stored_status_and_rating(item_information)[1] is not None:
             self.dialog_list.append(g.get_language_string(30758))
-
-    @staticmethod
-    def _current_user_rating(item_or_info) -> int | None:
-        if isinstance(item_or_info, dict) and "action_args" in item_or_info:
-            info = item_or_info.get("info") or {}
-            rating = item_or_info.get("user_rating")
-        else:
-            info = item_or_info or {}
-            rating = info.get("user_rating")
-        if rating is None and isinstance(info, dict):
-            rating = info.get("user_rating")
-        if rating is not None:
-            try:
-                return int(rating)
-            except (TypeError, ValueError):
-                pass
-        mediatype = (info.get("mediatype") or "").lower()
-        if mediatype not in ("episode", "season"):
-            return None
-        show_id = SimklContextMenu._get_show_id(info)
-        if not show_id:
-            return None
-        from resources.lib.database.session import get_sync_database
-        from resources.lib.database.simkl_sync.serial_access import sync_show_table_for_catalog
-        from resources.lib.simkl.library_status import library_catalog
-
-        catalog = library_catalog(info) or "tv"
-        show_table = sync_show_table_for_catalog(catalog)
-        row = get_sync_database().fetchone(
-            f"SELECT user_rating FROM {show_table} WHERE simkl_id=?",
-            (int(show_id),),
-        )
-        if not row or row.get("user_rating") is None:
-            return None
-        return int(row["user_rating"])
-
-    @staticmethod
-    def _persist_user_rating(item_information, rating: int | None) -> None:
-        row_id = library_row_id(item_information)
-        if not row_id:
-            return
-        from resources.lib.database.session import get_sync_database
-
-        get_sync_database().set_user_rating(row_id, library_catalog(item_information), rating)
-
-    @staticmethod
-    def _ratings_success(response) -> bool:
-        if not response:
-            return False
-        added = response.get("added") or {}
-        if added.get("statuses"):
-            return True
-        for key in ("movies", "shows", "anime"):
-            count = added.get(key)
-            if isinstance(count, int) and count > 0:
-                return True
-        return False
 
     @staticmethod
     def _finish_library_action(item_information, *, refresh_container: bool = True) -> None:
         finish_library_action(item_information, refresh_container=refresh_container)
-
-    def _rate_item(self, item_information):
-        labels = [str(score) for score in range(1, 11)]
-        current = self._current_user_rating(item_information)
-        heading = g.get_language_string(30757)
-        if current is not None:
-            heading = f"{heading} ({g.get_language_string(30759).format(current)})"
-
-        selection = xbmcgui.Dialog().select(
-            f"{g.ADDON_NAME}: {heading}",
-            labels,
-        )
-        if selection == -1:
-            return
-
-        rating = selection + 1
-        force_show = ratings_force_show(item_information)
-        payload = info_to_ratings_payload(item_information, rating, force_show=force_show)
-        response = self.simkl_api.add_ratings(payload)
-        if not self._ratings_success(response):
-            g.notification(f"{g.ADDON_NAME}: {g.get_language_string(30286)}", g.get_language_string(30287))
-            return
-
-        self._persist_user_rating(item_information, rating)
-        resolved = resolved_watched_status_from_response(response, item_information)
-        if resolved:
-            apply_local_library_status(item_information, resolved)
-        self._finish_library_action(item_information)
-        g.notification(f"{g.ADDON_NAME}: {g.get_language_string(30286)}", g.get_language_string(30760).format(rating))
-
-    def _clear_rating(self, item_information):
-        force_show = ratings_force_show(item_information)
-        payload = info_to_history_payload(item_information, force_show=force_show)
-        response = self.simkl_api.remove_ratings(payload)
-        if response is None:
-            g.notification(f"{g.ADDON_NAME}: {g.get_language_string(30286)}", g.get_language_string(30287))
-            return
-
-        self._persist_user_rating(item_information, None)
-        self._finish_library_action(item_information)
-        g.notification(f"{g.ADDON_NAME}: {g.get_language_string(30286)}", g.get_language_string(30761))
 
     def _handle_watched_options(self, item_information, item_type):
         if item_type in ("movie", "movies"):

@@ -1,4 +1,4 @@
-"""IMDb GraphQL for cast/calendar metadata and suggestion API for getSources."""
+"""IMDb GraphQL for cast metadata and suggestion API for getSources."""
 from __future__ import annotations
 
 import json

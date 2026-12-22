@@ -8,7 +8,6 @@ if TYPE_CHECKING:
 
 _SETTING_BY_PROVIDER = {
     "fanart": "metadata.fanart.enabled",
-    "mdblist": "metadata.mdblist.enabled",
     "imdb": "metadata.imdb.enabled",
     "anilist": "metadata.anilist.enabled",
 }
@@ -17,7 +16,6 @@ _API_NAME_BY_PROVIDER = {
     "tmdb": "TMDB",
     "tvdb": "TVDB",
     "fanart": "Fanart.tv",
-    "mdblist": "MDBList",
     "imdb": "IMDb",
     "anilist": "AniList",
 }
@@ -226,16 +224,6 @@ def art_limit(setting_id: str, scope: str) -> int:
     return g.get_int_setting(setting_id, default)
 
 
-def mdblist_calendar_enabled() -> bool:
-    """True when the weekly airing calendar may call the MDBList API."""
-    return provider_enabled("mdblist")
-
-
-def mdblist_runtime_enabled() -> bool:
-    """Alias for mdblist_calendar_enabled (calendar-only MDBList usage)."""
-    return mdblist_calendar_enabled()
-
-
 def discover_db_query_allowed(query_name: str | None) -> bool:
     return True
 
@@ -262,14 +250,6 @@ def notify_imdb_required() -> None:
     from resources.lib.modules.globals import g
 
     xbmcgui.Dialog().notification(g.ADDON_NAME, g.get_language_string(30974))
-
-
-def imdb_metadata_enabled() -> bool:
-    return provider_enabled("imdb")
-
-
-def anilist_metadata_enabled() -> bool:
-    return provider_enabled("anilist")
 
 
 # Match MetadataHandler ART_* spinner values (Fanart.TV / TMDb / TVDB).

@@ -248,6 +248,8 @@ def info_to_history_payload(info: dict[str, Any], force_show: bool = False) -> d
 
     if force_show or mediatype == "tvshow":
         key = "anime" if _is_anime(info) else "shows"
+        if mediatype in ("episode", "season"):
+            info = _show_info_for_child(info)
         return {key: [_base_media(info)]}
 
     if mediatype == "season":

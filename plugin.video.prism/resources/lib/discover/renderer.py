@@ -53,9 +53,9 @@ _ICON_PREFIX = {"movie": "movies", "tv": "shows", "anime": "anime"}
 _LIST_ICONS = {"movie": "list_movies", "tv": "list_shows", "anime": "list_anime"}
 
 _CALENDAR_MENU = {
-    "movie": ("movieAiringCalendar", "Weekly Movie Calendar", "movies_calendar"),
-    "tv": ("tvAiringCalendar", "Weekly Show Calendar", "shows_calendar"),
-    "anime": ("animeAiringCalendar", "Weekly Anime Calendar", "anime_calendar"),
+    "movie": ("movieAiringCalendar", "Movie Calendar", "movies_calendar"),
+    "tv": ("tvAiringCalendar", "Show Calendar", "shows_calendar"),
+    "anime": ("animeAiringCalendar", "Anime Calendar", "anime_calendar"),
 }
 
 _GENRE_MENU = {
@@ -443,19 +443,9 @@ class DiscoverRenderer:
             cache_hours=cache_hours_for_path(discover_list.cdn_path),
         )
         if discover_list.cdn_path.startswith("/calendar/"):
-            from resources.lib.calendar.simkl_calendar import filter_coming_soon_rows, merge_v2_calendar_rows
+            from resources.lib.calendar.schedule import coming_soon_rows
 
-            if isinstance(data, dict) and isinstance(data.get("calendar"), list):
-                rows = merge_v2_calendar_rows(
-                    data.get("calendar") or [],
-                    data.get("metadata") or {},
-                    catalog,
-                )
-            elif isinstance(data, list):
-                rows = data
-            else:
-                rows = []
-            return filter_coming_soon_rows(rows, catalog=catalog)
+            return coming_soon_rows(data if isinstance(data, dict) else {}, catalog, g.LOCAL_TIMEZONE)
         if not isinstance(data, list):
             return []
         return data

@@ -1408,6 +1408,16 @@
 						<popup>false</popup>
 					</control>
 				</setting>
+				<setting id="simkl.rateWhenFinished" type="boolean" label="31477" help="31478">
+					<level>0</level>
+					<default>false</default>
+					<dependencies>
+						<dependency type="visible">
+							<condition operator="!is" setting="simkl.username"/>
+						</dependency>
+					</dependencies>
+					<control type="toggle"/>
+				</setting>
 				<setting id="simkl.revokeSimkl" type="action" label="30133" help="">
 					<level>0</level>
 					<data>RunPlugin(plugin://plugin.video.prism/?action=revokeSimkl)</data>
@@ -3904,21 +3914,6 @@
 					<control type="edit" format="string">
 						<heading>30163</heading>
 					</control>
-				</setting>
-				<setting id="mdblist.apikey" type="string" label="30888" help="">
-					<level>0</level>
-					<default/>
-					<constraints>
-						<allowempty>true</allowempty>
-					</constraints>
-					<control type="edit" format="string">
-						<heading>30888</heading>
-					</control>
-				</setting>
-				<setting id="metadata.mdblist.enabled" type="boolean" label="30958" help="30963">
-					<level>0</level>
-					<default>false</default>
-					<control type="toggle"/>
 				</setting>
 			</group>
 			<group id="3" label="30547">
