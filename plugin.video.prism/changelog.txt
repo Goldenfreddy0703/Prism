@@ -1,3 +1,8 @@
+Changelog 5.0.89
+[BUG] Anime movie series — each movie of a trilogy now gets its own search and results even when Prism had saved it without a proper title (Code Geass (Movies), Heaven's Feel, Kizumonogatari showed the same sources for all three movies)
+[BUG] Anime movie packs — Prism now picks the right movie from trilogy packs and big collections (Kizumonogatari II inside a Monogatari collection) instead of asking you to choose the file
+[IMPROVEMENT] Anime movie series — releases of a different movie of the same franchise are filtered out (Resurrection and Akito the Exiled no longer show up for Code Geass I)
+
 Changelog 5.0.88
 [BUG] Anime movies — with the dub label turned on, searches no longer include the label's color code ("color blue dub color"), which made many movies find nothing (The Place Promised in Our Early Days, Sword of the Stranger)
 [BUG] Anime movie series — each movie now gets its own search and results, also after you completed the series on Simkl (Kizumonogatari, Heaven's Feel, Code Geass (Movies))

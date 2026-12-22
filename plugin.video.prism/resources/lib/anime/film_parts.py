@@ -52,6 +52,16 @@ def _features(raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(rows, key=lambda e: int(e.get("episode") or 0))
 
 
+def current_episode(raw_episodes: list[dict[str, Any]], simkl_id: Any, number: Any) -> dict[str, Any] | None:
+    """Simkl's own record of a stored episode, by id, else by number."""
+    features = _features(raw_episodes)
+    for key, wanted in ((lambda e: (e.get("ids") or {}).get("simkl_id"), simkl_id), (lambda e: e.get("episode"), number)):
+        match = next((e for e in features if wanted is not None and str(key(e)) == str(wanted)), None)
+        if match:
+            return match
+    return None
+
+
 def part_context(number: Any, title: str | None, raw_episodes: list[dict[str, Any]]) -> dict[str, Any] | None:
     """{"number", "count", "title"} for part N of a multi-film entry, or None when it is one film."""
     try:
@@ -99,7 +109,19 @@ def _is_part(clean: str, part: dict[str, Any]) -> bool:
     return _names_part(clean, number)
 
 
-def keep_release(release_title: str | None, part: dict[str, Any] | None) -> bool:
+_NAMED_MOVIE = re.compile(r"\bmovie\s*[(\[:]\s*([^)\]]+)", re.I)
+
+
+def _names_other_movie(release_title: str | None, part: dict[str, Any]) -> bool:
+    """A series pack whose one movie is another film: "Code Geass R1+R2 + Movie (Resurrection)"."""
+    match = _NAMED_MOVIE.search(unescape(release_title or ""))
+    words = _clean(match.group(1)).split() if match else []
+    if not words or words[0][0].isdigit() or words[0] in _TAG_WORDS:
+        return False
+    return not any(_names_part(" %s " % " ".join(words), k) for k in range(1, int(part["count"]) + 1))
+
+
+def keep_release(release_title: str | None, part: dict[str, Any] | None, titles: list[str] | None = None) -> bool:
     """False when the release is clearly a different part of the entry."""
     if not part:
         return True
@@ -107,12 +129,15 @@ def keep_release(release_title: str | None, part: dict[str, Any] | None) -> bool
     number = int(part["number"])
     if _is_part(clean, part):
         return True
-    if part.get("series") and not _FILM_WORD.search(clean):
+    if part.get("series") and (not _FILM_WORD.search(clean) or _names_other_movie(release_title, part)):
         return False
     if any(_names_part(clean, k) for k in range(1, int(part["count"]) + 1) if k != number):
         return False
     if _PACK.search(clean):
         return True
+    # "Code Geass Movie - Fukkatsu no Lelouch" is another film of the franchise: ask for the full title.
+    if part.get("series") and titles and not any(" %s " % t in clean for t in titles):
+        return False
     # Unnumbered single releases are almost always the first film.
     return number == 1
 
@@ -295,3 +320,12 @@ def file_matches_part(file_name: str | None, part: dict[str, Any] | None) -> boo
     if not part:
         return False
     return _is_part(" %s " % _clean(file_name), part)
+
+
+def part_files(file_names: list[str], part: dict[str, Any], series_title: str | None) -> list[int]:
+    """Indexes of the files that are this part. In a franchise collection "Bakemonogatari 02" also carries
+    the number, so files naming the series win when there are any."""
+    matches = [i for i, name in enumerate(file_names) if file_matches_part(name, part)]
+    series = _clean(series_title)
+    named = [i for i in matches if series and " %s " % series in " %s " % _clean(file_names[i])]
+    return named or matches

@@ -798,7 +798,7 @@ class Sources:
                 names_title(r.get('release_title'), titles)
                 and not is_parent_only(r.get('release_title'), parents, titles)
                 and not is_other_title(r.get('release_title'), titles)
-                and keep_release(r.get('release_title'), part)
+                and keep_release(r.get('release_title'), part, titles)
                 and not wrong_year(r.get('release_title'), year)
             )
         ]

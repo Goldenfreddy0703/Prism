@@ -291,11 +291,8 @@ def _add_row(name: str, item: dict[str, Any], *, action: str, playable: bool, sp
 
 def _film_part(item: dict[str, Any], info: dict[str, Any], show_info: dict[str, Any]) -> dict[str, Any] | None:
     """Part context when this episode is one film of a multi-film entry (Code Geass Movies, Heaven's Feel...)."""
-    from resources.lib.anime.film_parts import part_context, real_part_title
+    from resources.lib.anime.film_parts import current_episode, part_context
 
-    # The episode list decides: the stored episode_count can be missing or stale.
-    if not real_part_title(info.get("title")):
-        return None
     show_id = item.get("simkl_show_id") or info.get("simkl_show_id") or show_info.get("simkl_id")
     if not show_id:
         return None
@@ -307,7 +304,15 @@ def _film_part(item: dict[str, Any], info: dict[str, Any], show_info: dict[str, 
     except Exception:
         g.log_stacktrace()
         return None
-    return part_context(info.get("episode"), info.get("title"), raw)
+    # Simkl's episode list decides: the stored row can still say "Episode 2" and the count can be stale.
+    episode = current_episode(raw, item.get("simkl_id") or info.get("simkl_id"), info.get("episode"))
+    if episode is None:
+        return None
+    part = part_context(episode.get("episode"), episode.get("title"), raw)
+    if part and episode.get("date"):
+        info["premiered"] = str(episode["date"])[:10]
+    g.log(f"Anime film show_id={show_id} episodes={len(raw)} part={part}", "info")
+    return part
 
 
 def _is_multi_film(features: list[dict[str, Any]]) -> bool:

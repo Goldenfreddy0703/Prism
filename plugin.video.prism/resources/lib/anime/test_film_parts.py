@@ -166,7 +166,46 @@ def test_issue_34() -> None:
     assert parent_titles(hana) == [], "another title: its packs don't hold this one"
 
 
+def test_current_episode() -> None:
+    # A row saved as "Episode 2" must still find film 2 (issue #34: all three films searched the same).
+    from resources.lib.anime.film_parts import current_episode
+
+    raw = [
+        {"title": "Making of", "episode": 2, "type": "special", "ids": {"simkl_id": 9}},
+        {"title": "Presage Flower", "episode": 1, "type": "episode", "ids": {"simkl_id": 11}, "date": "2017-10-14"},
+        {"title": "Lost Butterfly", "episode": 2, "type": "episode", "ids": {"simkl_id": 12}, "date": "2019-01-12"},
+    ]
+    assert current_episode(raw, 12, None)["title"] == "Lost Butterfly"
+    assert current_episode(raw, 999, "2")["title"] == "Lost Butterfly"
+    assert current_episode(raw, None, None) is None and current_episode([], 12, 2) is None
+
+
+def test_part_files() -> None:
+    from resources.lib.anime.film_parts import part_files
+
+    part = {"number": 2, "count": 3, "title": "Hot-Blooded Arc", "series": False}
+    pack = ["Bakemonogatari 02 - Hitagi Crab, Part 2.mkv", "Kizumonogatari I - Tekketsu-hen.mkv", "Kizumonogatari II - Nekketsu-hen.mkv"]
+    assert part_files(pack, part, "Kizumonogatari") == [2]
+    assert part_files(["Movie 1.mkv", "Movie 2.mkv"], part, "Kizumonogatari") == [1]
+
+
+def test_other_movie_pack() -> None:
+    from resources.lib.anime.film_parts import keep_release
+
+    part = {"number": 1, "count": 3, "title": "Initiation", "series": True}
+    assert not keep_release("Code Geass: Lelouch of the Rebellion R1+R2 + Movie (Resurrection/Fukkatsu) + Extras [BDRip]", part)
+    for name in ("[K] Code Geass | S01, S02, Movie(BD 1080p x265)", "[J] Code Geass (Seasons 1-2 + Movies + OVAs)", "Code Geass Movie: Initiation"):
+        assert keep_release(name, part), name
+    titles = ["code geass lelouch of the rebellion", "code geass hangyaku no lelouch"]
+    assert not keep_release("[Judas] Code Geass - Movie - Fukkatsu no Lelouch [BD 1080p]", part, titles)
+    assert keep_release("[X] Code Geass - Hangyaku no Lelouch Movie [BD 1080p]", part, titles)
+    assert keep_release("[X] Mononoke Movie (2024) [1080p]", {**part, "title": "The Phantom in the Rain"}, ["mononoke"])
+
+
 def main() -> None:
+    test_other_movie_pack()
+    test_part_files()
+    test_current_episode()
     test_issue_34()
     test_base_title()
     test_part_context()

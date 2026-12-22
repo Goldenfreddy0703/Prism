@@ -170,11 +170,12 @@ class TorrentResolverBase(ApiBase):
 
         part = item_information.get("info", {}).get("anime_part")
         if part:  # one film of a multi-film entry inside a trilogy pack
-            from resources.lib.anime.film_parts import file_matches_part
+            from resources.lib.anime.film_parts import part_files
 
-            matches = [i for i in folder_details if file_matches_part(i["path"].split("/")[-1], part)]
+            names = [i["path"].split("/")[-1] for i in folder_details]
+            matches = part_files(names, part, item_information["info"].get("scrape_title"))
             if matches:
-                return self._finalize_resolving(item_information, torrent, matches[0], folder_details)
+                return self._finalize_resolving(item_information, torrent, folder_details[matches[0]], folder_details)
 
         folder_details = source_utils.filter_files_for_resolving(folder_details, item_information)
         if part and len(folder_details) > 1:
