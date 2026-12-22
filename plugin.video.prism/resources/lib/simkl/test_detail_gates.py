@@ -65,6 +65,16 @@ def test_list_gate_per_catalog() -> None:
     assert not anime_display_season_detail_needed(_row(rows["tv"], poster))
 
 
+def test_anime_film_totals() -> None:
+    from resources.lib.simkl.detail_gates import anime_film_totals_missing as missing
+
+    film = {"catalog": "anime", "anime_type": "movie", "mal_id": 1}
+    assert missing(film)
+    assert not missing({**film, "total_specials": 0})
+    assert not missing({**film, "simkl_detail_checked": True}), "Simkl has no more to give"
+    assert not missing({**film, "anime_type": "tv"})
+
+
 def test_catalog_rules() -> None:
     from resources.lib.simkl.catalog import catalog_rule, info_catalog, is_anime_info
 
@@ -83,5 +93,6 @@ def test_catalog_rules() -> None:
 if __name__ == "__main__":
     test_episode_parent_gate()
     test_list_gate_per_catalog()
+    test_anime_film_totals()
     test_catalog_rules()
     print("ok")

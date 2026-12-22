@@ -1,3 +1,11 @@
+Changelog 5.0.88
+[BUG] Anime movies — with the dub label turned on, searches no longer include the label's color code ("color blue dub color"), which made many movies find nothing (The Place Promised in Our Early Days, Sword of the Stranger)
+[BUG] Anime movie series — each movie now gets its own search and results, also after you completed the series on Simkl (Kizumonogatari, Heaven's Feel, Code Geass (Movies))
+[BUG] Anime movies and OVAs — titles saved by older versions no longer open an extra menu with one row; they play on click (Psycho-Pass Providence, Ocean Waves). Saved titles repair themselves the first time a list shows them
+[IMPROVEMENT] Anime movies and OVAs — many more releases are found and kept, including batch packs such as "Season 1-2 + Movies + OVA" (Mushishi, Hells)
+[IMPROVEMENT] Anime movie packs — when Prism cannot tell which file is the movie you picked, it asks you instead of playing a guess
+[BUG] Missing file sizes — sources from AnimeTosho and a few other sites now show their size. Needs a4kScrapers 2.99.194, which Prism updates through its provider updates
+
 Changelog 5.0.87
 [NEW] Release Calendar — rebuilt from scratch, with movies, TV shows and anime in one window: a strip of days covering about five weeks, live countdowns, plot, genres, network and ratings (Simkl, IMDb, MyAnimeList), and badges for premieres and finales. It opens in a few seconds
 [NEW] Release Calendar — filters: All, Popular and My List, plus Sub and Dub for anime. Raw, sub and dub times are shown side by side (sub and dub times from AnimeSchedule.net, this week and next)

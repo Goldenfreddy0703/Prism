@@ -67,6 +67,11 @@ def part_context(number: Any, title: str | None, raw_episodes: list[dict[str, An
     return {"number": number, "count": len(features), "title": title}
 
 
+def shares_series_title(entry_title: str | None) -> bool:
+    """True when the entry is "<series> (Movies)" / "<series> The Movie": without that word it is the TV series' title."""
+    return bool(re.search(r"\bmovies?\W*$", entry_title or "", re.I))
+
+
 def _names_part(clean: str, number: int) -> bool:
     patterns = [r"\b(?:part|movie|chapter|episode|ep|vol|film)\s*0?%d\b" % number, r"\b0%d\b" % number]
     if number < len(_ROMAN):
@@ -83,15 +88,27 @@ def _own_title(part: dict[str, Any]) -> str:
     return " ".join(words)
 
 
+def _is_part(clean: str, part: dict[str, Any]) -> bool:
+    """Does a cleaned name (padded with spaces) carry this part's title or number?"""
+    number, own = int(part["number"]), _own_title(part)
+    if own and " %s " % own in clean:
+        return True
+    if part.get("series") and not _FILM_WORD.search(clean):
+        # The TV series has the same title: "- 02" is its episode, only "II" can be the film.
+        return number < len(_ROMAN) and bool(re.search(r"\b%s\b" % _ROMAN[number], clean))
+    return _names_part(clean, number)
+
+
 def keep_release(release_title: str | None, part: dict[str, Any] | None) -> bool:
     """False when the release is clearly a different part of the entry."""
     if not part:
         return True
     clean = " %s " % _clean(release_title)
     number = int(part["number"])
-    own = _own_title(part)
-    if (own and " %s " % own in clean) or _names_part(clean, number):
+    if _is_part(clean, part):
         return True
+    if part.get("series") and not _FILM_WORD.search(clean):
+        return False
     if any(_names_part(clean, k) for k in range(1, int(part["count"]) + 1) if k != number):
         return False
     if _PACK.search(clean):
@@ -102,6 +119,7 @@ def keep_release(release_title: str | None, part: dict[str, Any] | None) -> bool
 
 _SERIES = re.compile(r"\b(?:s\d{1,2}(?:e\d{1,3})?|seasons?\s*\d{1,2}|e\d{2,3}|episodes?\s*\d{1,3}|\d{1,3}\s*(?:to|~)\s*\d{1,3})\b")
 _FILM_WORD = re.compile(r"\b(?:movies?|films?|gekijouban|eiga)\b")
+_TITLE_END = re.compile(r"[\[({|/\u2044\uff5c]")
 _LEAD_TAGS = re.compile(r"^(?:\s*[\[(][^\])]*[\])])+")
 # Words that may follow a film title in a release name without making it another title.
 _TAG_WORDS = frozenset(
@@ -120,7 +138,82 @@ def release_titles(info: dict[str, Any] | None) -> list[str]:
         text = _clean(value) if isinstance(value, str) else ""
         if text and text not in out:
             out.append(text)
+    if not info.get("anime_part"):
+        out += [s for s in _subtitles(info) if s not in out]
     return out
+
+
+def _subtitles(info: dict[str, Any]) -> list[str]:
+    """Clean subtitles that name the film alone: "Mushishi: Hihamu Kage" is also released as "Mushishi Special - Hihamu Kage"."""
+    out = []
+    for key in ("title_en", "title_romaji"):
+        head, _, tail = unescape(info.get(key) or "").replace(" - ", ": ").rpartition(": ")
+        words = _clean(tail).split()
+        if head and len(words) > 1 and not all(w in _TAG_WORDS for w in words):
+            out.append(" ".join(words))
+    return out
+
+
+_FILM_PREFIX = re.compile(r"^(?:gekijou\s*ban|gekijou\s+soushuuhen|eiga)\s+", re.I)
+_EXTRAS = re.compile(r"\b(?:ovas?|oads?|specials?|movies?|films?)\b")
+_EXTRAS_PLURAL = re.compile(r"\b(?:ovas|oads|specials|movies|films)\b")
+_ONE_EPISODE = re.compile(r"\bs\d{1,2} ?e(?:p|pisode)? ?\d{1,3}\b")
+
+
+def parent_titles(info: dict[str, Any] | None) -> list[str]:
+    """Titles of the series a film or special belongs to ("Mushishi" for its special), from Simkl relations.
+    Only when the film's own title starts like the series: Bakemonogatari packs don't hold Hanamonogatari."""
+    info = info or {}
+    if info.get("anime_part"):
+        return []
+    own = release_titles(info) + [_clean(_FILM_PREFIX.sub("", info.get("title_romaji") or ""))]
+    for entry in info.get("relations") or []:
+        if not isinstance(entry, dict) or not re.match(r"season\s*1\b", str(entry.get("relation_type") or ""), re.I):
+            continue
+        titles = [t for t in (entry.get("title"), entry.get("en_title")) if t]
+        if any(o.startswith(_clean(t) + " ") for t in titles for o in own):
+            return list(dict.fromkeys(unescape(t) for t in titles))
+    return []
+
+
+def search_aliases(info: dict[str, Any] | None) -> list[str]:
+    """Aliases for the scrapers, best first: they only search the first few, and Simkl's own list
+    starts with abbreviations ("cg movie 1", "btc")."""
+    info = info or {}
+    names = [] if info.get("anime_part") else [info.get("title_romaji"), info.get("title_en")]
+    out: list[str] = []
+    # "Solid State Society" also finds "Ghost in the Shell S.A.C. Solid State Society".
+    if names:
+        out += [s for s in _subtitles({"title_en": info.get("title_en")}) if len(s.split()) > 2]
+    parents = parent_titles(info)
+    if len(parents) == 2 and _clean(parents[0]).replace(" ", "") != _clean(parents[1]).replace(" ", ""):
+        parents = parents[::-1]  # English first, unless it is the same word: Mushishi before Mushi-Shi
+    for name in [_FILM_PREFIX.sub("", n or "") for n in names] + parents + list(info.get("aliases") or []) + names:
+        if name and name not in out:
+            out.append(name)
+    return out
+
+
+def is_parent_pack(release_title: str | None, parents: list[str]) -> bool:
+    """A pack of the parent series that says it has extras: "Mushishi (Season 1-2 + OVA)", "Mahouka S01 + Movie"."""
+    clean = _clean(_LEAD_TAGS.sub(" ", unescape(release_title or "").lower()))
+    if not any(clean.startswith(_clean(p) + " ") for p in parents) or _ONE_EPISODE.search(clean):
+        return False
+    return bool(_EXTRAS_PLURAL.search(clean) or (_EXTRAS.search(clean) and (_SERIES.search(clean) or _PACK.search(clean))))
+
+
+def is_parent_only(release_title: str | None, parents: list[str], titles: list[str]) -> bool:
+    """The parent series without this film: "Ghost in the Shell Stand Alone Complex (01-26)" for Solid State Society."""
+    clean = _clean(_LEAD_TAGS.sub(" ", unescape(release_title or "").lower()))
+    if any(" " in t and " %s " % t in " %s " % clean for t in titles):
+        return False
+    for parent in (_clean(p) for p in parents):
+        if clean == parent:
+            return True
+        if clean.startswith(parent + " "):
+            following = clean[len(parent) + 1:].split(" ", 1)[0]
+            return not any(t.startswith("%s %s" % (parent, following)) for t in titles)
+    return False
 
 
 def is_other_title(release_title: str | None, titles: list[str]) -> bool:
@@ -130,15 +223,21 @@ def is_other_title(release_title: str | None, titles: list[str]) -> bool:
         return False
     raw = unescape(release_title or "").lower()
     clean = _clean(_LEAD_TAGS.sub(" ", raw))
+    # Named after something else: an extra in that release ("Death Parade S01 + Death Billiards").
+    extra = any(" %s " % t in " %s " % clean and not clean.startswith(t) for t in titles if " " in t or len(t) >= 10)
     if _SERIES.search(clean) and not _FILM_WORD.search(clean):
-        return True
+        return not extra
+    # The title ends at a bracket or separator: "Nerawareta Gakuen (Psychic School Wars)".
+    body = _LEAD_TAGS.sub(" ", raw)
+    if any(_clean(body[: m.start()]) in titles for m in _TITLE_END.finditer(body)):
+        return False
     for title in titles:
         if clean == title:
             return False
         if not clean.startswith(title + " "):
             continue
         following = clean[len(title) + 1:].split(" ", 1)[0]
-        if following.isdigit() or following in _TAG_WORDS or len(following) < 3:
+        if following[:1].isdigit() or following in _TAG_WORDS or len(following) < 3:
             return False
         # The next word is fine when another of our titles goes on with it ("code geass" -> "code geass lelouch").
         if any(t.startswith("%s %s" % (title, following)) for t in titles):
@@ -178,7 +277,7 @@ def best_title_file(file_names: list[str], titles: list[str]) -> int | None:
     return ranked[0] if top >= 0.6 and top > runner else None
 
 
-_YEAR = re.compile(r"(?<!\d)(19\d\d|20\d\d)(?!\d)")
+_YEAR = re.compile(r"(?<!\d)(19\d\d|20\d\d)(?!\d|\s*[x\u00d7]\s*\d)", re.I)  # not the width in "1920x1080"
 
 
 def wrong_year(release_title: str | None, year: Any) -> bool:
@@ -195,6 +294,4 @@ def file_matches_part(file_name: str | None, part: dict[str, Any] | None) -> boo
     """True when a file inside a pack is this part (its title or number)."""
     if not part:
         return False
-    clean = " %s " % _clean(file_name)
-    own = _own_title(part)
-    return bool(own and " %s " % own in clean) or _names_part(clean, int(part["number"]))
+    return _is_part(" %s " % _clean(file_name), part)

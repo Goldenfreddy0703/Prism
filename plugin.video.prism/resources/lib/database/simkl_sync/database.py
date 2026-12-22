@@ -290,6 +290,7 @@ class SimklSyncDatabase(Database):
             self._migrate_provider_cast_art_only_policy()
             self._migrate_episode_watch_state_repair()
             self._migrate_anime_title_slots_v3()
+            self._migrate_anime_film_totals()
         self._migrate_activities_slim_schema()
         self._migrate_season_composite_identity()
 
@@ -1210,6 +1211,39 @@ class SimklSyncDatabase(Database):
 
         g.set_runtime_setting(flag, True)
         g.log(f"SimklSync: anime title slots v3 complete ({updated} row(s) updated)", "info")
+
+    def _migrate_anime_film_totals(self) -> None:
+        """Let Simkl detail refill the totals of anime films and specials stored before ``total_specials`` existed.
+
+        Runs once per Kodi start; a refetched row has its totals, so it is not touched again. Films also drop
+        ``episode_count``: sync used to store 1 for every completed film, trilogies included.
+        """
+        flag = "anime_film_totals"
+        if g.get_bool_runtime_setting(flag):
+            return
+
+        updated = 0
+        for row in self.fetchall("SELECT simkl_id, info FROM shows WHERE catalog='anime' AND info IS NOT NULL") or []:
+            info = row.get("info")
+            if not isinstance(info, dict) or info.get("anime_type") in (None, "tv"):
+                continue
+            if info.get("total_specials") is not None or not info.get("simkl_detail_checked"):
+                continue
+            drop = ("simkl_detail_checked",) + (("episode_count",) if info["anime_type"] == "movie" else ())
+            self.patch_stored_info("shows", int(row["simkl_id"]), drop=drop)
+            self.execute_sql("DELETE FROM shows_meta WHERE id=? AND type='simkl'", (int(row["simkl_id"]),))
+            updated += 1
+
+        if updated:
+            try:
+                from resources.lib.meta.display_store import get_display_meta_store
+
+                get_display_meta_store().clear_all()
+            except Exception:
+                g.log_stacktrace()
+
+        g.set_runtime_setting(flag, True)
+        g.log(f"SimklSync: anime film totals reset ({updated} row(s) updated)", "info")
 
     def _migrate_episode_watch_state_repair(self) -> None:
         """Backfill episode watched flags cleared by episode-catalog warm upserts."""

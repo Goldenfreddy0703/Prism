@@ -123,7 +123,51 @@ def test_is_other_title() -> None:
     assert best_title_file(["01.mkv", "02.mkv"], sss) is None
 
 
+def test_issue_34() -> None:
+    from resources.lib.anime.film_parts import (
+        is_other_title, is_parent_only, is_parent_pack, names_title, parent_titles, release_titles, search_aliases, wrong_year,
+    )
+
+    assert not wrong_year("[Beatrice-Raws] Death Billiards [BDRip 1920x1080 x264 FLAC]", 2013), "a width is no year"
+    assert wrong_year("Hells Angels (1930) [1920x1080]", 2008)
+    school = release_titles({"title": "Psychic School Wars", "title_romaji": "Nerawareta Gakuen"})
+    assert not is_other_title("[Judas] Nerawareta Gakuen (Psychic School Wars) [BD 1080p]", school)
+    assert not is_other_title("[HorribleSubs] Hanamonogatari [1080p].mkv", ["hanamonogatari"])
+    assert not is_other_title("Death Parade S01 + Death Billiards 1080p", ["death billiards"])
+
+    # Code Geass (Movies): the TV series carries the same title.
+    p1 = {"number": 1, "count": 3, "title": "Initiation", "series": True}
+    p2 = {"number": 2, "count": 3, "title": "Transgression", "series": True}
+    assert not keep_release("Code Geass: Lelouch of the Rebellion R1 [BD 1080p]", p1)
+    assert not keep_release("Code Geass Lelouch of the Rebellion - 02 [1080p]", p2)
+    assert keep_release("Code Geass Lelouch of the Rebellion II ~ La Strada ~ [BD 1080p]", p2)
+    assert keep_release("Code Geass: Lelouch of the Rebellion (Complete Movie Pack) [BD1080p]", p2)
+    assert not file_matches_part("Code Geass - 02 [1080p].mkv", p2)
+
+    mushi = {
+        "title": "Mushi-shi: The Shadow that Devours the Sun",
+        "title_en": "Mushi-shi: The Shadow that Devours the Sun",
+        "title_romaji": "Mushishi Tokubetsu Hen: Hihamu Kage",
+        "aliases": ["btc"],
+        "relations": [{"title": "Mushishi", "en_title": "Mushi-Shi", "relation_type": "season 1", "anime_type": "tv"}],
+    }
+    parents, titles = parent_titles(mushi), release_titles(mushi)
+    assert parents == ["Mushishi", "Mushi-Shi"], parents
+    searched = [a for a in search_aliases(mushi) if a != mushi["title"]]  # scrapers skip the title itself
+    assert searched[:3] == ["the shadow that devours the sun", "Mushishi Tokubetsu Hen: Hihamu Kage", "Mushishi"], searched
+    assert is_parent_pack("[Judas] Mushishi (Mushi-Shi) (Seasons 1-3 + Movie + Special) [BD 1080p]", parents)
+    assert not is_parent_pack("[X] Mushishi S01E05 Special 1080p", parents)
+    assert not is_parent_pack("[Maximus] Mushishi S01 (2005) [BluRay 1080p]", parents)
+    assert is_parent_only("[a-S] Mushishi (01-26) (1080p)", parents, titles)
+    assert not is_parent_only("[Moozzi2] Mushishi Tokubetsu Hen (BD 1920x1080)", parents, titles)
+    for name in ("[Maximus] Mushishi: The Shadow That Devours the Sun (2014) [1080p]", "[K] (2014) Mushishi  Hihamu Kage [BDRip]"):
+        assert names_title(name, titles) and not is_parent_only(name, parents, titles) and not is_other_title(name, titles), name
+    hana = {"title": "Hanamonogatari", "relations": [{"title": "Bakemonogatari", "relation_type": "season 1"}]}
+    assert parent_titles(hana) == [], "another title: its packs don't hold this one"
+
+
 def main() -> None:
+    test_issue_34()
     test_base_title()
     test_part_context()
     test_keep_release()

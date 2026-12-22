@@ -293,11 +293,7 @@ def _film_part(item: dict[str, Any], info: dict[str, Any], show_info: dict[str, 
     """Part context when this episode is one film of a multi-film entry (Code Geass Movies, Heaven's Feel...)."""
     from resources.lib.anime.film_parts import part_context, real_part_title
 
-    try:
-        if int(show_info.get("episode_count") or 0) < 2:
-            return None
-    except (TypeError, ValueError):
-        return None
+    # The episode list decides: the stored episode_count can be missing or stale.
     if not real_part_title(info.get("title")):
         return None
     show_id = item.get("simkl_show_id") or info.get("simkl_show_id") or show_info.get("simkl_id")
@@ -314,19 +310,24 @@ def _film_part(item: dict[str, Any], info: dict[str, Any], show_info: dict[str, 
     return part_context(info.get("episode"), info.get("title"), raw)
 
 
+def _is_multi_film(features: list[dict[str, Any]]) -> bool:
+    from resources.lib.anime.film_parts import part_context
+
+    return any(part_context(e.get("episode"), e.get("title"), features) for e in features)
+
+
 def _apply_film_part(info: dict[str, Any], show_info: dict[str, Any], label: str, part: dict[str, Any]) -> None:
     """Scrape part N by the series base title and its own year; keep the part title for display and filtering."""
-    from resources.lib.anime.film_parts import base_title
+    from resources.lib.anime.film_parts import _FILM_PREFIX, base_title, shares_series_title
 
     base = base_title(show_info.get("title_en") or label) or label
     info["title"] = "%s: %s" % (base, part["title"])
     info["scrape_title"] = base
-    info["anime_part"] = part
-    aliases = list(info.get("aliases") or show_info.get("aliases") or [])
-    for alias in (base_title(show_info.get("title_romaji") or show_info.get("originaltitle")), "%s %s" % (base, part["title"])):
-        if alias and alias not in aliases:
-            aliases.append(alias)
-    info["aliases"] = aliases
+    info["anime_part"] = {**part, "series": shares_series_title(show_info.get("title_en") or label)}
+    # Scrapers search the first aliases only, so the real titles go before Simkl's abbreviations.
+    romaji = base_title(_FILM_PREFIX.sub("", show_info.get("title_romaji") or show_info.get("originaltitle") or ""))
+    aliases = [romaji, "%s %s" % (base, part["title"])] + list(info.get("aliases") or show_info.get("aliases") or [])
+    info["aliases"] = list(dict.fromkeys(a for a in aliases if a))
 
 
 def _reshape_as_movie(item: dict[str, Any], show_info: dict[str, Any]) -> bool:
@@ -336,7 +337,11 @@ def _reshape_as_movie(item: dict[str, Any], show_info: dict[str, Any]) -> bool:
     info = item.get("info")
     if not isinstance(info, dict):
         return False
-    label = _open_label(show_info, None)
+    from resources.lib.anime.titles import display_name_for_row
+
+    # This title is searched for: no "(Dub)" label or its colour tags.
+    label = display_name_for_row(show_info, fallback=show_info.get("title") or show_info.get("tvshowtitle"), apply_dub=False)
+    label = str(label or "Anime")
     part = _film_part(item, info, show_info)
     year = None if part else show_info.get("year")
     if not year:
@@ -489,9 +494,13 @@ def _resolve_feature(show_id: int, rows: list[dict], show_ctx, db) -> tuple[str,
     except Exception:
         g.log_stacktrace()
         return None
+    features, specials = _classify_raw(raw)
     if counts is None:
-        features, specials = _classify_raw(raw)
         counts = (len(features), len(specials))
+    elif counts[0] == 1 and _is_multi_film(features):
+        # Sync used to store 1 for every completed film, trilogies included: correct the row, open the menu.
+        db.patch_stored_info("shows", int(show_id), {"episode_count": len(features)}, create=False)
+        return None
     mode = _open_mode(counts, show_info, hide_specials)
     if mode == "passthrough":
         return None

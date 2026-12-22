@@ -28,6 +28,14 @@ def anime_title_slots_need_detail(info: dict) -> bool:
     return not info.get("title_en")
 
 
+def anime_film_totals_missing(info: dict) -> bool:
+    """True when an anime film or special still needs detail's totals: without them its list row
+    opens a one-row menu instead of playing (single_episode.py)."""
+    if not isinstance(info, dict) or info.get("simkl_detail_checked") or info.get("total_specials") is not None:
+        return False
+    return info_catalog(info) == "anime" and info.get("anime_type") not in (None, "tv")
+
+
 def sync_row_list_paint_ready(item: dict) -> bool:
     if not isinstance(item, dict):
         return False
@@ -147,6 +155,8 @@ def simkl_detail_needed(item: dict) -> bool:
         # Detail already fetched: whatever is still missing (plot, English title...) Simkl does not have.
         return False
     if simkl_detail_plot_missing(item):
+        return True
+    if anime_film_totals_missing(info):
         return True
     if anime_title_slots_need_detail(info):
         return True

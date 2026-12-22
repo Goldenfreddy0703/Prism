@@ -442,8 +442,9 @@ class SimklSyncDatabase(shows.SimklSyncDatabase):
                 info["catalog"] = "anime"
                 if status == "completed":
                     info["last_watched_at"] = entry.get("last_watched_at") or entry.get("added_to_watchlist_at")
-                    info["episode_count"] = 1
-                    info["watched_episodes_count"] = 1
+                    # Watch progress only: episode_count stays Simkl detail's total (a trilogy entry has 3).
+                    info["total_episodes_count"] = entry.get("total_episodes_count") or 1
+                    info["watched_episodes_count"] = info["total_episodes_count"]
                 anime_films.append(normalized)
                 continue
             if status == "completed":

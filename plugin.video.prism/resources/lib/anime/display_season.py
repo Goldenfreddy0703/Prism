@@ -20,6 +20,9 @@ _META_DETAIL_PERSIST_KEYS = (
     "title_en",
     "title_romaji",
     "simkl_detail_checked",
+    # Both totals together let a film's list row play directly (single_episode.py).
+    "episode_count",
+    "total_specials",
     # Stored even when empty: an absent key made franchise_parts refetch every open.
     "relations",
 )

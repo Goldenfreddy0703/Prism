@@ -703,6 +703,7 @@ def enrich_info_from_simkl(
             info["alt_titles"] = source.get("alt_titles")
         if source.get("mapped_tvdb_seasons") is not None and not info.get("mapped_tvdb_seasons"):
             info["mapped_tvdb_seasons"] = source.get("mapped_tvdb_seasons")
+    if is_anime and show_mt in ("tvshow", "show", "movie"):
         relations = source.get("relations")
         if isinstance(relations, list) and relations and not info.get("relations"):
             info["relations"] = relations

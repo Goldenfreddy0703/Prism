@@ -776,20 +776,35 @@ class Sources:
     @staticmethod
     def _filter_anime_film_results(results, item_info, provider_name):
         """Anime films: drop other shows' releases (id-based scrapers skip title checks) and other parts of a multi-film entry."""
-        from resources.lib.anime.film_parts import is_other_title, keep_release, names_title, release_titles, wrong_year
+        from resources.lib.anime.film_parts import (
+            is_other_title,
+            is_parent_only,
+            is_parent_pack,
+            keep_release,
+            names_title,
+            parent_titles,
+            release_titles,
+            wrong_year,
+        )
 
         titles = release_titles(item_info)
+        parents = parent_titles(item_info)
         part = item_info.get('anime_part')
         year = item_info.get('year')
         kept = [
             r for r in results
-            if names_title(r.get('release_title'), titles)
-            and not is_other_title(r.get('release_title'), titles)
-            and keep_release(r.get('release_title'), part)
-            and not wrong_year(r.get('release_title'), year)
+            if is_parent_pack(r.get('release_title'), parents)
+            or (
+                names_title(r.get('release_title'), titles)
+                and not is_parent_only(r.get('release_title'), parents, titles)
+                and not is_other_title(r.get('release_title'), titles)
+                and keep_release(r.get('release_title'), part)
+                and not wrong_year(r.get('release_title'), year)
+            )
         ]
         if len(kept) != len(results):
-            g.log(f"{provider_name}: dropped {len(results) - len(kept)} releases of other titles or parts", "debug")
+            dropped = [r.get('release_title') for r in results if r not in kept]
+            g.log(f"{provider_name}: dropped {len(dropped)} releases of other titles or parts: {dropped[:20]}", "debug")
         return kept
 
     def _process_torrent_source(self, source, provider_name, provider_module, info):
@@ -1339,7 +1354,7 @@ class Sources:
         simple_info = {
             'title': info['info'].get('scrape_title') or info['info'].get('title', ''),
             'year': str(info['info'].get('year', '')),
-            'aliases': info['info'].get('aliases', []),
+            'aliases': list(info['info'].get('aliases') or []),
             'country': info['info'].get('country_origin', ''),
             'tmdb_id': info['info'].get('tmdb_id'),
         }
@@ -1347,6 +1362,10 @@ class Sources:
 
         # Scraper packages search anime films by their English and romaji titles too.
         simple_info['isanime'] = has_anime_id(info['info'])
+        if simple_info['isanime']:
+            from resources.lib.anime.film_parts import search_aliases
+
+            simple_info['aliases'] = search_aliases(info['info'])
 
         if '.' in simple_info['title']:
             simple_info['aliases'].append(source_utils.clean_title(simple_info['title'].replace('.', '')))

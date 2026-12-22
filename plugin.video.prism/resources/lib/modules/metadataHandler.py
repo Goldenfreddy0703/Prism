@@ -3002,6 +3002,10 @@ class MetadataHandler:
             return False
         if not (info.get("plot") or info.get("overview")):
             return False
+        from resources.lib.simkl.detail_gates import anime_film_totals_missing
+
+        if anime_film_totals_missing(info):
+            return False
         from resources.lib.meta.provider_settings import ART_FANART, ART_SIMKL, ART_TMDB, ART_TVDB
 
         preferred = self._preferred_art_source_for_db_object(db_object)

@@ -177,6 +177,9 @@ class TorrentResolverBase(ApiBase):
                 return self._finalize_resolving(item_information, torrent, matches[0], folder_details)
 
         folder_details = source_utils.filter_files_for_resolving(folder_details, item_information)
+        if part and len(folder_details) > 1:
+            # Every part shares the entry's title, so a title match below could play another part.
+            return self._finalize_resolving(item_information, torrent, self._user_selection(folder_details), folder_details)
         filter_list = [
             i
             for i in folder_details
