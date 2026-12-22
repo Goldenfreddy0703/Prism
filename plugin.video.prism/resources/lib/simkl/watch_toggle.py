@@ -216,6 +216,10 @@ def _apply_episode_watch_local(db, item_information: dict, *, watched: bool) -> 
     if not targets:
         return False
     catalog = db.show_catalog(int(show_id)) or "tv"
+    if watched:
+        from resources.lib.simkl.episode_catalog_sync import ensure_following_episode_rows
+
+        ensure_following_episode_rows(db, int(show_id), *targets[0])
     for season, number in targets:
         if catalog == "anime":
             db.ensure_anime_watch_stub_row(int(show_id), int(season), int(number))

@@ -138,8 +138,13 @@ def resolve_status_after_watch(item_or_info: dict) -> str | None:
     db = get_sync_database()
     with serial_profile_scope(db, profile):
         row = db.fetchone(
-            f"SELECT unwatched_episodes FROM {db._st().show} WHERE simkl_id=?",
+            f"SELECT unwatched_episodes, info FROM {db._st().show} WHERE simkl_id=?",
             (int(show_id),),
+        )
+        unaired = db.fetchone(
+            f"SELECT 1 AS ok FROM {db._st().episode} WHERE simkl_show_id=? AND season > 0 "
+            "AND Datetime(air_date) >= Datetime(?) LIMIT 1",
+            (int(show_id), db._get_aired_cutoff()),
         )
     if not row:
         return "watching"
@@ -147,7 +152,12 @@ def resolve_status_after_watch(item_or_info: dict) -> str | None:
         unwatched = int(row.get("unwatched_episodes") or 0)
     except (TypeError, ValueError):
         return "watching"
-    return "completed" if unwatched <= 0 else "watching"
+    if unwatched > 0 or unaired:
+        return "watching"
+    # Simkl keeps a caught-up show on Watching until it has ended.
+    show_info = row.get("info") if isinstance(row.get("info"), dict) else {}
+    airing = str(show_info.get("status") or "").lower() in ("airing", "ongoing", "premiere")
+    return "watching" if airing else "completed"
 
 
 def apply_local_library_status(

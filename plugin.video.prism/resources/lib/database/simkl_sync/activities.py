@@ -140,6 +140,12 @@ class SimklSyncDatabase(shows.SimklSyncDatabase):
                 finally:
                     self._finalize_process(update_time)
 
+            # Older builds marked unaired episodes watched, which hid them from Next Up for good.
+            # Two days of slack keeps real watches of episodes released before their listed date.
+            self.execute_sql(
+                "UPDATE episodes SET watched=0, last_watched_at=NULL WHERE watched > 0 AND season > 0 "
+                "AND Datetime(last_watched_at) < Datetime(air_date, '-2 days')"
+            )
             # Also runs without changes: aired/unwatched counts move as episodes air.
             self._update_all_shows_statisics()
             self._update_all_season_statistics()

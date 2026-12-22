@@ -1,3 +1,8 @@
+Changelog 5.0.86
+[BUG] Next Up and Watching — a show no longer disappears from both lists after you play its next episode while more episodes are left (Haunted Hotel: playing S1 E8 now brings up S1 E9)
+[BUG] Next Up — when you catch up on a show that is still airing, it stays in Watching instead of moving to Completed, and its new episodes show up once they air
+[BUG] Mark as watched on a whole show or season no longer marks episodes that have not aired yet. Episodes wrongly marked by older versions are repaired at the next Simkl sync
+
 Changelog 5.0.85
 [BUG] Anime playlists — playing an anime episode now queues the rest of the season again (Ascendance of a Bookworm S4 E22 queued nothing, so playback stopped after one episode)
 [BUG] Playlists — episodes you have already watched are queued again when you rewatch a show started from Home or a widget, instead of the queue ending after one episode

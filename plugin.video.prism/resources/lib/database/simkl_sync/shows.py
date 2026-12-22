@@ -27,6 +27,10 @@ def _serial_profile_method(default: str = "tv"):
     return decorator
 
 
+# Bulk "mark watched" must skip unaired episodes, or they never show in Next Up once they air.
+_AIRED_IF_WATCHED_SQL = "AND (? = 0 OR air_date IS NULL OR Datetime(air_date) < Datetime(?))"
+
+
 def _order_nextup_rows(rows: list, field: str, descending: bool) -> list:
     """Sort Next Up rows. Episodes missing the sort field stay at the bottom."""
     present = [row for row in rows if isinstance(row, dict) and row.get(field)]
@@ -229,8 +233,15 @@ class SimklSyncDatabase(database.SimklSyncDatabase):
         with self._show_serial_scope(show_id):
             self._mill_if_needed([{"simkl_id": show_id}])
             self.execute_sql(
-                f"UPDATE {self._st().episode} SET watched=?, last_watched_at=? WHERE simkl_show_id = ? AND season != 0",
-                (watched, self._get_datetime_now() if watched > 0 else None, show_id),
+                f"UPDATE {self._st().episode} SET watched=?, last_watched_at=? "
+                f"WHERE simkl_show_id = ? AND season != 0 {_AIRED_IF_WATCHED_SQL}",
+                (
+                    watched,
+                    self._get_datetime_now() if watched > 0 else None,
+                    show_id,
+                    watched,
+                    self._get_aired_cutoff(),
+                ),
             )
             self._update_shows_statistics_from_show_id(show_id, trust_episode_zeros=(int(watched) == 0))
 
@@ -278,8 +289,9 @@ class SimklSyncDatabase(database.SimklSyncDatabase):
             if not self._has_episode_rows(show_id, season_num=target):
                 continue
             self.execute_sql(
-                f"UPDATE {st.episode} SET watched=?, last_watched_at=? WHERE simkl_show_id=? AND season=?",
-                (watched_val, ts, show_id, int(target)),
+                f"UPDATE {st.episode} SET watched=?, last_watched_at=? "
+                f"WHERE simkl_show_id=? AND season=? {_AIRED_IF_WATCHED_SQL}",
+                (watched_val, ts, show_id, int(target), watched_val, self._get_aired_cutoff()),
             )
             count_row = self.fetchone(
                 f"SELECT COUNT(*) AS cnt FROM {st.episode} WHERE simkl_show_id=? AND season=?",
@@ -343,12 +355,15 @@ class SimklSyncDatabase(database.SimklSyncDatabase):
                 self._format_episodes_local(show_id, season_row_id)
 
             self.execute_sql(
-                f"UPDATE {self._st().episode} SET watched=?, last_watched_at=? WHERE simkl_show_id=? AND season=?",
+                f"UPDATE {self._st().episode} SET watched=?, last_watched_at=? "
+                f"WHERE simkl_show_id=? AND season=? {_AIRED_IF_WATCHED_SQL}",
                 (
                     watched,
                     self._get_datetime_now() if watched > 0 else None,
                     show_id,
                     season,
+                    watched,
+                    self._get_aired_cutoff(),
                 ),
             )
             try:

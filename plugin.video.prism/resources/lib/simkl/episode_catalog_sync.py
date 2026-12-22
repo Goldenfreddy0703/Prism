@@ -176,6 +176,33 @@ def warm_show_episodes_from_raw_api(db: "SimklSyncDatabase", show_row: dict) -> 
     return True
 
 
+def ensure_following_episode_rows(db: "SimklSyncDatabase", show_id: int, season: int, number: int) -> None:
+    """Pull the show's episode list when nothing is stored after the episode being watched.
+
+    Sync stores only watched episodes plus one next episode. Watching that one would leave
+    no next row, so Next Up and Watching would treat the show as caught up.
+    """
+    row = db.fetchone(
+        """
+        SELECT s.episode_count,
+               (SELECT COUNT(*) FROM episodes AS e
+                WHERE e.simkl_show_id = s.simkl_id AND e.season > 0) AS stored,
+               EXISTS(SELECT 1 FROM episodes AS e
+                      WHERE e.simkl_show_id = s.simkl_id
+                        AND (e.season > ? OR (e.season = ? AND e.number > ?))) AS has_later
+        FROM shows AS s
+        WHERE s.simkl_id = ?
+        """,
+        (int(season), int(season), int(number), int(show_id)),
+    )
+    if not row or row["has_later"] or int(row["stored"] or 0) >= int(row["episode_count"] or 0):
+        return
+    try:
+        warm_show_episodes_from_raw_api(db, _show_row(db, show_id))
+    except Exception:
+        g.log_stacktrace()
+
+
 def warm_episode_catalogs(
     db: "SimklSyncDatabase",
     targets: list[tuple[dict, str]],
