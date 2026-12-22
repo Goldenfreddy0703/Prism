@@ -33,6 +33,8 @@ class ListBuilder:
     Ease of use class to handle building menus of lists or list items
     """
 
+    _smart_play_build = False
+
     def __init__(self):
         self.title_appends_mixed = g.get_int_setting("general.appendtitles", 3)
         self.title_appends_general = g.get_int_setting("general.appendepisodegeneral", 0)
@@ -1136,15 +1138,19 @@ class ListBuilder:
         try:
             params["bulk_add"] = True
             params["content_type"] = content_type
-            list_items = self._build_directory_items(
-                media_list,
-                action,
-                params,
-                prepend_date=prepend_date,
-                mixed_list=mixed_list,
-                library_status=library_status,
-                display_rating_priority=display_rating_priority,
-            )
+            self._smart_play_build = smart_play
+            try:
+                list_items = self._build_directory_items(
+                    media_list,
+                    action,
+                    params,
+                    prepend_date=prepend_date,
+                    mixed_list=mixed_list,
+                    library_status=library_status,
+                    display_rating_priority=display_rating_priority,
+                )
+            finally:
+                self._smart_play_build = False
 
             if not list_items and not smart_play:
                 from resources.lib.modules.widget_loader import (
@@ -1386,7 +1392,8 @@ class ListBuilder:
         if not item:
             return
 
-        if self._skip_watched_widget_item(item, library_status=library_status):
+        # SmartPlay queues pick watched/unwatched in SQL; the widget hide rule must not drop rewatch episodes.
+        if not self._smart_play_build and self._skip_watched_widget_item(item, library_status=library_status):
             return None
 
         if item.get("_menu_display_ready") and not library_status:

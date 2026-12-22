@@ -4,6 +4,7 @@ import json
 import sys
 import threading
 import time
+import uuid
 from functools import cached_property
 from urllib import parse
 
@@ -25,6 +26,7 @@ from resources.lib.modules.globals import (
 from resources.lib.modules import locale_playback, playback_streams
 
 _KEEP_ALIVE_GENERATION = 0
+_PLAYBACK_OWNER = "playback.owner_token"
 _DIALOGS_CLAIM_PREFIX = "playback.player_dialogs.claim."
 
 
@@ -229,6 +231,9 @@ class PrismPlayer(xbmc.Player):
         global _KEEP_ALIVE_GENERATION
         _KEEP_ALIVE_GENERATION += 1
         self._keep_alive_generation = _KEEP_ALIVE_GENERATION
+        # Cross-process: a monitor whose file never started must not adopt a later playback.
+        self._owner_token = uuid.uuid4().hex
+        g.set_runtime_setting(_PLAYBACK_OWNER, self._owner_token)
 
         if self.item_information.get("resume", "false") == "true":
             self._try_get_bookmark()
@@ -456,8 +461,15 @@ class PrismPlayer(xbmc.Player):
 
     # endregion
 
+    def _is_playback_owner(self) -> bool:
+        token = getattr(self, "_owner_token", None)
+        return token is None or g.get_runtime_setting(_PLAYBACK_OWNER) == token
+
     def _start_playback(self):
         if self.playback_started:
+            return
+        if not self._is_playback_owner():
+            g.log(f"Player monitor for {self.simkl_id} ignored a playback it did not start", "info")
             return
 
         if g.get_bool_setting("playingnext.chapters"):
@@ -711,7 +723,12 @@ class PrismPlayer(xbmc.Player):
 
     def _keep_alive(self):
         for _ in range(480):
-            if self._is_file_playing() or self._playback_has_stopped() or g.wait_for_abort(0.25):
+            if (
+                self._is_file_playing()
+                or self._playback_has_stopped()
+                or not self._is_playback_owner()
+                or g.wait_for_abort(0.25)
+            ):
                 break
 
         self.total_time = self.getTotalTime()
@@ -755,6 +772,8 @@ class PrismPlayer(xbmc.Player):
                 self._release_tracks_at = time.time()
                 playback_streams.capture_release_tracks(self.item_information)
 
+        if not self.playback_started and not self._is_playback_owner():
+            return  # Superseded before our file played: the newer monitor owns session state.
         if not self._playback_has_stopped():  # Kodi does not fire the onPlaybackStopped event if early in playback
             self._end_playback()
 

@@ -93,9 +93,10 @@ class SmartPlay:
             if not isinstance(item, dict):
                 continue
             info = MetadataHandler.info(item)
-            season_num = info.get("season")
+            # Key by the stored row season: anime info["season"] is the display cour (Bookworm S4 = row 1).
+            season_num = item.get("season")
             if season_num is None:
-                season_num = item.get("season")
+                season_num = info.get("season")
             if season_num is None:
                 continue
             info["episode_count"] = (
@@ -231,6 +232,11 @@ class SmartPlay:
                 minimum_episode = int(current_episode) + 1
 
         playlist_items = self._collect_binge_episode_items(season_num, minimum_episode)
+        g.log(
+            f"SmartPlay playlist: season {season_num} from episode {minimum_episode}: "
+            f"{len(playlist_items)} item(s)",
+            "debug",
+        )
         is_episode = self.item_information["info"].get("mediatype") == g.MEDIA_EPISODE
         if not playlist_items and not (is_episode and self.is_season_final()):
             # Continue Watching often only mills the bookmarked episode; pull the full season.
@@ -492,8 +498,7 @@ class SmartPlay:
         if not next_season:
             return
 
-        next_season_num = next_season.get("season", int(season) + 1)
-        self.build_playlist(next_season_num, 1)
+        self.build_playlist(int(season) + 1, 1)
 
     def pre_scrape(self):
         """
@@ -706,6 +711,20 @@ class SmartPlay:
             g.log("Cleaning up items from other shows", "debug")
             self.clear_other_playlist_items()
             return
+
+        # Started from a menu over an old queue: its stale position would skip or reorder episodes.
+        position = g.PLAYLIST.getposition()
+        current = action_args[position] if 0 <= position < len(action_args) else None
+        if isinstance(current, str):
+            try:
+                current = json.loads(parse.unquote(current))
+            except ValueError:
+                current = None
+        requested = (g.REQUEST_PARAMS.get("action_args") or {}).get("simkl_id")
+        current_id = current.get("simkl_id") if isinstance(current, dict) else None
+        if requested is not None and str(current_id) != str(requested):
+            g.log("Episode started outside the current playlist; rebuilding it", "info")
+            return self.create_single_item_playlist_from_info()
 
     def is_season_final(self):
         """

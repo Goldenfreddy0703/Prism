@@ -1,3 +1,10 @@
+Changelog 5.0.85
+[BUG] Anime playlists — playing an anime episode now queues the rest of the season again (Ascendance of a Bookworm S4 E22 queued nothing, so playback stopped after one episode)
+[BUG] Playlists — episodes you have already watched are queued again when you rewatch a show started from Home or a widget, instead of the queue ending after one episode
+[BUG] Playlists — playing an episode from a menu while an older queue is still around rebuilds the queue from that episode, so episodes are no longer skipped or played out of order (E22 → E24 → E23, with Next Up offering E23 at the end of the last episode)
+[BUG] After an episode fails to start, its leftover player no longer takes over the next playback (it applied the wrong episode's audio/subtitle tracks and pre-scraped twice)
+[BUG] Simkl scrobble — when Simkl answers "already recorded" (409), Prism treats the watch as done instead of retrying every 30 seconds
+
 Changelog 5.0.84
 [BUG] Auto Resume Shows from Next Unwatched Episode — clicking a show no longer fails with a "season" error (broken in 5.0.83)
 [BUG] Auto Resume Shows — anime now starts at your next unwatched episode (Ascendance of a Bookworm S4 E9) instead of the first episode of the season

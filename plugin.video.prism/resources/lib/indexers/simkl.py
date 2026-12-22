@@ -243,6 +243,7 @@ class SimklAPI:
         api_key_client_id: str | None = None,
         quiet_errors: bool = False,
         retry_auth: bool = True,
+        ok_statuses: tuple = (200, 201, 204),
         **kwargs,
     ):
         params = kwargs.pop("params", None)
@@ -311,7 +312,7 @@ class SimklAPI:
         if response is None:
             return None
 
-        if response.status_code in (200, 201, 204):
+        if response.status_code in ok_statuses:
             return response
 
         self._log_http_failure(response, quiet=quiet_errors)
@@ -918,7 +919,17 @@ class SimklAPI:
         return self.post("/scrobble/pause", json_data=payload)
 
     def scrobble_stop(self, payload: dict):
-        return self.post("/scrobble/stop", json_data=payload)
+        # 409 = Simkl already recorded this watch; the player treats it as done instead of retrying.
+        return self._request(
+            "post",
+            "/scrobble/stop",
+            authorized=True,
+            api_key=True,
+            merge_cdn=True,
+            json=payload,
+            timeout=15,
+            ok_statuses=(200, 201, 204, 409),
+        )
 
     def delete_playback(self, playback_id):
         return self.delete(f"/sync/playback/{playback_id}")
