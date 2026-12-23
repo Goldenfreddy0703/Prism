@@ -95,12 +95,50 @@ def split_part(title: str | None, raw_episodes: list[dict[str, Any]]) -> dict[st
     return {"number": int(match.group(1)) if match else 0, "count": count, "title": str(title or ""), "split": True}
 
 
+_WHOLE_SPECIAL = re.compile(r"^(?:tv special|special|ova|ona)$", re.I)
+
+
+def hide_whole_special(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Menu rows without Simkl's "TV Special" entry when its parts are listed too: releases are the parts."""
+    infos = [r.get("info") if isinstance(r.get("info"), dict) else {} for r in rows]
+    if not split_part(None, [{"title": i.get("title"), "episode": i.get("episode")} for i in infos]):
+        return rows
+    return [r for r, i in zip(rows, infos) if not _WHOLE_SPECIAL.match(str(i.get("title") or "").strip())]
+
+
+def franchise_pack(info: dict[str, Any] | None) -> dict[str, Any]:
+    """{"pack", "members"}: the franchise's own name ("Monogatari Series") from Simkl relations, and its entries."""
+    members: list[str] = []
+    name = None
+    for entry in (info or {}).get("relations") or []:
+        for title in (entry.get("title"), entry.get("en_title")) if isinstance(entry, dict) else ():
+            match = re.match(r"(.+?\sseries)\b", unescape(title or ""), re.I)
+            if match:
+                name = name or match.group(1)
+            elif title and _clean(title) not in members:
+                members.append(_clean(title))
+    return {"pack": name, "members": members} if name else {}
+
+
+def is_franchise_pack(release_title: str | None, part: dict[str, Any] | None) -> bool:
+    """"[MTBB] Monogatari Series (BD) | Bakemonogatari, Kizumonogatari...": holds the parts without naming them."""
+    name = _clean((part or {}).get("pack"))
+    clean = _clean(_LEAD_TAGS.sub(" ", unescape(release_title or "").lower()))
+    # "Monogatari Series Second Season" / "... Off & Monster Season - 11" is one entry of the franchise.
+    if not name or not (clean + " ").startswith(name + " ") or re.search(r"\bseason\b", clean) or _ONE_EPISODE.search(clean):
+        return False
+    named = sum(" %s " % m in " %s " % clean for m in part.get("members") or [])
+    return named != 1 or bool(_PACK.search(clean))
+
+
 def shares_series_title(entry_title: str | None) -> bool:
     """True when the entry is "<series> (Movies)" / "<series> The Movie": without that word it is the TV series' title."""
     return bool(re.search(r"\bmovies?\W*$", entry_title or "", re.I))
 
 
-def _names_part(clean: str, number: int) -> bool:
+def _names_part(clean: str, number: int, split: bool = False) -> bool:
+    if split and re.search(r"\bs\d{1,2} ?e0?%d(?:v\d)?\b" % number, clean):
+        return True  # parts of a special are released as episodes: "Monogatari - S05E01"
     patterns = [r"\b(?:part|movie|chapter|episode|ep|vol|film)\s*0?%d(?:v\d)?\b" % number, r"\b0%d(?:v\d)?\b" % number]
     if number < len(_ROMAN):
         patterns.append(r"\b%s\b" % _ROMAN[number])
@@ -124,7 +162,7 @@ def _is_part(clean: str, part: dict[str, Any]) -> bool:
     if part.get("series") and not _FILM_WORD.search(clean):
         # The TV series has the same title: "- 02" is its episode, only "II" can be the film.
         return number < len(_ROMAN) and bool(re.search(r"\b%s\b" % _ROMAN[number], clean))
-    return _names_part(clean, number)
+    return _names_part(clean, number, bool(part.get("split")))
 
 
 _NAMED_MOVIE = re.compile(r"\bmovie\s*[(\[:]\s*([^)\]]+)", re.I)
@@ -139,6 +177,13 @@ def _names_other_movie(release_title: str | None, part: dict[str, Any]) -> bool:
     return not any(_names_part(" %s " % " ".join(words), k) for k in range(1, int(part["count"]) + 1))
 
 
+def _one_other_movie(clean: str) -> bool:
+    """Series pack with a single unnamed movie: "Code Geass | S01, S02, Movie" holds Resurrection, not the trilogy."""
+    return bool(re.search(r"\b(?:s\d{1,2}|r\d|seasons?)\b", clean) and re.search(r"\bmovie\b(?! pack)", clean)) and not re.search(
+        r"\b(?:movies|films|trilogy|movie pack)\b", clean
+    )
+
+
 def keep_release(release_title: str | None, part: dict[str, Any] | None, titles: list[str] | None = None) -> bool:
     """False when the release is clearly a different part of the entry."""
     if not part:
@@ -147,11 +192,12 @@ def keep_release(release_title: str | None, part: dict[str, Any] | None, titles:
     number = int(part["number"])
     if _is_part(clean, part):
         return True
-    if part.get("series") and (not _FILM_WORD.search(clean) or _names_other_movie(release_title, part)):
+    if part.get("series") and (not _FILM_WORD.search(clean) or _names_other_movie(release_title, part) or _one_other_movie(clean)):
         return False
-    if re.search(r"(?<!\d)0?1(?:v\d)?\s*[-~]\s*0?%d(?!\d)" % int(part["count"]), release_title or ""):
-        return True  # "01~05": every part
-    if any(_names_part(clean, k) for k in range(1, int(part["count"]) + 1) if k != number):
+    last = re.search(r"(?<!\d)0?1(?:v\d)?\s*[-~]\s*(\d{1,3})(?!\d)", release_title or "")
+    if last and (int(last.group(1)) == int(part["count"]) or (part.get("split") and int(last.group(1)) > int(part["count"]))):
+        return True  # "01~05": every part; "01-68": the whole franchise
+    if any(_names_part(clean, k, bool(part.get("split"))) for k in range(1, int(part["count"]) + 1) if k != number):
         return False
     if _PACK.search(clean):
         return True
@@ -349,10 +395,19 @@ def file_matches_part(file_name: str | None, part: dict[str, Any] | None) -> boo
     return _is_part(" %s " % _clean(file_name), part)
 
 
-def part_files(file_names: list[str], part: dict[str, Any], series_title: str | None) -> list[int]:
+def part_files(paths: list[str], part: dict[str, Any], series_title: str | None) -> list[int]:
     """Indexes of the files that are this part. In a franchise collection "Bakemonogatari 02" also carries
-    the number, so files naming the series win when there are any."""
-    matches = [i for i, name in enumerate(file_names) if file_matches_part(name, part)]
+    the number, so files naming the series win when there are any, then files in a folder naming it."""
+    split_paths = [p.strip("/").split("/") for p in paths]
+    matches = [i for i, p in enumerate(split_paths) if file_matches_part(p[-1], part)]
     series = _clean(series_title)
-    named = [i for i in matches if series and " %s " % series in " %s " % _clean(file_names[i])]
-    return named or matches
+
+    def _named(text) -> list[int]:
+        return [i for i in matches if series and " %s " % series in " %s " % _clean(text(split_paths[i]))]
+
+    named = _named(lambda p: p[-1])
+    if named or not part.get("split"):
+        return named or matches
+    # The top folder is the torrent's own name, which can list every series.
+    named = _named(lambda p: " ".join(p[1:-1]))
+    return named or (matches if len(matches) == 1 else [])

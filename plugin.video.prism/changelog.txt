@@ -1,3 +1,8 @@
+Changelog 5.0.92
+[BUG] Anime movie series — packs of the TV series with one extra movie no longer show up for the wrong movies (Code Geass "S01, S02, Movie" only holds Resurrection)
+[BUG] Anime specials in parts (Hanamonogatari) — big collections of the whole series are found too ("Monogatari Series"), and Prism picks the right part inside, also when files are named S05E01. Needs a4kScrapers 2.99.196, which Prism updates through its provider updates
+[IMPROVEMENT] Anime specials in parts — the extra "TV Special" entry is hidden when the parts are listed
+
 Changelog 5.0.91
 [BUG] Loading screen — it shows again on every play. After Prism had searched the next episode in the background once, it stayed hidden until Kodi was restarted
 [BUG] Simkl — the "please sign in again" message can show more than once per Kodi session, if your login expires again

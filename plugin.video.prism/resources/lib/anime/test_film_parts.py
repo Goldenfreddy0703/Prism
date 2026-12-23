@@ -189,12 +189,62 @@ def test_part_files() -> None:
     assert part_files(["Movie 1.mkv", "Movie 2.mkv"], part, "Kizumonogatari") == [1]
 
 
+def test_split_part_files() -> None:
+    from resources.lib.anime.film_parts import part_files
+
+    part = {"number": 2, "count": 5, "title": "Part 2 of 5", "split": True}
+    smol = ["[smol] Monogatari (Season 5) | Hanamonogatari/[smol] Monogatari - S05E0%d (BD).mkv" % n for n in range(1, 6)]
+    assert part_files(smol, part, "Hanamonogatari") == [1]
+    folders = ["Bakemonogatari, Hanamonogatari/1. Bakemonogatari/02 Hitagi Crab.mkv", "Bakemonogatari, Hanamonogatari/7. Hanamonogatari/02 Suruga Devil.mkv"]
+    assert part_files(folders, part, "Hanamonogatari") == [1]
+    assert part_files(["Pack/A/02 a.mkv", "Pack/B/02 b.mkv"], part, "Hanamonogatari") == []  # unclear: the user picks
+    film = {"number": 2, "count": 3, "title": "Handou", "series": False}
+    assert not part_files(["X S01E02.mkv"], film, "X")
+
+
+def test_franchise_pack() -> None:
+    from resources.lib.anime.film_parts import franchise_pack, is_franchise_pack
+
+    relations = [{"title": t} for t in ("Bakemonogatari", "Monogatari Series: Second Season", "Kizumonogatari", "Nisemonogatari")]
+    part = franchise_pack({"relations": relations})
+    assert part["pack"] == "Monogatari Series"
+    for name in (
+        "[MTBB] Monogatari Series (BD 1080p) | Bakemonogatari, Kizumonogatari, Nisemonogatari...",
+        "[DB] Monogatari Series Complete v2 [10bit BD1080p][HEVC-x265]",
+        "Monogatari Series Complete (BDRip 1920x1080) [Bakemonogatari - Zoku Owarimonogatari] Ver. 2",
+    ):
+        assert is_franchise_pack(name, part), name
+    for name in (
+        "[MTBB] Monogatari Series Off & Monster Season S1 (BD 1080p)",
+        "[X] Monogatari Series Second Season (BD) [Batch]",
+        "[X] Monogatari Series - Kizumonogatari [BD]",
+        "[ASW] Heike Monogatari (Batch)",
+    ):
+        assert not is_franchise_pack(name, part), name
+    assert franchise_pack({"relations": [{"title": "Mushishi"}]}) == {} and not is_franchise_pack("Mushishi", {})
+
+
+def test_hide_whole_special() -> None:
+    from resources.lib.anime.film_parts import hide_whole_special
+
+    parts = [{"info": {"title": "Part %d of 5" % n, "episode": n + 1}} for n in range(1, 6)]
+    special = {"info": {"title": "TV Special", "episode": 1}}
+    assert hide_whole_special([special] + parts) == parts
+    assert hide_whole_special([special]) == [special]
+    film = {"info": {"title": "Complete Movie", "episode": 1}}
+    assert hide_whole_special([film] + parts) == [film] + parts
+
+
 def test_other_movie_pack() -> None:
     from resources.lib.anime.film_parts import keep_release
 
     part = {"number": 1, "count": 3, "title": "Initiation", "series": True}
     assert not keep_release("Code Geass: Lelouch of the Rebellion R1+R2 + Movie (Resurrection/Fukkatsu) + Extras [BDRip]", part)
-    for name in ("[K] Code Geass | S01, S02, Movie(BD 1080p x265)", "[J] Code Geass (Seasons 1-2 + Movies + OVAs)", "Code Geass Movie: Initiation"):
+    # Both hold one file, Resurrection.
+    assert not keep_release("[kmplx] Code Geass: Lelouch of the Rebellion | S01, S02, Movie\uff5c(BD 1080p x265 10-Bit Opus)", part)
+    assert not keep_release("[smplstc] Code Geass: Hangyaku no Lelouch (REPLACE)\uff5cR1, R2, Movie\uff5c(BD 1080p)", part)
+    assert keep_release("[X] Code Geass S01 + S02 + Movie Pack [BD]", part)
+    for name in ("[J] Code Geass (Seasons 1-2 + Movies + OVAs)", "Code Geass Movie: Initiation"):
         assert keep_release(name, part), name
     titles = ["code geass lelouch of the rebellion", "code geass hangyaku no lelouch"]
     assert not keep_release("[Judas] Code Geass - Movie - Fukkatsu no Lelouch [BD 1080p]", part, titles)
@@ -221,7 +271,7 @@ def test_split_special() -> None:
     assert split_part("TV Special", raw)["number"] == 0
     assert split_part("Part 1 of 2", [{"title": "Part 1 of 2"}, {"title": "Part 2 of 2"}]) is None
     assert split_part("Part 1 of 5", raw[:4]) is None
-    for name in ("[W]Hanamonogatari_-_01~05[BD]", "[D] Hanamonogatari - 01v3 - 05 - Batch", "[A-GX] Hanamonogatari - 02 [1044C74F].mkv"):
+    for name in ("[W]Hanamonogatari_-_01~05[BD]", "[m] Monogatari 01-68 Series (Bakemonogatari Hanamonogatari)", "[D] Hanamonogatari - 01v3 - 05 - Batch", "[A-GX] Hanamonogatari - 02 [1044C74F].mkv"):
         assert keep_release(name, part), name
         assert not is_other_title(name, ["hanamonogatari"], True), name
     for name in ("[D] Hanamonogatari - 01v2 [720p]", "[A] Hanamonogatari - 04 [720p]"):
@@ -233,6 +283,9 @@ def main() -> None:
     test_split_special()
     test_other_movie_pack()
     test_part_files()
+    test_split_part_files()
+    test_franchise_pack()
+    test_hide_whole_special()
     test_current_episode()
     test_issue_34()
     test_base_title()

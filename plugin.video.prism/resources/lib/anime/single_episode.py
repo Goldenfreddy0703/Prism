@@ -326,7 +326,7 @@ def _is_multi_film(features: list[dict[str, Any]]) -> bool:
 
 def _apply_film_part(info: dict[str, Any], show_info: dict[str, Any], label: str, part: dict[str, Any]) -> None:
     """Scrape part N by the series base title and its own year; keep the part title for display and filtering."""
-    from resources.lib.anime.film_parts import _FILM_PREFIX, base_title, shares_series_title
+    from resources.lib.anime.film_parts import _FILM_PREFIX, base_title, franchise_pack, shares_series_title
 
     base = base_title(show_info.get("title_en") or label) or label
     info["title"] = "%s: %s" % (base, part["title"])
@@ -335,7 +335,13 @@ def _apply_film_part(info: dict[str, Any], show_info: dict[str, Any], label: str
     # Scrapers search the first aliases only, so the real titles go before Simkl's abbreviations.
     romaji = base_title(_FILM_PREFIX.sub("", show_info.get("title_romaji") or show_info.get("originaltitle") or ""))
     own = "%s %s" % (base, part["title"])
-    if not part.get("split"):
+    if part.get("split"):
+        # Its collections are named after the franchise, so that name is searched too.
+        pack = franchise_pack(show_info)
+        info["anime_part"].update(pack)
+        if pack:
+            info["part_title"] = pack["pack"]
+    else:
         info["part_title"] = own
     aliases = [romaji] + ([] if part.get("split") else [own]) + list(info.get("aliases") or show_info.get("aliases") or [])
     info["aliases"] = list(dict.fromkeys(a for a in aliases if a))

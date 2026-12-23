@@ -777,6 +777,7 @@ class Sources:
     def _filter_anime_film_results(results, item_info, provider_name):
         """Anime films: drop other shows' releases (id-based scrapers skip title checks) and other parts of a multi-film entry."""
         from resources.lib.anime.film_parts import (
+            is_franchise_pack,
             is_other_title,
             is_parent_only,
             is_parent_pack,
@@ -794,6 +795,7 @@ class Sources:
         kept = [
             r for r in results
             if is_parent_pack(r.get('release_title'), parents)
+            or is_franchise_pack(r.get('release_title'), part)
             or (
                 names_title(r.get('release_title'), titles)
                 and not is_parent_only(r.get('release_title'), parents, titles)

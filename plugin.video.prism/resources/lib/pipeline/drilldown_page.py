@@ -276,10 +276,11 @@ def _filter_episode_rows(rows: list[dict], paint_kwargs: dict) -> list[dict]:
     hide_specials = bool(paint_kwargs.get("hide_specials", False))
     hide_unaired = bool(paint_kwargs.get("hide_unaired", False))
     hide_watched = bool(paint_kwargs.get("hide_watched", False))
+    from resources.lib.anime.film_parts import hide_whole_special
     from resources.lib.meta.paint_cache import _apply_list_filters
 
     filtered: list[dict] = []
-    for row in rows:
+    for row in hide_whole_special(rows):
         if hide_specials and int(row.get("season") or (row.get("info") or {}).get("season") or 0) == 0:
             continue
         if _apply_list_filters(row, "tvshow", hide_unaired=hide_unaired, hide_watched=hide_watched):
