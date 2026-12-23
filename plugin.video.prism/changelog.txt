@@ -1,3 +1,7 @@
+Changelog 5.0.91
+[BUG] Loading screen — it shows again on every play. After Prism had searched the next episode in the background once, it stayed hidden until Kodi was restarted
+[BUG] Simkl — the "please sign in again" message can show more than once per Kodi session, if your login expires again
+
 Changelog 5.0.90
 [BUG] Anime with an apostrophe in the title — many more torrents are found, for movies and episodes (Heaven's Feel III went from 1 source to 42). Needs a4kScrapers 2.99.195, which Prism updates through its provider updates
 [BUG] Anime movie packs — packs that don't say "trilogy" in their name are kept, and Prism picks the right movie inside. A single file that looks like a different movie of the series is skipped

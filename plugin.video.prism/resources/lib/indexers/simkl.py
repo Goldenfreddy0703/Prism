@@ -637,7 +637,7 @@ class SimklAPI:
             return bool(self.access_token)
 
     def _notify_reauth_if_needed(self) -> None:
-        if g.get_runtime_setting("simkl.reauth.notified"):
+        if g.get_bool_runtime_setting("simkl.reauth.notified"):
             return
         g.set_runtime_setting("simkl.reauth.notified", True)
         xbmcgui.Dialog().notification(

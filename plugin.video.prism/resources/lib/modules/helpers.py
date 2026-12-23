@@ -215,7 +215,7 @@ def show_persistent_window_if_required(item_information):
     :param item_information:
     :return: WindowDialog
     """
-    if g.get_int_setting('general.scrapedisplay') != 0 or g.get_runtime_setting('tempSilent'):
+    if g.get_int_setting('general.scrapedisplay') != 0 or g.get_bool_runtime_setting('tempSilent'):
         return None
     from resources.lib.database.skinManager import SkinManager
     from resources.lib.gui.windows.persistent_background import PersistentBackground
