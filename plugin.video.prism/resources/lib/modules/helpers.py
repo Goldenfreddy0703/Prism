@@ -46,7 +46,7 @@ class Resolverhelper:
         :param item_information: information on item to play
         :param pack_select: True if you want to perform a manual file selection
         :param overwrite_cache: Set to true if you wish to overwrite the current cached return value
-        :param smart_play_context: True when Smart Play digit reorder was active for this resolve
+        :param smart_play_context: True when this resolve is part of a Smart Play binge or pre-scrape
         :return: None if unsuccessful otherwise a playable object
         """
         stream_link = None
@@ -135,48 +135,29 @@ class SourcesHelper:
                     return None
         return Sources(item_information).get_sources(overwrite_torrent_cache=overwrite_cache)
 
-    def sort_sources(
-        self,
-        item_information,
-        sources_list,
-        *,
-        smart_play_context=False,
-        source_select=False,
-    ):
+    def sort_sources(self, item_information, sources_list):
         """
         Method to handle source filtering, sorting and notifications
         :param item_information: The item information
         :type item_information: dict
         :param sources_list: the list of sources to be sorted
         :type sources_list list
-        :param smart_play_context: Smart Play binge / pre-scrape context
-        :param source_select: True when user picks from Source Select window
         :return: Filtered and Sorted sources
         :rtype: list
         """
-        skip_last_release = bool(smart_play_context and not source_select)
-        sorter = SourceSorter(item_information, skip_last_release_priority=skip_last_release)
-        sources = sorter.sort_sources(sources_list)
+        sources = SourceSorter(item_information).sort_sources(sources_list)
         if sources is None or len(sources) < 1:
             g.cancel_playback()
             g.notification(g.ADDON_NAME, g.get_language_string(30032), time=5000)
             return
 
-        if (
-            smart_play_context
-            and not source_select
-            and item_information.get("info", {}).get("mediatype") == g.MEDIA_EPISODE
-        ):
-            from resources.lib.simkl.ids import episode_num_from_info
+        info = item_information["info"]
+        if info.get("mediatype") == g.MEDIA_EPISODE:
             from resources.lib.modules.last_played_source import reorder_sources
+            from resources.lib.simkl.ids import episode_num_from_info
+            from resources.lib.simkl.ids import show_id_from_info
 
-            episode = episode_num_from_info(item_information["info"])
-            if episode is not None:
-                sources, matched = reorder_sources(sources, episode, source_select=source_select)
-                if matched:
-                    return sources
-            if skip_last_release:
-                sources = sorter.apply_last_release_name_fallback(sources)
+            sources = reorder_sources(sources, show_id_from_info(info), episode_num_from_info(info))
 
         return sources
 

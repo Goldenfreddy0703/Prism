@@ -329,12 +329,7 @@ def dispatch(params):
                 manual_source_select = (
                     g.get_int_setting("general.playstyleMovie") == 1 or source_select
                 )
-            sources = sources_helper.sort_sources(
-                ii,
-                sources_list,
-                smart_play_context=smart_play_context,
-                source_select=manual_source_select,
-            )
+            sources = sources_helper.sort_sources(ii, sources_list)
             if sources is None:
                 return
 
@@ -425,12 +420,7 @@ def dispatch(params):
             smart_play_context = is_smart_play_reorder_context(item_information, action="preScrape")
 
             # Sort sources
-            sources = sources_helper.sort_sources(
-                ii,
-                sources_list,
-                smart_play_context=smart_play_context,
-                source_select=False,
-            )
+            sources = sources_helper.sort_sources(ii, sources_list)
             if sources is None:
                 return
 

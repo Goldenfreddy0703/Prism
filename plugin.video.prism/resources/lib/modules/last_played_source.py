@@ -21,6 +21,7 @@ _DEBRID_READY = {
     "torbox": "torbox_enabled",
     "offcloud": "offcloud_enabled",
 }
+_PRIORITY_SETTING = "general.lastreleasenamepriority"
 _PLAYSTYLE_EPISODES = "general.playstyleEpisodes"
 _PLAYSTYLE_SOURCE_SELECT = 1
 _PLAYSTYLE_GUIDED_AUTO = 2
@@ -28,6 +29,11 @@ _DIRECT_TYPES = frozenset({"direct"})
 _TORRENT_STYLE_TYPES = frozenset(
     {"torrent", "torrent (uncached)", "cloud", "hoster", "local", "adaptive"}
 )
+
+
+def follows_last_release() -> bool:
+    """Guided Auto Play always follows the last release; the other styles only while the setting is on."""
+    return g.get_int_setting(_PLAYSTYLE_EPISODES) == _PLAYSTYLE_GUIDED_AUTO or g.get_bool_setting(_PRIORITY_SETTING)
 
 
 def guided_auto_play_template_active(info: dict[str, Any] | None) -> bool:
@@ -85,7 +91,7 @@ def is_smart_play_reorder_context(
     action: str | None = None,
     smart_url_arg: bool = False,
 ) -> bool:
-    """True when Smart Play digit reorder should run (episodes only)."""
+    """True when this episode plays as part of a Smart Play binge or pre-scrape."""
     info = item_information.get("info") if isinstance(item_information, dict) else None
     if not isinstance(info, dict) or info.get("mediatype") != g.MEDIA_EPISODE:
         return False
@@ -127,6 +133,10 @@ def release_titles_match(stored: str | None, candidate: str | None, episode) -> 
     if episode is None:
         return False
     episode_text = str(episode)
+    # The number can get longer or shorter without zero padding (E9 -> E10, E99 -> E100).
+    for number in re.finditer(r"[0-9]+", stored_title):
+        if candidate_title == stored_title[: number.start()] + episode_text + stored_title[number.end() :]:
+            return True
     length = len(episode_text)
     if length <= 0 or length > len(stored_title):
         return False
@@ -329,8 +339,11 @@ def _debrid_ready(provider: str) -> bool:
 
 
 def saved_pack_for_show(show_id: int | str | None) -> dict[str, Any] | None:
-    """Saved pack for this show, when its debrid account is still enabled."""
-    if show_id is None:
+    """Saved pack for this show, when its debrid account is still enabled.
+
+    Only Guided Auto Play skips the search; Auto Play and Source Select always scrape.
+    """
+    if show_id is None or g.get_int_setting(_PLAYSTYLE_EPISODES) != _PLAYSTYLE_GUIDED_AUTO:
         return None
     pack = _load_played_pack()
     if not pack or str(pack.get("show_id")) != str(show_id):
@@ -440,32 +453,11 @@ def save_last_played_source(
         clear_release_tracks()
 
 
-def reorder_sources(
-    sources: list[dict[str, Any]],
-    episode,
-    *,
-    source_select: bool = False,
-) -> tuple[list[dict[str, Any]], bool]:
-    """Move the best last-played match to index 0. Returns (sources, matched)."""
-    if len(sources) <= 1 or source_select:
-        return sources, False
-
-    lp = g.get_setting(_SETTING_ID) or ""
-    if not str(lp).strip():
-        return sources, False
-
-    for idx, source in enumerate(sources):
-        source_type = source.get("type")
-
-        if source_type in _DIRECT_TYPES:
-            if _direct_source_key(source) == str(lp).strip():
-                sources[0], sources[idx] = sources[idx], sources[0]
-                return sources, True
-
-        elif source_type in _TORRENT_STYLE_TYPES and release_titles_match(
-            lp, str(source.get("release_title") or ""), episode
-        ):
-            sources[0], sources[idx] = sources[idx], sources[0]
-            return sources, True
-
-    return sources, False
+def reorder_sources(sources: list[dict[str, Any]], show_id: int | None, episode) -> list[dict[str, Any]]:
+    """Move the first source that continues this show's last played release to the top."""
+    if follows_last_release():
+        for idx, source in enumerate(sources):
+            if source_continues_release(source, show_id, episode):
+                sources.insert(0, sources.pop(idx))
+                break
+    return sources

@@ -1,3 +1,14 @@
+Changelog 5.0.95
+
+[BUG] Source Select — the source list opens every time you play an episode and between episodes, also after you picked a season pack (#43)
+
+[BUG] Auto Play — every episode is searched again instead of always playing from the saved season pack. Only Guided Auto Play keeps playing from the pack you picked (#43)
+
+[IMPROVEMENT] "Prioritize the Last Resolved Show Release Name" — puts the same release, or the most similar one, at the top for the next episode in Auto Play and Source Select. Turn it off to use only your own sorting. Guided Auto Play always follows the release you picked
+
+[BUG] Next episode — the same release is also found when the episode number gets longer (E9 to E10, E99 to E100), and similar release names no longer need to be exactly the same length
+
+
 Changelog 5.0.94
 [BUG] Cloud files — anime episodes no longer show files from a different show (Solo Leveling Season 2 listed another anime's "Season 1" folder)
 [BUG] Adaptive sources (a4kEmbeds) — they start playing when Prism ended the search early, instead of failing

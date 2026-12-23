@@ -21,6 +21,7 @@ from resources.lib.modules.catalog_profiles import (
     resolve_catalog_from_item_information,
 )
 from resources.lib.modules.globals import g
+from resources.lib.modules.last_played_source import follows_last_release
 
 
 TAG_SORT_METHODS = {
@@ -39,12 +40,11 @@ class SourceSorter:
 
     FIXED_SORT_POSITION_OBJECT = FixedSortPositionObject()
 
-    def __init__(self, item_information, *, skip_last_release_priority=False):
+    def __init__(self, item_information):
         """
         Handles sorting of sources according to users preference
         """
         self.item_information = item_information
-        self.skip_last_release_priority = skip_last_release_priority
         self.mediatype = self.item_information['info']['mediatype']
         ensure_migrated()
         self.catalog = resolve_catalog_from_item_information(item_information)
@@ -180,11 +180,7 @@ class SourceSorter:
             11: self._get_subtitle_sort_key,
         }
 
-        if (
-            not self.skip_last_release_priority
-            and self.mediatype == g.MEDIA_EPISODE
-            and g.get_bool_setting("general.lastreleasenamepriority")
-        ):
+        if self.mediatype == g.MEDIA_EPISODE and follows_last_release():
             from resources.lib.simkl.ids import release_title_cache_key
 
             cache_key = release_title_cache_key(self.item_information["info"])
@@ -381,24 +377,9 @@ class SourceSorter:
             size = 0
         return size
 
-    def _load_last_release_name(self):
-        from resources.lib.simkl.ids import release_title_cache_key
-
-        cache_key = release_title_cache_key(self.item_information["info"])
-        return g.get_runtime_setting(cache_key) if cache_key else None
-
-    def apply_last_release_name_fallback(self, sources_list):
-        """SequenceMatcher boost when digit reorder did not find a template match."""
-        if self.mediatype != g.MEDIA_EPISODE or not g.get_bool_setting("general.lastreleasenamepriority"):
-            return sources_list
-        self.last_release_name = self._load_last_release_name()
-        if not self.last_release_name:
-            return sources_list
-        return sorted(sources_list, key=self._get_last_release_name_sort_key, reverse=True)
-
     def _get_last_release_name_sort_key(self, source):
         sm = SequenceMatcher(None, self.last_release_name, source['release_title'], autojunk=False)
-        if sm.real_quick_ratio() < 1:
+        if sm.real_quick_ratio() < 0.85:
             return 0
         ratio = sm.ratio()
         return 0 if ratio < 0.85 else ratio
