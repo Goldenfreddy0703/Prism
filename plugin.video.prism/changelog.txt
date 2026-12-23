@@ -1,3 +1,7 @@
+Changelog 5.0.93
+[BUG] Anime specials in parts (Hanamonogatari) — the next part plays by itself, from the same pack when you play from a collection. Queuing the parts yourself works too
+[BUG] Anime specials in parts — watching one part is reported to Simkl as that part, not as the whole title
+
 Changelog 5.0.92
 [BUG] Anime movie series — packs of the TV series with one extra movie no longer show up for the wrong movies (Code Geass "S01, S02, Movie" only holds Resurrection)
 [BUG] Anime specials in parts (Hanamonogatari) — big collections of the whole series are found too ("Monogatari Series"), and Prism picks the right part inside, also when files are named S05E01. Needs a4kScrapers 2.99.196, which Prism updates through its provider updates

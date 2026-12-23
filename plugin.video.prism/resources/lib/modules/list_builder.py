@@ -216,6 +216,9 @@ class ListBuilder:
                 minimum_episode=params.pop("minimum_episode", None),
                 **self._apply_list_filters(params),
             )
+            from resources.lib.anime.film_parts import hide_whole_special
+
+            rows = hide_whole_special(rows or [])
             rows = overlay_parent_context_on_rows(rows, show_ctx, season_ctx=season_ctx)
         else:
             rows = media_list

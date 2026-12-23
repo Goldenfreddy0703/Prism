@@ -224,6 +224,15 @@ def test_franchise_pack() -> None:
     assert franchise_pack({"relations": [{"title": "Mushishi"}]}) == {} and not is_franchise_pack("Mushishi", {})
 
 
+def test_as_episode() -> None:
+    from resources.lib.anime.film_parts import as_episode
+
+    film = {"info": {"mediatype": "movie"}, "catalog": "movie"}
+    assert as_episode(film) is film
+    part = {**film, "episode_info": {"mediatype": "episode", "episode": 3}}
+    assert as_episode(part)["info"]["episode"] == 3 and part["info"]["mediatype"] == "movie"
+
+
 def test_hide_whole_special() -> None:
     from resources.lib.anime.film_parts import hide_whole_special
 
@@ -286,6 +295,7 @@ def main() -> None:
     test_split_part_files()
     test_franchise_pack()
     test_hide_whole_special()
+    test_as_episode()
     test_current_episode()
     test_issue_34()
     test_base_title()

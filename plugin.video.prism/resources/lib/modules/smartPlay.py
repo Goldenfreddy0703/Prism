@@ -41,10 +41,11 @@ class SmartPlay:
         elif "info" not in item_information:
             lookup_args = item_information.get("action_args") or item_information
             item_information = tools.get_item_information(lookup_args)
-        self.item_information = item_information
-
-        if not isinstance(self.item_information, dict):
+        if not isinstance(item_information, dict):
             raise TypeError("Item Information is not a dictionary")
+        from resources.lib.anime.film_parts import as_episode
+
+        self.item_information = as_episode(item_information)
         if "info" not in self.item_information:
             action_args = (self.item_information.get("action_args") or {}) if isinstance(self.item_information, dict) else {}
             episode_id = action_args.get("simkl_id")

@@ -359,6 +359,7 @@ def _reshape_as_movie(item: dict[str, Any], show_info: dict[str, Any]) -> bool:
     # This title is searched for: no "(Dub)" label or its colour tags.
     label = display_name_for_row(show_info, fallback=show_info.get("title") or show_info.get("tvshowtitle"), apply_dub=False)
     label = str(label or "Anime")
+    episode_info = dict(info)
     part = _film_part(item, info, show_info)
     year = None if part else show_info.get("year")
     if not year:
@@ -387,6 +388,8 @@ def _reshape_as_movie(item: dict[str, Any], show_info: dict[str, Any]) -> bool:
             info[key] = show_info[key]
     if part:
         _apply_film_part(info, show_info, label, part)
+        if part.get("split"):
+            item["episode_info"] = episode_info
     item["catalog"] = "movie"
     return True
 

@@ -106,6 +106,12 @@ def hide_whole_special(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [r for r, i in zip(rows, infos) if not _WHOLE_SPECIAL.match(str(i.get("title") or "").strip())]
 
 
+def as_episode(item: dict[str, Any]) -> dict[str, Any]:
+    """The item as the episode it is. A part of a special is scraped as a film but queued like any episode."""
+    episode_info = item.get("episode_info")
+    return {**item, "info": episode_info, "catalog": "anime"} if episode_info else item
+
+
 def franchise_pack(info: dict[str, Any] | None) -> dict[str, Any]:
     """{"pack", "members"}: the franchise's own name ("Monogatari Series") from Simkl relations, and its entries."""
     members: list[str] = []

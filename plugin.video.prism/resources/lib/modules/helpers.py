@@ -78,10 +78,10 @@ class Resolverhelper:
                 g.set_runtime_setting(cache_key, release_title)
 
         # Remember what actually played for digit-bump reorder (pre-scrape + binge).
-        if (
-            resolved_source
-            and item_information.get("info", {}).get("mediatype") == g.MEDIA_EPISODE
-        ):
+        from resources.lib.anime.film_parts import as_episode
+
+        info = as_episode(item_information).get("info") or {}
+        if resolved_source and info.get("mediatype") == g.MEDIA_EPISODE:
             from resources.lib.simkl.ids import episode_num_from_info
             from resources.lib.simkl.ids import show_id_from_info
             from resources.lib.modules.last_played_source import mark_same_release_playback
@@ -89,7 +89,6 @@ class Resolverhelper:
             from resources.lib.modules.last_played_source import save_last_played_source
             from resources.lib.modules.last_played_source import source_continues_release
 
-            info = item_information.get("info")
             show_id = show_id_from_info(info)
             episode = episode_num_from_info(info)
             continues = source_continues_release(resolved_source, show_id, episode)

@@ -222,8 +222,10 @@ class PrismPlayer(xbmc.Player):
             g.cancel_playback()
             return
 
+        from resources.lib.anime.film_parts import as_episode
+
         self.playing_file = stream_link
-        self.item_information = item_information
+        self.item_information = item_information = as_episode(item_information)
         self._reset_playback_session_state()
         self.smart_module = smartPlay.SmartPlay(item_information)
         self.mediatype = self.item_information["info"]["mediatype"]

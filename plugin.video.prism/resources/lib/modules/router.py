@@ -188,6 +188,9 @@ def dispatch(params):
 
         item_information = tools.get_item_information(action_args)
         smart_play = SmartPlay(item_information)
+        # Parts of a special are scraped as films but play like episodes: SmartPlay holds the episode.
+        episode_item = smart_play.item_information
+        is_episode = episode_item["info"].get("mediatype") == g.MEDIA_EPISODE
         background = None
         g.set_runtime_setting("playback.pipeline_busy", True)
 
@@ -231,7 +234,7 @@ def dispatch(params):
                 # Kodi is not already playing one, so setResolvedUrl joins that playlist.
                 play_list = False
                 if (
-                    item_information.get("info", {}).get("mediatype") == g.MEDIA_EPISODE
+                    is_episode
                     and g.get_bool_setting("smartplay.playlistcreate")
                     and g.PLAYLIST.getposition() < 0
                     and g.PLAYLIST.size() == 0
@@ -254,7 +257,7 @@ def dispatch(params):
                 return
 
             resume_time = smart_play.handle_resume_prompt(resume, force_resume_off, force_resume_on, force_resume_check)
-            if item_information['info']['mediatype'] == g.MEDIA_EPISODE and (
+            if is_episode and (
                 overwrite_cache or source_select_param == "true"
             ):
                 from resources.lib.modules.last_played_source import clear_played_pack
@@ -262,7 +265,7 @@ def dispatch(params):
                 clear_played_pack()
 
             if (
-                item_information['info']['mediatype'] == g.MEDIA_EPISODE
+                is_episode
                 and source_select_param != "true"
                 and not overwrite_cache
             ):
@@ -275,7 +278,7 @@ def dispatch(params):
                     from resources.lib.modules.last_played_source import mark_same_release_playback
                     from resources.lib.simkl.ids import show_id_from_info
 
-                    mark_same_release_playback(show_id_from_info(item_information.get("info")))
+                    mark_same_release_playback(show_id_from_info(episode_item.get("info")))
                     try:
                         prism_player = player.PrismPlayer()
                         prism_player.play_source(saved_stream, item_information, resume_time=resume_time)
@@ -312,15 +315,11 @@ def dispatch(params):
             )
 
             # Sort sources
-            if item_information['info']['mediatype'] == g.MEDIA_EPISODE:
-                source_select_style = "Episodes"
-            else:
-                source_select_style = "Movie"
-            if item_information['info']['mediatype'] == g.MEDIA_EPISODE:
+            if is_episode:
                 from resources.lib.modules.last_played_source import episode_wants_source_select
 
                 manual_source_select = episode_wants_source_select(
-                    item_information.get("info"),
+                    episode_item.get("info"),
                     source_select_param=source_select_param,
                     explicit_source_select=source_select,
                 )
@@ -328,7 +327,7 @@ def dispatch(params):
                 manual_source_select = source_select_param == "true"
             else:
                 manual_source_select = (
-                    g.get_int_setting(f"general.playstyle{source_select_style}") == 1 or source_select
+                    g.get_int_setting("general.playstyleMovie") == 1 or source_select
                 )
             sources = sources_helper.sort_sources(
                 ii,
@@ -435,10 +434,13 @@ def dispatch(params):
             if sources is None:
                 return
 
-            if item_information["info"]["mediatype"] == g.MEDIA_EPISODE:
+            from resources.lib.anime.film_parts import as_episode
+
+            episode_info = as_episode(item_information)["info"]
+            if episode_info.get("mediatype") == g.MEDIA_EPISODE:
                 from resources.lib.modules.last_played_source import episode_pre_scrape_should_resolve
 
-                should_resolve = episode_pre_scrape_should_resolve(ii.get("info"))
+                should_resolve = episode_pre_scrape_should_resolve(episode_info)
             else:
                 should_resolve = g.get_int_setting("general.playstyleMovie") == 0
             if should_resolve and sources:
