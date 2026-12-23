@@ -291,7 +291,7 @@ def _add_row(name: str, item: dict[str, Any], *, action: str, playable: bool, sp
 
 def _film_part(item: dict[str, Any], info: dict[str, Any], show_info: dict[str, Any]) -> dict[str, Any] | None:
     """Part context when this episode is one film of a multi-film entry (Code Geass Movies, Heaven's Feel...)."""
-    from resources.lib.anime.film_parts import current_episode, part_context
+    from resources.lib.anime.film_parts import current_episode, part_context, split_part
 
     show_id = item.get("simkl_show_id") or info.get("simkl_show_id") or show_info.get("simkl_id")
     if not show_id:
@@ -309,6 +309,9 @@ def _film_part(item: dict[str, Any], info: dict[str, Any], show_info: dict[str, 
     if episode is None:
         return None
     part = part_context(episode.get("episode"), episode.get("title"), raw)
+    if part is None:
+        split = split_part(episode.get("title"), raw)
+        part = split if split and split["number"] else None  # number 0 is the whole special
     if part and episode.get("date"):
         info["premiered"] = str(episode["date"])[:10]
     g.log(f"Anime film show_id={show_id} episodes={len(raw)} part={part}", "info")
@@ -331,7 +334,10 @@ def _apply_film_part(info: dict[str, Any], show_info: dict[str, Any], label: str
     info["anime_part"] = {**part, "series": shares_series_title(show_info.get("title_en") or label)}
     # Scrapers search the first aliases only, so the real titles go before Simkl's abbreviations.
     romaji = base_title(_FILM_PREFIX.sub("", show_info.get("title_romaji") or show_info.get("originaltitle") or ""))
-    aliases = [romaji, "%s %s" % (base, part["title"])] + list(info.get("aliases") or show_info.get("aliases") or [])
+    own = "%s %s" % (base, part["title"])
+    if not part.get("split"):
+        info["part_title"] = own
+    aliases = [romaji] + ([] if part.get("split") else [own]) + list(info.get("aliases") or show_info.get("aliases") or [])
     info["aliases"] = list(dict.fromkeys(a for a in aliases if a))
 
 
@@ -506,6 +512,11 @@ def _resolve_feature(show_id: int, rows: list[dict], show_ctx, db) -> tuple[str,
         # Sync used to store 1 for every completed film, trilogies included: correct the row, open the menu.
         db.patch_stored_info("shows", int(show_id), {"episode_count": len(features)}, create=False)
         return None
+    from resources.lib.anime.film_parts import split_part
+    from resources.lib.simkl.catalog import is_anime_movie_info
+
+    if split_part(None, features) and not is_anime_movie_info(show_info):
+        return None  # Hanamonogatari: Simkl counts one special but also lists its five episodes
     mode = _open_mode(counts, show_info, hide_specials)
     if mode == "passthrough":
         return None

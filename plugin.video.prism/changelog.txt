@@ -1,3 +1,9 @@
+Changelog 5.0.90
+[BUG] Anime with an apostrophe in the title — many more torrents are found, for movies and episodes (Heaven's Feel III went from 1 source to 42). Needs a4kScrapers 2.99.195, which Prism updates through its provider updates
+[BUG] Anime movie packs — packs that don't say "trilogy" in their name are kept, and Prism picks the right movie inside. A single file that looks like a different movie of the series is skipped
+[IMPROVEMENT] Anime movie series — each movie is also searched by its own title (Spring Song, Lost Butterfly)
+[NEW] Anime specials that Simkl splits into parts (Hanamonogatari) open a list with the full special and every part, instead of playing as one movie
+
 Changelog 5.0.89
 [BUG] Anime movie series — each movie of a trilogy now gets its own search and results even when Prism had saved it without a proper title (Code Geass (Movies), Heaven's Feel, Kizumonogatari showed the same sources for all three movies)
 [BUG] Anime movie packs — Prism now picks the right movie from trilogy packs and big collections (Kizumonogatari II inside a Monogatari collection) instead of asking you to choose the file

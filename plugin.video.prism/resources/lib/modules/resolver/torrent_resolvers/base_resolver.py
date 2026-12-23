@@ -165,10 +165,16 @@ class TorrentResolverBase(ApiBase):
         if m2ts_check := self._try_m2ts_resolving(folder_details):
             return self._finalize_resolving(item_information, torrent, folder_details[0], [m2ts_check])
 
+        part = item_information.get("info", {}).get("anime_part")
         if len(folder_details) == 1:
+            from resources.lib.anime.film_parts import is_wrong_single_file
+
+            if is_wrong_single_file(folder_details[0]["path"].split("/")[-1], part) and is_wrong_single_file(
+                torrent.get("release_title"), part
+            ):
+                raise FileIdentification([folder_details[0]["path"]])
             return self._finalize_resolving(item_information, torrent, folder_details[0], folder_details)
 
-        part = item_information.get("info", {}).get("anime_part")
         if part:  # one film of a multi-film entry inside a trilogy pack
             from resources.lib.anime.film_parts import part_files
 

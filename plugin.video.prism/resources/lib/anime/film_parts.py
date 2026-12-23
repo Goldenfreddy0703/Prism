@@ -77,13 +77,31 @@ def part_context(number: Any, title: str | None, raw_episodes: list[dict[str, An
     return {"number": number, "count": len(features), "title": title}
 
 
+_SPLIT_PART = re.compile(r"^part\s*(\d+)\s*of\s*(\d+)$", re.I)
+
+
+def split_part(title: str | None, raw_episodes: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Part context for "Part 2 of 5" when Simkl lists every part of the special (Hanamonogatari), else None."""
+    parts = {}
+    for episode in _features(raw_episodes):
+        match = _SPLIT_PART.match(str(episode.get("title") or "").strip())
+        if match:
+            parts[int(match.group(1))] = int(match.group(2))
+    count = len(parts)
+    # Two halves are how a normal film is cut for TV: only a real run of episodes counts.
+    if count < 3 or sorted(parts) != list(range(1, count + 1)) or set(parts.values()) != {count}:
+        return None
+    match = _SPLIT_PART.match(str(title or "").strip())
+    return {"number": int(match.group(1)) if match else 0, "count": count, "title": str(title or ""), "split": True}
+
+
 def shares_series_title(entry_title: str | None) -> bool:
     """True when the entry is "<series> (Movies)" / "<series> The Movie": without that word it is the TV series' title."""
     return bool(re.search(r"\bmovies?\W*$", entry_title or "", re.I))
 
 
 def _names_part(clean: str, number: int) -> bool:
-    patterns = [r"\b(?:part|movie|chapter|episode|ep|vol|film)\s*0?%d\b" % number, r"\b0%d\b" % number]
+    patterns = [r"\b(?:part|movie|chapter|episode|ep|vol|film)\s*0?%d(?:v\d)?\b" % number, r"\b0%d(?:v\d)?\b" % number]
     if number < len(_ROMAN):
         patterns.append(r"\b%s\b" % _ROMAN[number])
     return any(re.search(p, clean) for p in patterns)
@@ -131,6 +149,8 @@ def keep_release(release_title: str | None, part: dict[str, Any] | None, titles:
         return True
     if part.get("series") and (not _FILM_WORD.search(clean) or _names_other_movie(release_title, part)):
         return False
+    if re.search(r"(?<!\d)0?1(?:v\d)?\s*[-~]\s*0?%d(?!\d)" % int(part["count"]), release_title or ""):
+        return True  # "01~05": every part
     if any(_names_part(clean, k) for k in range(1, int(part["count"]) + 1) if k != number):
         return False
     if _PACK.search(clean):
@@ -138,8 +158,14 @@ def keep_release(release_title: str | None, part: dict[str, Any] | None, titles:
     # "Code Geass Movie - Fukkatsu no Lelouch" is another film of the franchise: ask for the full title.
     if part.get("series") and titles and not any(" %s " % t in clean for t in titles):
         return False
-    # Unnumbered single releases are almost always the first film.
-    return number == 1
+    # No number at all: the first film, or a pack that doesn't say so ("[Kaleido-SCY] Heaven's Feel (BD 1080p)").
+    # The resolver sees the files and refuses a lone file for the later parts. One year means one film.
+    return number == 1 or bool(part.get("split")) or not _YEAR.search(release_title or "")
+
+
+def is_wrong_single_file(file_name: str | None, part: dict[str, Any] | None) -> bool:
+    """True when a torrent's only video can't be this part: a name without a number is the first film."""
+    return bool(part) and int(part["number"]) > 1 and not file_matches_part(file_name, part)
 
 
 _SERIES = re.compile(r"\b(?:s\d{1,2}(?:e\d{1,3})?|seasons?\s*\d{1,2}|e\d{2,3}|episodes?\s*\d{1,3}|\d{1,3}\s*(?:to|~)\s*\d{1,3})\b")
@@ -241,7 +267,7 @@ def is_parent_only(release_title: str | None, parents: list[str], titles: list[s
     return False
 
 
-def is_other_title(release_title: str | None, titles: list[str]) -> bool:
+def is_other_title(release_title: str | None, titles: list[str], split: bool = False) -> bool:
     """True for a release of a different show: a series release (season/episode, no "movie"),
     or the film's title continued by another title word ("Hells" -> "Hells Paradise")."""
     if not titles:
@@ -250,7 +276,8 @@ def is_other_title(release_title: str | None, titles: list[str]) -> bool:
     clean = _clean(_LEAD_TAGS.sub(" ", raw))
     # Named after something else: an extra in that release ("Death Parade S01 + Death Billiards").
     extra = any(" %s " % t in " %s " % clean and not clean.startswith(t) for t in titles if " " in t or len(t) >= 10)
-    if _SERIES.search(clean) and not _FILM_WORD.search(clean):
+    # A special split into parts is released as episodes: "Hanamonogatari 01~05".
+    if _SERIES.search(clean) and not _FILM_WORD.search(clean) and not (split and any(clean.startswith(t) for t in titles)):
         return not extra
     # The title ends at a bracket or separator: "Nerawareta Gakuen (Psychic School Wars)".
     body = _LEAD_TAGS.sub(" ", raw)

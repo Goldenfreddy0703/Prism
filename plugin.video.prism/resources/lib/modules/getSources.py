@@ -797,7 +797,7 @@ class Sources:
             or (
                 names_title(r.get('release_title'), titles)
                 and not is_parent_only(r.get('release_title'), parents, titles)
-                and not is_other_title(r.get('release_title'), titles)
+                and not is_other_title(r.get('release_title'), titles, bool((part or {}).get('split')))
                 and keep_release(r.get('release_title'), part, titles)
                 and not wrong_year(r.get('release_title'), year)
             )
@@ -1366,6 +1366,9 @@ class Sources:
             from resources.lib.anime.film_parts import search_aliases
 
             simple_info['aliases'] = search_aliases(info['info'])
+
+        if info['info'].get('part_title'):
+            simple_info['part_title'] = info['info']['part_title']
 
         if '.' in simple_info['title']:
             simple_info['aliases'].append(source_utils.clean_title(simple_info['title'].replace('.', '')))

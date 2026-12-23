@@ -202,7 +202,35 @@ def test_other_movie_pack() -> None:
     assert keep_release("[X] Mononoke Movie (2024) [1080p]", {**part, "title": "The Phantom in the Rain"}, ["mononoke"])
 
 
+def test_unnumbered_pack() -> None:
+    from resources.lib.anime.film_parts import is_wrong_single_file, keep_release
+
+    part = {"number": 3, "count": 3, "title": "Spring Song", "series": False}
+    pack = "[Kaleido-SCY] Fate Stay Night Heaven's Feel (BD 1080p Hi10 FLAC) [Dual-Audio]"
+    assert keep_release(pack, part) and not keep_release("Fate Stay Night Heavens Feel 2020 1080p", part)
+    assert is_wrong_single_file(pack, part) and not is_wrong_single_file(pack, {**part, "number": 1})
+    assert not is_wrong_single_file("Heaven's Feel III. spring song.mkv", part) and not is_wrong_single_file("x.mkv", None)
+
+
+def test_split_special() -> None:
+    from resources.lib.anime.film_parts import is_other_title, keep_release, split_part
+
+    raw = [{"title": "TV Special", "episode": 1}] + [{"title": "Part %d of 5" % n, "episode": n + 1} for n in range(1, 6)]
+    part = split_part("Part 2 of 5", raw)
+    assert part and (part["number"], part["count"]) == (2, 5)
+    assert split_part("TV Special", raw)["number"] == 0
+    assert split_part("Part 1 of 2", [{"title": "Part 1 of 2"}, {"title": "Part 2 of 2"}]) is None
+    assert split_part("Part 1 of 5", raw[:4]) is None
+    for name in ("[W]Hanamonogatari_-_01~05[BD]", "[D] Hanamonogatari - 01v3 - 05 - Batch", "[A-GX] Hanamonogatari - 02 [1044C74F].mkv"):
+        assert keep_release(name, part), name
+        assert not is_other_title(name, ["hanamonogatari"], True), name
+    for name in ("[D] Hanamonogatari - 01v2 [720p]", "[A] Hanamonogatari - 04 [720p]"):
+        assert not keep_release(name, part), name
+
+
 def main() -> None:
+    test_unnumbered_pack()
+    test_split_special()
     test_other_movie_pack()
     test_part_files()
     test_current_episode()
