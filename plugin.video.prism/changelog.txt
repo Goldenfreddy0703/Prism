@@ -1,3 +1,7 @@
+Changelog 5.0.94
+[BUG] Cloud files — anime episodes no longer show files from a different show (Solo Leveling Season 2 listed another anime's "Season 1" folder)
+[BUG] Adaptive sources (a4kEmbeds) — they start playing when Prism ended the search early, instead of failing
+
 Changelog 5.0.93
 [BUG] Anime specials in parts (Hanamonogatari) — the next part plays by itself, from the same pack when you play from a collection. Queuing the parts yourself works too
 [BUG] Anime specials in parts — watching one part is reported to Simkl as that part, not as the whole title

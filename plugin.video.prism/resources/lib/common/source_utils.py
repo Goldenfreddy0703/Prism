@@ -731,6 +731,11 @@ def _show_titles_from_simple_info(simple_info: dict) -> list[str]:
     return [title for title in titles if title]
 
 
+# Words that name no show: "Solo Leveling Season 2" must not match every "Season 1" folder.
+_GENERIC_TITLE_TOKENS = frozenset(("the", "and", "season", "part", "cour", "second", "third", "final"))
+_SUBTITLE_SEPARATOR = re.compile(r":\s|\s[-~\u2013]")
+
+
 def _release_contains_show_title(release_title: str, simple_info: dict) -> bool:
     for title in _show_titles_from_simple_info(simple_info):
         for candidate in (
@@ -743,10 +748,10 @@ def _release_contains_show_title(release_title: str, simple_info: dict) -> bool:
     if simple_info.get("isanime"):
         haystack = f" {release_title} "
         for title in _show_titles_from_simple_info(simple_info):
-            for candidate in (clean_title_with_simple_info(title, simple_info), clean_title(title)):
-                for token in candidate.split():
-                    if len(token) >= 5 and f" {token} " in haystack:
-                        return True
+            # Files often drop the subtitle: "Frieren - 01" for "Frieren: Beyond Journey's End".
+            main_title = clean_title(_SUBTITLE_SEPARATOR.split(title, maxsplit=1)[0])
+            if len(main_title) >= 5 and f" {main_title} " in haystack:
+                return True
     return False
 
 
@@ -803,7 +808,7 @@ def _release_show_title_loose(release_title: str, simple_info: dict) -> bool:
         ):
             if not candidate:
                 continue
-            tokens = [t for t in candidate.split() if len(t) >= 3]
+            tokens = [t for t in candidate.split() if len(t) >= 3 and t not in _GENERIC_TITLE_TOKENS]
             if len(tokens) < 2:
                 continue
             hits = sum(1 for t in tokens if f" {t} " in haystack)

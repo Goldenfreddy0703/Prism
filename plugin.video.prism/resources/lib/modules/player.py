@@ -554,6 +554,10 @@ class PrismPlayer(xbmc.Player):
             provider_module = importlib.import_module(f"{provider[0]}.{provider[1]}")
             if not hasattr(provider_module, "get_listitem") and hasattr(provider_module, "sources"):
                 provider_module = provider_module.sources()
+            # A scrape that ended early still blocks provider requests, which the stream lookup needs.
+            from resources.lib.modules import monkey_requests
+
+            monkey_requests.PRE_TERM_BLOCK = False
             item = provider_module.get_listitem(stream_link)
             # Use InfoTagVideo API for adaptive sources
             set_video_info_tag(item, info, unique_ids=unique_ids)

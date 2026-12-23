@@ -107,7 +107,56 @@ def test_tmdb_numbers() -> None:
     assert all(label != "tmdb" for label, _s, _e in _anime_cloud_coordinate_sets(naruto)), "same season: S02E33 is another TVDB episode"
 
 
+def test_cloud_match_needs_the_right_show() -> None:
+    from resources.lib.common import source_utils
+
+    def matches(folder, name, info):
+        item = {"folder_name": folder, "name": name}
+        return source_utils.cloud_episode_item_matches(
+            source_utils.build_cloud_match_title(item),
+            episode_regex=source_utils.get_filter_single_episode_fn(info),
+            season_regex=source_utils.get_filter_season_pack_fn(info),
+            simple_info=info,
+            file_title=source_utils.build_cloud_file_title(item),
+        )
+
+    solo = {
+        "isanime": True,
+        "show_title": "Ore dake Level Up na Ken: Arise from the Shadow",
+        "show_aliases": ["Solo Leveling Season 2", "Solo Leveling: Arise from the Shadow", "\u4ffa -Arise from the Shadow-"],
+        "year": "2025",
+        "season_number": "2",
+        "episode_number": "10",
+        "tvdb_season_number": "2",
+        "tvdb_episode_number": "10",
+        "tmdb_season": "1",
+        "tmdb_episode": "22",
+    }
+    frieren_file = "Frieren Beyond Journey's End - S01E22 - Future Enemies.mkv"
+    assert not matches("Frieren/Season 1", frieren_file, solo), "shares only the word Season"
+    assert not matches("The Rising of the Shield Hero Season 1", "S01E22.mkv", {
+        **solo, "show_title": "The Eminence in Shadow", "show_aliases": ["The Eminence in Shadow Season 2"],
+    }), "shares only The ... Season"
+    assert matches("Solo Leveling/Season 1", "S01E22.mkv", solo)
+    assert matches("Solo Leveling Season 2", "Solo Leveling - S02E10.mkv", solo)
+    assert matches("", "[SubsPlease] Solo Leveling - 10 (1080p).mkv", solo)
+    assert not matches("Solo Leveling/Season 1", "S01E21.mkv", solo)
+
+    frieren = {
+        **solo,
+        "show_title": "Sousou no Frieren",
+        "show_aliases": ["Frieren: Beyond Journey's End"],
+        "season_number": "1",
+        "episode_number": "22",
+        "tvdb_season_number": "1",
+        "tvdb_episode_number": "22",
+    }
+    assert matches("Frieren/Season 1", frieren_file, frieren)
+    assert matches("", "[Group] Frieren - 22 [1080p].mkv", frieren)
+
+
 def main() -> None:
+    test_cloud_match_needs_the_right_show()
     test_tmdb_numbers()
     test_menu_not_display_season()
     test_tvdb_menu_fallback()
