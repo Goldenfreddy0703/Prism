@@ -86,32 +86,29 @@ class ColorPicker(xbmcgui.WindowXMLDialog):
         self.colors_list.addItem(listitem)
 
     def build_colors_list(self):
+        prism_file = os.path.join(self.addon_path, "resources", "colors", "colors.xml")
+        self.colors_path = self.colorfiles_path
         if xbmcvfs.exists(self.skincolorfile):
-            colors_file = self.skincolorfile
             self.colors_path = self.skincolorfiles_path
-        else:
-            colors_file = os.path.join(self.addon_path, "resources", "colors", "colors.xml")
-            self.colors_path = self.colorfiles_path
+            self.add_palettes(self.skincolorfile)
+        # Prism's palettes are always offered: some skins (AuraMOD) only ship one short, unnamed list
+        self.add_palettes(prism_file)
 
-        doc = parse(colors_file)
-        palette_listing = doc.documentElement.getElementsByTagName("palette")
-        if palette_listing:
-            for item in palette_listing:
-                palette_name = item.attributes["name"].nodeValue
-                self.all_colors[palette_name] = self.get_colors_from_xml(item)
-                self.all_palettes.append(palette_name)
-        else:
-            self.all_colors["all"] = self.get_colors_from_xml(doc.documentElement)
-            self.all_palettes.append("all")
+    def add_palettes(self, colors_file):
+        root = parse(colors_file).documentElement
+        # a file without <palette> elements is one unnamed palette
+        for item in root.getElementsByTagName("palette") or [root]:
+            palette_name = item.getAttribute("name") or "Default"
+            self.all_colors[palette_name] = self.get_colors_from_xml(item)
+            self.all_palettes.append(palette_name)
 
     def load_colors_palette(self, palette_name=""):
         self.colors_list.reset()
         if not palette_name:
             palette_name = self.all_palettes[0]
-        if palette_name != "all":
-            self.setProperty("palettename", palette_name)
-            if self.current_window:
-                self.current_window.setProperty("palettename", palette_name)
+        self.setProperty("palettename", palette_name)
+        if self.current_window:
+            self.current_window.setProperty("palettename", palette_name)
         if not self.all_colors.get(palette_name):
             g.log(f"Color picker palette not found: {palette_name}", "error")
             return

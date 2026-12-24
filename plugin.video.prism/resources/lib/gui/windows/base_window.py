@@ -48,17 +48,18 @@ class BaseWindow(xbmcgui.WindowXMLDialog):
         done = threading.Event()
 
         def _close_on_abort():
-            while not done.is_set():
-                if g.wait_for_abort(0.5):
-                    if not done.is_set():
-                        self.close()
+            while not done.wait(0.5):
+                if g.abort_requested():
+                    self.close()
                     return
 
-        threading.Thread(target=_close_on_abort, name="prism-window-abort", daemon=True).start()
+        watcher = threading.Thread(target=_close_on_abort, name="prism-window-abort", daemon=True)
+        watcher.start()
         try:
             super().doModal()
         finally:
             done.set()
+            watcher.join(2)  # must not outlive the script: Kodi crashes when it ends Python under a running thread
 
     def set_default_focus(self, control_list=None, control_id=None, control_list_reset=False):
         """

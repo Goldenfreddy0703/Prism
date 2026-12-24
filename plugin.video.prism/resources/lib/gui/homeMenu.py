@@ -282,67 +282,37 @@ class Menus:
 
     @staticmethod
     def test_windows():
-        g.add_directory_item(
-            g.get_language_string(30462),
-            action='testPlayingNext',
-            is_folder=False,
-            description=g.get_language_string(30391),
-            menu_item=g.create_icon_dict("test", g.ICONS_PATH),
-        )
-        g.add_directory_item(
-            g.get_language_string(30463),
-            action='testStillWatching',
-            is_folder=False,
-            description=g.get_language_string(30392),
-            menu_item=g.create_icon_dict("test", g.ICONS_PATH),
-        )
-        g.add_directory_item(
-            g.get_language_string(30818),
-            action='testSkipSegment',
-            is_folder=False,
-            description=g.get_language_string(30819),
-            menu_item=g.create_icon_dict("test", g.ICONS_PATH),
-        )
-        g.add_directory_item(
-            g.get_language_string(30823),
-            action='testSkipOutro',
-            is_folder=False,
-            description=g.get_language_string(30824),
-            menu_item=g.create_icon_dict("test", g.ICONS_PATH),
-        )
-        g.add_directory_item(
-            g.get_language_string(30613),
-            action='testGetSourcesWindow',
-            is_folder=False,
-            description=g.get_language_string(30614),
-            menu_item=g.create_icon_dict("test", g.ICONS_PATH),
-        )
-        g.add_directory_item(
-            g.get_language_string(30464),
-            action='testResolverWindow',
-            is_folder=False,
-            description=g.get_language_string(30393),
-            menu_item=g.create_icon_dict("test", g.ICONS_PATH),
-        )
-        g.add_directory_item(
-            g.get_language_string(30465),
-            action='testSourceSelectWindow',
-            is_folder=False,
-            description=g.get_language_string(30394),
-            menu_item=g.create_icon_dict("test", g.ICONS_PATH),
-        )
-        g.add_directory_item(
-            g.get_language_string(30466),
-            action='testManualCacheWindow',
-            is_folder=False,
-            description=g.get_language_string(30460),
-            menu_item=g.create_icon_dict("test", g.ICONS_PATH),
-        )
-        g.add_directory_item(
-            g.get_language_string(30626),
-            action='testDownloadManagerWindow',
-            is_folder=False,
-            description=g.get_language_string(30625),
-            menu_item=g.create_icon_dict("test", g.ICONS_PATH),
-        )
+        # (label, description, action): one entry per themeable window
+        for label, description, action in (
+            (30613, 30614, "testGetSourcesWindow"),
+            (31517, 31531, "testPersistentBackground"),
+            (30464, 30393, "testResolverWindow"),
+            (30465, 30394, "testSourceSelectWindow"),
+            (30466, 30460, "testManualCacheWindow"),
+            (30462, 30391, "testPlayingNext"),
+            (30463, 30392, "testStillWatching"),
+            (30818, 30819, "testSkipSegment"),
+            (30823, 30824, "testSkipOutro"),
+            (31518, 31532, "tvAiringCalendar"),
+            (31519, 31531, "testRating"),
+            (31520, 31532, "chooseLibrarySort"),
+            (31521, 31532, "testLibraryFilter"),
+            (31522, 31532, "chooseSorting"),
+            (31523, 31532, "chooseFilters"),
+            (31524, 31532, "choosePlaybackLocale"),
+            (31525, 31531, "testColorPicker"),
+            (31526, 31532, "manageProviders"),
+            (31527, 31532, "testPackageSettings"),
+            (30626, 30625, "testDownloadManagerWindow"),
+            (31528, 31531, "testDownloadFilePicker"),
+            (31529, 31531, "showReleaseNotes"),
+            (31530, 31531, "testAuthProgress"),
+        ):
+            g.add_directory_item(
+                g.get_language_string(label),
+                action=action,
+                is_folder=False,
+                description=g.get_language_string(description),
+                menu_item=g.create_icon_dict("test", g.ICONS_PATH),
+            )
         g.close_directory(g.CONTENT_MENU)

@@ -1,3 +1,4 @@
+import re
 import time
 
 from resources.lib.common import source_utils
@@ -8,6 +9,8 @@ from resources.lib.debrid.offcloud import OffCloud
 from resources.lib.debrid.torbox import TorBox
 from resources.lib.indexers.apibase import ApiBase
 from resources.lib.modules.globals import g
+
+_GROUP_TAG = re.compile(r"^(?:\s*\[[^\]]*\])+\s*")  # "[SubsPlease] Title"
 
 
 class CloudScraper(ApiBase):
@@ -126,18 +129,19 @@ class CloudScraper(ApiBase):
                     sources.append(item)
 
         else:
-            simple_info = {
-                "year": self.item_information.get("info", {}).get("year"),
-                "title": self.item_information.get("info").get("title"),
-            }
+            info = self.item_information['info']
+            simple_info = {"year": info.get("year"), "title": info.get("title")}
+            # Part of an anime film series: the English and romaji names are those of the whole series.
+            other_titles = [] if info.get("anime_part") else [info.get("title_en"), info.get("title_romaji")]
+            titles = list(dict.fromkeys(source_utils.matchable_titles([info.get("title"), *other_titles])))
             sources.extend(
                 item
                 for item in cloud_items
-                if source_utils.filter_movie_title(
-                    None,
-                    source_utils.clean_title(item['release_title']),
-                    self.item_information['info']['title'],
-                    simple_info,
+                if any(
+                    source_utils.filter_movie_title(
+                        None, _GROUP_TAG.sub("", item['release_title']), title, simple_info
+                    )
+                    for title in titles
                 )
             )
 

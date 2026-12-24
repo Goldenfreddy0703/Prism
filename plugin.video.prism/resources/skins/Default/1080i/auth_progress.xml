@@ -1,71 +1,113 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<window type="dialog">
-    <defaultcontrol always="true">4001</defaultcontrol>
-    <controls>
-        <control type="image">
-            <texture colordiffuse="aa000000">$INFO[Window.Property(texture.white)]</texture>
-        </control>
-
-        <control type="group">
-            <left>420</left>
-            <top>140</top>
-
-            <control type="image">
-                <width>1080</width>
-                <height>800</height>
-                <texture border="10" colordiffuse="ff1a1a1a">$INFO[Window.Property(texture.white)]</texture>
-            </control>
-
-            <control type="image">
-                <centerleft>540</centerleft>
-                <top>60</top>
-                <width>485</width>
-                <height>485</height>
-                <texture>$INFO[Window.Property(qr_code)]</texture>
-                <aspectratio>keep</aspectratio>
-            </control>
-
-            <control type="label" id="3002">
-                <left>40</left>
-                <top>10</top>
-                <width>1000</width>
-                <height>40</height>
-                <font>font15_title</font>
-                <align>center</align>
-                <textcolor>ffffffff</textcolor>
-                <label>$INFO[Window.Property(auth.heading)]</label>
-            </control>
-
-            <control type="label" id="3005">
-                <left>40</left>
-                <top>550</top>
-                <width>1000</width>
-                <height>90</height>
-                <font>font14</font>
-                <align>center</align>
-                <textcolor>ffaaaaaa</textcolor>
-                <label>$INFO[Window.Property(auth.text)]</label>
-            </control>
-
-            <control type="progress" id="3003">
-                <left>190</left>
-                <top>650</top>
-                <width>700</width>
-                <height>30</height>
-            </control>
-
-            <control type="button" id="4001">
-                <left>390</left>
-                <top>710</top>
-                <width>300</width>
-                <height>60</height>
-                <label>$ADDON[plugin.video.prism 30070]</label>
-                <align>center</align>
-                <textcolor>FFFFFFFF</textcolor>
-                <texturefocus border="10" colordiffuse="$INFO[Window().Property(settings.color)]">white.png</texturefocus>
-                <texturenofocus border="10" colordiffuse="22000000">white.png</texturenofocus>
-                <pulseonselect>false</pulseonselect>
-            </control>
-        </control>
-    </controls>
+<!-- Sign in with a QR code (gui/windows/auth_progress.py). 3003 time left.
+     Colours: Simkl brand kit (orange FFBF00, ink 141414, canvas 0C0F11), shared with release_calendar.xml. -->
+<window>
+	<defaultcontrol always="true">4001</defaultcontrol>
+	<coordinates>
+		<left>0</left>
+		<top>0</top>
+		<width>1920</width>
+		<height>1080</height>
+	</coordinates>
+	<controls>
+		<control type="image">
+			<left>0</left>
+			<top>0</top>
+			<width>1920</width>
+			<height>1080</height>
+			<texture>white.png</texture>
+			<colordiffuse>CC000000</colordiffuse>
+			<animation effect="fade" start="0" end="100" time="250">WindowOpen</animation>
+			<animation effect="fade" start="100" end="0" time="150">WindowClose</animation>
+		</control>
+		<control type="group">
+			<left>480</left>
+			<top>130</top>
+			<width>960</width>
+			<height>820</height>
+			<animation effect="fade" start="0" end="100" time="250">WindowOpen</animation>
+			<animation effect="fade" start="100" end="0" time="150">WindowClose</animation>
+			<control type="image">
+				<left>0</left>
+				<top>0</top>
+				<width>960</width>
+				<height>820</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>FF2A2F33</colordiffuse>
+			</control>
+			<control type="image">
+				<left>2</left>
+				<top>2</top>
+				<width>956</width>
+				<height>816</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>FF0C0F11</colordiffuse>
+			</control>
+			<control type="label" id="3002">
+				<left>48</left>
+				<top>32</top>
+				<width>864</width>
+				<height>56</height>
+				<font>font37</font>
+				<textcolor>FFFFFFFF</textcolor>
+				<align>center</align>
+				<aligny>center</aligny>
+				<label>[B]$INFO[Window().Property(auth.heading)][/B]</label>
+			</control>
+			<control type="image">
+				<left>260</left>
+				<top>108</top>
+				<width>440</width>
+				<height>440</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>FFFFFFFF</colordiffuse>
+			</control>
+			<control type="image">
+				<left>280</left>
+				<top>128</top>
+				<width>400</width>
+				<height>400</height>
+				<aspectratio>keep</aspectratio>
+				<texture>$INFO[Window().Property(qr_code)]</texture>
+			</control>
+			<control type="label" id="3005">
+				<left>48</left>
+				<top>566</top>
+				<width>864</width>
+				<height>110</height>
+				<font>font13</font>
+				<textcolor>CCFFFFFF</textcolor>
+				<align>center</align>
+				<aligny>center</aligny>
+				<wrapmultiline>true</wrapmultiline>
+				<label>$INFO[Window().Property(auth.text)]</label>
+			</control>
+			<control type="progress" id="3003">
+				<left>180</left>
+				<top>696</top>
+				<width>600</width>
+				<height>8</height>
+				<texturebg colordiffuse="33FFFFFF">white.png</texturebg>
+				<lefttexture/>
+				<midtexture colordiffuse="FFFFBF00">white.png</midtexture>
+				<righttexture/>
+				<overlaytexture/>
+				<reveal>true</reveal>
+			</control>
+			<control type="button" id="4001">
+				<left>360</left>
+				<top>730</top>
+				<width>240</width>
+				<height>60</height>
+				<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+				<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+				<label>$ADDON[plugin.video.prism 30070]</label>
+				<font>font12</font>
+				<align>center</align>
+				<aligny>center</aligny>
+				<textcolor>CCFFFFFF</textcolor>
+				<focusedcolor>FF141414</focusedcolor>
+			</control>
+		</control>
+	</controls>
 </window>

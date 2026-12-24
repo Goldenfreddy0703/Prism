@@ -135,12 +135,13 @@ Prism is part of a larger ecosystem of community-maintained addons and themes.
 | Project | Description |
 |---------|-------------|
 | [repository.prism](https://github.com/Goldenfreddy0703/repository.prism) | Official Kodi repository for Prism and dependencies |
-| [prism.theme.az](https://github.com/Goldenfreddy0703/prism.theme.az) | Theme for Artic Zephyr users |
-| [prism.theme.auramod](https://github.com/Goldenfreddy0703/prism.theme.auramod) | Theme for AuraMod users |
-| [prism.theme.ah2](https://github.com/Goldenfreddy0703/prism.theme.ah2) | Theme for Artic Horizon 2 users |
-| [prism.theme.af](https://github.com/Goldenfreddy0703/prism.theme.af) | Theme for Artic Fuse users |
-| [prism.theme.af2](https://github.com/Goldenfreddy0703/prism.theme.af2) | Theme for Artic Fuse 2 users |
-| [prism.theme.af3](https://github.com/Goldenfreddy0703/prism.theme.af3) | Theme for Artic Fuse 3 users |
+| [prism.theme.af3](https://github.com/Goldenfreddy0703/prism.theme.af3) | Theme for Arctic Fuse 3 users |
+| [prism.theme.af2](https://github.com/Goldenfreddy0703/prism.theme.af2) | Theme for Arctic Fuse 2 users |
+| [prism.theme.ah2](https://github.com/Goldenfreddy0703/prism.theme.ah2) | Theme for Arctic Horizon 2 users |
+| [prism.theme.az2r](https://github.com/Goldenfreddy0703/prism.theme.az2r) | Theme for Arctic Zephyr 2 - Resurrection users |
+| [prism.theme.az](https://github.com/Goldenfreddy0703/prism.theme.az) | Theme for Arctic: Zephyr - Reloaded users |
+| [prism.theme.auramod](https://github.com/Goldenfreddy0703/prism.theme.auramod) | Theme for AuraMOD users |
+| [prism.theme.bingie](https://github.com/Goldenfreddy0703/prism.theme.bingie) | Theme for Bingie Mod users |
 
 Install themes via **Prism → Tools → Theme Manager**. See the [Themes wiki](https://github.com/Goldenfreddy0703/Prism/wiki/Themes) for details.
 

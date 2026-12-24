@@ -67,6 +67,11 @@ class DownloadManager(BaseWindow):
     def _set_menu_item_properties(menu_item, download_info):
         menu_item.setProperty('speed', download_info.get('speed', '-'))
         menu_item.setProperty('progress', str(download_info.get('progress', 0)))
+        try:
+            # The row's progress bar reads ListItem.PercentPlayed.
+            menu_item.getVideoInfoTag().setResumePoint(float(download_info.get('progress', 0)), 100.0)
+        except (TypeError, ValueError):
+            pass
         menu_item.setProperty('filename', download_info.get('filename', ''))
         menu_item.setProperty('eta', download_info.get('eta', ''))
         menu_item.setProperty('filesize', str(download_info.get('filesize', '')))

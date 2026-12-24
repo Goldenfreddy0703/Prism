@@ -27,6 +27,7 @@ class SkipSegment(BaseWindow):
             self.offset = g.get_int_setting("introdb.offset")
             self.display_time = max(g.get_int_setting("introdb.displaytime"), 1)
             self.closed = False
+            self._watcher = None
             self.playing_file = self._get_playing_file()
         except Exception:
             g.log_stacktrace()
@@ -55,14 +56,22 @@ class SkipSegment(BaseWindow):
         super().onInit()
 
     def _start_watcher(self):
-        thread = threading.Thread(target=self._watch)
-        thread.daemon = True
-        thread.start()
+        self._watcher = threading.Thread(target=self._watch, daemon=True)
+        self._watcher.start()
+
+    def doModal(self):
+        try:
+            super().doModal()
+        finally:
+            self.closed = True
+            if self._watcher:
+                self._watcher.join(2)  # must not outlive the script, see BaseWindow.doModal
 
     def _watch(self):
         """Auto-close once the segment ends, playback changes, or the display time elapses."""
         try:
             elapsed = 0.0
+            countdown = self.getControlProgress(3014)  # optional, drawn by some themes
             while not self.closed and not g.abort_requested():
                 if not self.player.isPlaying() or self.playing_file != self._get_playing_file():
                     break
@@ -74,6 +83,11 @@ class SkipSegment(BaseWindow):
                     break
                 if elapsed >= self.display_time:
                     break
+                if countdown is not None:
+                    left = self.display_time - elapsed
+                    if self.segment_end:
+                        left = min(left, self.segment_end - current)
+                    countdown.setPercent(100.0 * left / self.display_time)
                 xbmc.sleep(500)
                 elapsed += 0.5
         except Exception:

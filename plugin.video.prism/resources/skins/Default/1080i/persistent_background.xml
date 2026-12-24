@@ -1,79 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Backdrop held between playback steps (gui/windows/persistent_background.py). Same layout as get_sources.xml so the switch is seamless.
+     Colours: Simkl brand kit (orange FFBF00, ink 141414, canvas 0C0F11), shared with release_calendar.xml. -->
 <window type="dialog">
-    <coordinates>
-        <left>0</left>
-        <top>0</top>
+	<animation effect="fade" time="350">WindowOpen</animation>
+	<coordinates>
+		<left>0</left>
+		<top>0</top>
 		<width>1920</width>
 		<height>1080</height>
-    </coordinates>
-
-    <animation effect="fade" time="350">WindowOpen</animation>
-
-    <controls>
-
-		<!-- Background -->
-		<control type="group">
-			<top>0</top>
+	</coordinates>
+	<controls>
+		<control type="image">
 			<left>0</left>
+			<top>0</top>
 			<width>1920</width>
 			<height>1080</height>
-
-			<!-- Fallback -->
-			<control type="image">
-				<texture>white.png</texture>
-				<colordiffuse>FF000000</colordiffuse>
-			</control>
-
-			<!-- Fanart -->
-			<control type="image">
-				<texture background="true">$INFO[Window().Property(item.art.fanart)]</texture>
-			</control>
-
-			<!-- Overlay -->
-			<control type="image">
-				<texture background="true">white.png</texture>
-				<colordiffuse>CC000000</colordiffuse>
-			</control>
+			<texture>white.png</texture>
+			<colordiffuse>FF0C0F11</colordiffuse>
 		</control>
-
-		<!-- Prism Logo -->
 		<control type="image">
-			<animation effect="fade" time="350">WindowOpen</animation>
-			<centerleft>50%</centerleft>
-			<bottom>80</bottom>
-			<align>center</align>
-			<aligny>center</aligny>
-			<width>335</width>
-			<aspectratio>keep</aspectratio>
-			<texture>$INFO[Window().Property(prism.logo)]</texture>
-			<visible>String.IsEqual(Window().Property(process_started),false) | String.IsEmpty(Window().Property(item.art.clearlogo))</visible>
+			<left>0</left>
+			<top>0</top>
+			<width>1920</width>
+			<height>1080</height>
+			<aspectratio>scale</aspectratio>
+			<texture background="true">$INFO[Window().Property(item.art.fanart)]</texture>
+			<colordiffuse>30FFFFFF</colordiffuse>
+			<fadetime>300</fadetime>
 		</control>
-
-		<!-- Clearlogo -->
 		<control type="image">
-			<animation effect="fade" time="350" condition="String.IsEqual(Window().Property(process_started),true) + !String.IsEmpty(Window().Property(item.art.clearlogo))">Conditional</animation>
-			<centerleft>50%</centerleft>
-			<width>335</width>
-			<bottom>80</bottom>
-			<align>center</align>
-			<aligny>center</aligny>
+			<left>560</left>
+			<top>130</top>
+			<width>800</width>
+			<height>210</height>
 			<aspectratio>keep</aspectratio>
 			<texture>$INFO[Window().Property(item.art.clearlogo)]</texture>
-			<visible>String.IsEqual(Window().Property(process_started),true) + !String.IsEmpty(Window().Property(item.art.clearlogo))</visible>
+			<visible>!String.IsEmpty(Window().Property(item.art.clearlogo))</visible>
 		</control>
-
-		<!-- Notification Text -->
-        <control type="label">
-			<animation effect="fade" time="350">WindowOpen</animation>
-			<animation effect="fade" time="350">VisibleChange</animation>
-            <top>210</top>
-			<centerleft>50%</centerleft>
-            <width>100%</width>
-            <font>font12</font>
-            <align>center</align>
-            <aligny>center</aligny>
-            <textcolor>FFDDDDDD</textcolor>
-            <label>$INFO[Window().Property(notification_text)]</label>
+		<control type="label">
+			<left>260</left>
+			<top>190</top>
+			<width>1400</width>
+			<height>70</height>
+			<font>font45</font>
+			<textcolor>FFFFFFFF</textcolor>
+			<align>center</align>
+			<aligny>center</aligny>
+			<label>[B]$INFO[Window().Property(item.info.tvshowtitle)][/B]</label>
+			<visible>String.IsEmpty(Window().Property(item.art.clearlogo)) + !String.IsEmpty(Window().Property(item.info.tvshowtitle))</visible>
+		</control>
+		<control type="label">
+			<left>260</left>
+			<top>190</top>
+			<width>1400</width>
+			<height>70</height>
+			<font>font45</font>
+			<textcolor>FFFFFFFF</textcolor>
+			<align>center</align>
+			<aligny>center</aligny>
+			<label>[B]$INFO[Window().Property(item.info.title)][/B]</label>
+			<visible>String.IsEmpty(Window().Property(item.art.clearlogo)) + String.IsEmpty(Window().Property(item.info.tvshowtitle))</visible>
+		</control>
+		<control type="label">
+			<left>260</left>
+			<top>360</top>
+			<width>1400</width>
+			<height>40</height>
+			<font>font13</font>
+			<textcolor>CCFFFFFF</textcolor>
+			<align>center</align>
+			<aligny>center</aligny>
+			<label>[B][COLOR FFFFBF00]S$INFO[Window().Property(item.info.season)] · E$INFO[Window().Property(item.info.episode)][/COLOR][/B]    $INFO[Window().Property(item.info.title)]</label>
+			<visible>!String.IsEmpty(Window().Property(item.info.tvshowtitle)) + !String.IsEmpty(Window().Property(item.info.episode))</visible>
+		</control>
+		<control type="label">
+			<left>260</left>
+			<top>360</top>
+			<width>1400</width>
+			<height>40</height>
+			<font>font13</font>
+			<textcolor>CCFFFFFF</textcolor>
+			<align>center</align>
+			<aligny>center</aligny>
+			<label>$INFO[Window().Property(item.info.year)]</label>
+			<visible>String.IsEmpty(Window().Property(item.info.tvshowtitle))</visible>
+		</control>
+		<control type="image">
+			<left>916</left>
+			<top>470</top>
+			<width>88</width>
+			<height>88</height>
+			<texture>ui_spinner.png</texture>
+			<colordiffuse>FFFFBF00</colordiffuse>
+			<animation effect="rotate" start="360" end="0" center="auto" time="1000" loop="true" condition="true">Conditional</animation>
 			<visible>!String.IsEmpty(Window().Property(notification_text))</visible>
-        </control>
-    </controls>
+		</control>
+		<control type="label">
+			<left>260</left>
+			<top>580</top>
+			<width>1400</width>
+			<height>50</height>
+			<font>font13</font>
+			<textcolor>CCFFFFFF</textcolor>
+			<align>center</align>
+			<aligny>center</aligny>
+			<label>$INFO[Window().Property(notification_text)]</label>
+			<visible>!String.IsEmpty(Window().Property(notification_text))</visible>
+		</control>
+	</controls>
 </window>

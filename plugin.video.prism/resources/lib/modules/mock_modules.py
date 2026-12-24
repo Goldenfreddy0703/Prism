@@ -10,6 +10,9 @@ class Resolver(ResolverWindow):
     def _resolve_source(self):
         pass
 
+    def _request_close(self):
+        pass  # keep the preview open until a key is pressed
+
     def onAction(self, action):
         self.close()
 
@@ -24,11 +27,19 @@ class GetSources(GetSourcesWindow):
         if self.getProperty("mock_preview") == "true":
             import threading
 
-            threading.Thread(
+            self._preview = threading.Thread(
                 target=self._run_mock_preview,
                 daemon=True,
                 name="prism-mock-get-sources",
-            ).start()
+            )
+            self._preview.start()
+
+    def doModal(self):
+        super().doModal()
+        # Kodi crashes when the script ends while this thread still uses the closed window.
+        preview = getattr(self, "_preview", None)
+        if preview is not None:
+            preview.join()
 
     def onAction(self, action):
         if action.getId() in self.action_exitkeys_id:
@@ -50,6 +61,8 @@ class GetSources(GetSourcesWindow):
         self.setProperty("process_started", "true")
         total_providers = len(mock_source_statistics[0]["remainingProviders"])
         for stats in mock_source_statistics:
+            if self.scraper_class.canceled:
+                return
             runtime = time.time() - start_time
             self.setProperty("runtime", f"{round(runtime, 2)} {g.get_language_string(30554)}")
             timeout_progress = int(100 - float(1 - (runtime / float(timeout))) * 100)
@@ -59,7 +72,10 @@ class GetSources(GetSourcesWindow):
             )
             self.update_properties(stats)
             xbmc.sleep(750)
-        xbmc.sleep(10000)
+        for _ in range(100):
+            if self.scraper_class.canceled:
+                return
+            xbmc.sleep(100)
         self.close()
 
 

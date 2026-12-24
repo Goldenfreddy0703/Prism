@@ -1,3 +1,5 @@
+import re
+
 import xbmcgui
 
 from resources.lib.modules.globals import g
@@ -22,8 +24,17 @@ class AuthProgressDialog(xbmcgui.WindowXMLDialog):
         self.setProperty("texture.white", f"{g.IMAGES_PATH}white.png")
         self.setProperty("settings.color", g.get_user_text_color())
         self.setProperty("auth.heading", heading or " ")
-        self.setProperty("auth.text", text or " ")
+        self._set_text(text)
         self.setProperty("qr_code", self._qr_path)
+
+    def _set_text(self, text):
+        """auth.text is the whole message; the other properties are its parts, for themes that show them separately."""
+        self.setProperty("auth.text", text or " ")
+        # "<label>[COLOR x]<link>[/COLOR][CR]<label>[COLOR x]<code>[/COLOR][CR]<note>"
+        parts = re.split(r"\[COLOR [^\]]*\](.*?)\[/COLOR\]", text or "")
+        parts = [part.replace("[CR]", " ").strip() for part in parts] + [""] * 5
+        for name, value in zip(("link_label", "link", "code_label", "code", "note"), parts):
+            self.setProperty(f"auth.{name}", value)
 
     def onInit(self):
         self.getControl(3003).setPercent(self._percent)
@@ -50,7 +61,7 @@ class AuthProgressDialog(xbmcgui.WindowXMLDialog):
         if percent is not None:
             self.getControl(3003).setPercent(percent)
         if text is not None:
-            self.setProperty("auth.text", text)
+            self._set_text(text)
 
     def iscanceled(self):
         return self._cancelled

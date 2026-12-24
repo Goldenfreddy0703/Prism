@@ -185,6 +185,7 @@ class LibrarySelect(BaseWindow):
         self._populate_settings_list(preserve_position=True)
 
     def _open_filter_window(self, scope: str):
+        from resources.lib.database.skinManager import SkinManager
         from resources.lib.gui.windows.library_filter import LibraryFilter
 
         if scope == "nextup":
@@ -195,8 +196,7 @@ class LibrarySelect(BaseWindow):
         else:
             heading = library_sort.selection_label(self.catalog, scope)
         window = LibraryFilter(
-            "library_filter.xml",
-            g.ADDON_PATH,
+            *SkinManager().confirm_skin_path("library_filter.xml"),
             catalog=self.catalog,
             scope=scope,
             heading=heading,

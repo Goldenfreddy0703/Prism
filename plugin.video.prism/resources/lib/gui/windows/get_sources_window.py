@@ -8,6 +8,11 @@ class GetSourcesWindow(SingleItemWindow):
     def __init__(self, xml, location, item_information=None):
         super().__init__(xml, location, item_information=item_information)
         self.scraper_class = None
+        self.progress_bar = None
+
+    def onInit(self):
+        self.progress_bar = self.getControlProgress(4000)  # None when a theme has no bar
+        super().onInit()
 
     def update_properties(self, source_statistics):
         # source_statistics = {
@@ -75,12 +80,14 @@ class GetSourcesWindow(SingleItemWindow):
 
     def setProgress(self, progress):
         self.setProperty('progress', str(progress))
+        if self.progress_bar is not None:
+            self.progress_bar.setPercent(progress)
 
     def show(self):
         thread = threading.Thread(target=self.doModal, daemon=True, name="prism-get-sources-modal")
         thread.start()
         self.setProperty('process_started', 'false')
-        self.setProgress(0)
+        self.setProperty('progress', '0')
 
     def set_scraper_class(self, scraper_class):
         self.scraper_class = scraper_class

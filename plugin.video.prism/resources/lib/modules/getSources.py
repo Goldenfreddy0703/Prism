@@ -1869,7 +1869,7 @@ class SourceWindowAdapter:
             if text is not None:
                 self.dialog.setProperty("notification_text", text)
             self.dialog.update_properties(sources_information['statistics'])
-            self.dialog.setProperty("progress", str(progress))
+            self.dialog.setProgress(progress)
             self.dialog.setProperty("timeout_progress", str(timeout_progress))
             self.dialog.setProperty("runtime", str(f"{round(runtime, 2)} {g.get_language_string(30554)}"))
         elif self.display_style == 1 and self.background_dialog:

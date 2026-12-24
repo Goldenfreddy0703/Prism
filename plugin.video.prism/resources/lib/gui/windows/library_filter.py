@@ -58,10 +58,9 @@ class LibraryFilter(BaseWindow):
             item = xbmcgui.ListItem(label=g.get_language_string(label_id))
             item.setProperty("action", field)
             item.setProperty("description", g.get_language_string(_DESCRIPTION_IDS[field]))
-            item.setProperty(
-                "value",
-                self._value_label(library_sort.library_filter_enabled(self.catalog, self.scope, field)),
-            )
+            enabled = library_sort.library_filter_enabled(self.catalog, self.scope, field)
+            item.setProperty("value", self._value_label(enabled))
+            item.setProperty("enabled", str(enabled))
             self.settings_list.addItem(item)
         if self.settings_list.size():
             selected = max(0, min(selected, self.settings_list.size() - 1))

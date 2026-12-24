@@ -1136,6 +1136,41 @@ def dispatch(params):
 
         mock_windows.mock_download_manager()
 
+    elif action == "testPersistentBackground":
+        from resources.lib.gui import mock_windows
+
+        mock_windows.mock_persistent_background()
+
+    elif action == "testRating":
+        from resources.lib.gui import mock_windows
+
+        mock_windows.mock_rating()
+
+    elif action == "testLibraryFilter":
+        from resources.lib.gui import mock_windows
+
+        mock_windows.mock_library_filter()
+
+    elif action == "testColorPicker":
+        from resources.lib.gui import mock_windows
+
+        mock_windows.mock_color_picker()
+
+    elif action == "testPackageSettings":
+        from resources.lib.gui import mock_windows
+
+        mock_windows.mock_package_settings()
+
+    elif action == "testDownloadFilePicker":
+        from resources.lib.gui import mock_windows
+
+        mock_windows.mock_download_file_picker()
+
+    elif action == "testAuthProgress":
+        from resources.lib.gui import mock_windows
+
+        mock_windows.mock_auth_progress()
+
     elif action == "showsPopularRecent":
         from resources.lib.gui.tvshowMenus import Menus
 
@@ -1222,6 +1257,7 @@ def dispatch(params):
 
     elif action == "choosePlaybackLocale":
         import resources.lib.gui.windows.locale_select as locale_select
+        from resources.lib.database.skinManager import SkinManager
         from resources.lib.modules import catalog_profiles
 
         catalog = catalog_profiles.normalize_catalog(g.REQUEST_PARAMS.get("catalog"))
@@ -1229,22 +1265,24 @@ def dispatch(params):
             catalog = catalog_profiles.get_last_catalog()
 
         try:
-            window = locale_select.LocaleSelect("locale_select.xml", g.ADDON_PATH, catalog=catalog)
+            window = locale_select.LocaleSelect(*SkinManager().confirm_skin_path("locale_select.xml"), catalog=catalog)
             window.doModal()
         finally:
             del window
 
     elif action == "chooseLibrarySort":
         import resources.lib.gui.windows.library_select as library_select
+        from resources.lib.database.skinManager import SkinManager
 
         try:
-            window = library_select.LibrarySelect("library_select.xml", g.ADDON_PATH)
+            window = library_select.LibrarySelect(*SkinManager().confirm_skin_path("library_select.xml"))
             window.doModal()
         finally:
             del window
 
     elif action == "chooseFilters":
         import resources.lib.gui.windows.filter_select as filter_select
+        from resources.lib.database.skinManager import SkinManager
         from resources.lib.modules import catalog_profiles
 
         catalog = catalog_profiles.normalize_catalog(g.REQUEST_PARAMS.get("catalog"))
@@ -1252,13 +1290,14 @@ def dispatch(params):
             catalog = catalog_profiles.get_last_catalog()
 
         try:
-            window = filter_select.FilterSelect("filter_select.xml", g.ADDON_PATH, catalog=catalog)
+            window = filter_select.FilterSelect(*SkinManager().confirm_skin_path("filter_select.xml"), catalog=catalog)
             window.doModal()
         finally:
             del window
 
     elif action == "chooseSorting":
         import resources.lib.gui.windows.sort_select as sort_select
+        from resources.lib.database.skinManager import SkinManager
         from resources.lib.modules import catalog_profiles
 
         catalog = catalog_profiles.normalize_catalog(g.REQUEST_PARAMS.get("catalog"))
@@ -1266,7 +1305,7 @@ def dispatch(params):
             catalog = catalog_profiles.get_last_catalog()
 
         try:
-            window = sort_select.SortSelect("sort_select.xml", g.ADDON_PATH, catalog=catalog)
+            window = sort_select.SortSelect(*SkinManager().confirm_skin_path("sort_select.xml"), catalog=catalog)
             window.doModal()
         finally:
             del window

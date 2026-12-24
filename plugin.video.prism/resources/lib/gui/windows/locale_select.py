@@ -43,7 +43,6 @@ class LocaleSelect(BaseWindow):
         self._update_catalog_properties()
         self._refresh_catalog_state()
         self.set_default_focus(control_id=self.USE_KODI_TOGGLE)
-        self._update_track_filter_navigation()
         super().onInit()
 
     def _update_catalog_properties(self):
@@ -57,32 +56,6 @@ class LocaleSelect(BaseWindow):
         self._mark_selected(self.audio_list, locale_playback.get_catalog_audio(self.catalog))
         self._mark_selected(self.subtitle_list, locale_playback.get_catalog_subtitle(self.catalog))
         self._refresh_anime_stream_properties()
-        self._update_track_filter_navigation()
-
-    def _track_filter_enabled(self) -> bool:
-        return (
-            self.catalog == "anime"
-            and self.getProperty("locale.trackfilter.enabled") == "True"
-        )
-
-    def _update_track_filter_navigation(self):
-        """Wire close / filter list / Kodi toggle when the filter panel is shown."""
-        try:
-            close_btn = self.getControl(self.CLOSE_CONTROL)
-            kodi_toggle = self.getControl(self.USE_KODI_TOGGLE)
-            keyword_list = self.getControl(self.KEYWORD_LIST)
-            subtitle_list = self.getControl(self.SUBTITLE_LIST)
-            sidebar_movie = self.getControl(6101)
-        except RuntimeError:
-            return
-
-        if self._track_filter_enabled():
-            close_btn.controlDown(keyword_list)
-            keyword_list.setNavigation(close_btn, kodi_toggle, subtitle_list, sidebar_movie)
-            kodi_toggle.controlUp(keyword_list)
-        else:
-            close_btn.controlDown(kodi_toggle)
-            kodi_toggle.controlUp(close_btn)
 
     def _refresh_anime_stream_properties(self):
         if self.catalog != "anime":
@@ -134,9 +107,10 @@ class LocaleSelect(BaseWindow):
         else:
             playback_streams.set_subtitle_keyword_mode(playback_streams.KEYWORD_SIGNS_SONGS)
         self._refresh_anime_stream_properties()
-        self._update_track_filter_navigation()
 
     def _select_from_list(self, list_control, options, kind):
+        if locale_playback.uses_kodi_defaults(self.catalog):
+            return  # the lists are locked while Kodi's own languages are used
         index = list_control.getSelectedPosition()
         if index < 0 or index >= len(options):
             return
@@ -179,7 +153,6 @@ class LocaleSelect(BaseWindow):
         self.catalog = new_catalog
         self._update_catalog_properties()
         self._refresh_catalog_state()
-        self._update_track_filter_navigation()
 
     def _reset_catalog(self):
         locale_playback.reset_catalog_locale(self.catalog)

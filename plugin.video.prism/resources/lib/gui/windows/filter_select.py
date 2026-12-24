@@ -52,6 +52,7 @@ class FilterSelect(BaseWindow):
 
         self._update_catalog_properties()
         self._refresh_lists()
+        self.set_default_focus(self.videocodec_list)
 
         super().onInit()
 

@@ -7,6 +7,7 @@ import contextlib
 import functools
 import re
 import string
+import unicodedata
 
 from resources.lib.modules.globals import g
 
@@ -388,6 +389,29 @@ def clean_title(title, broken=None):
     return title.strip()
 
 
+@functools.lru_cache(maxsize=4096)
+def _is_matchable_title(title):
+    if not title or not clean_title(title):
+        return False
+    return not any(ord(c) > 127 and c.isalpha() and "LATIN" not in unicodedata.name(c, "") for c in title)
+
+
+def matchable_titles(titles):
+    """
+    Titles that can be compared with ASCII release names.
+    clean_title() drops other alphabets, so a Japanese or Russian title would shrink to a leftover like "2" or "ii"
+    that is part of nearly every file name.
+    """
+    return [title for title in titles if _is_matchable_title(title)]
+
+
+@functools.lru_cache(maxsize=4096)
+def _title_in_text(title, text):
+    """Whole-word search, so "K" or "Air" is not found inside another word."""
+    end = r"(?![a-z0-9])" if title[-1:].isdigit() else r"(?![a-z])"
+    return re.search(rf"(?<![a-z0-9]){re.escape(title)}{end}", text) is not None
+
+
 def remove_from_title(title, target, clean=True):
     """
     Strips provided string from given title
@@ -520,13 +544,11 @@ def build_cloud_file_title(item: dict) -> str:
     """Filename-only title for cloud episode/season matching (avoids folder season false positives)."""
     if not isinstance(item, dict):
         return ""
-    for key in ("name", "release_title", "short_name"):
+    for key in ("name", "release_title", "short_name", "path"):  # TorBox and Offcloud put the whole path in "name"
         value = item.get(key)
-        if isinstance(value, str) and value.strip():
-            return clean_title(value.strip())
-    path = item.get("path")
-    if isinstance(path, str) and path.strip():
-        segment = path.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
+        if not isinstance(value, str):
+            continue
+        segment = value.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
         if segment.strip():
             return clean_title(segment.strip())
     return ""
@@ -728,7 +750,7 @@ def _torrent_episode_file_match_tier(match_title: str, episode_regex, simple_inf
 def _show_titles_from_simple_info(simple_info: dict) -> list[str]:
     titles = [simple_info.get("show_title") or ""]
     titles.extend(simple_info.get("show_aliases") or [])
-    return [title for title in titles if title]
+    return matchable_titles(titles)
 
 
 # Words that name no show: "Solo Leveling Season 2" must not match every "Season 1" folder.
@@ -742,7 +764,7 @@ def _release_contains_show_title(release_title: str, simple_info: dict) -> bool:
             clean_title_with_simple_info(title, simple_info),
             clean_title(title),
         ):
-            if candidate and candidate in release_title:
+            if candidate and _title_in_text(candidate, release_title):
                 return True
 
     if simple_info.get("isanime"):
@@ -752,36 +774,51 @@ def _release_contains_show_title(release_title: str, simple_info: dict) -> bool:
             main_title = clean_title(_SUBTITLE_SEPARATOR.split(title, maxsplit=1)[0])
             if len(main_title) >= 5 and f" {main_title} " in haystack:
                 return True
+            # "Clevatess S2" is released as "Clevatess.S02E02". Only when the file states its season: a plain
+            # "Clevatess - 02" is season 1.
+            base_title = _SEASON_MARKER.split(clean_title(title), maxsplit=1)[0].strip()
+            if (
+                base_title != clean_title(title)
+                and len(base_title) >= 5
+                and f" {base_title} " in haystack
+                and (_SEASON_MARKER.search(haystack) or _explicit_season_episode_pairs(haystack))
+            ):
+                return True
     return False
+
+
+@functools.lru_cache(maxsize=65536)
+def _similar_words(a: str, b: str) -> bool:
+    """Romaji spellings and typos of one word (kyoushitsu/kyoshitsu): one letter off, two in long words."""
+    if a == b:
+        return True
+    shortest = min(len(a), len(b))
+    allowed = 2 if shortest >= 8 else 1
+    if shortest < 5 or a[0] != b[0] or abs(len(a) - len(b)) > allowed:
+        return False
+    row = list(range(len(b) + 1))  # edit distance
+    for i, x in enumerate(a, 1):
+        diagonal, row[0] = row[0], i
+        for j, y in enumerate(b, 1):
+            diagonal, row[j] = row[j], min(row[j] + 1, row[j - 1] + 1, diagonal + (x != y))
+    return row[-1] <= allowed
 
 
 def _release_matches_season_episode(release_title: str, season: str, episode: str) -> bool:
     if not season or not episode:
         return False
 
-    compact = release_title.replace(" ", "").lower()
     season_int = str(int(season)) if str(season).isdigit() else season
     episode_int = str(int(episode)) if str(episode).isdigit() else episode
     season_fill = str(season).zfill(2)
     episode_fill = str(episode).zfill(2)
 
-    # Require episode digits not to continue into a longer number (S01E05 vs S01E050).
-    se_patterns = (
-        rf"s0?{re.escape(season_int)}e0?{re.escape(episode_int)}(?!\d)",
-        rf"s0?{re.escape(season_fill)}e0?{re.escape(episode_fill)}(?!\d)",
-        rf"s0?{re.escape(season)}e0?{re.escape(episode)}(?!\d)",
-    )
-    for pattern in se_patterns:
-        if re.search(pattern, compact, re.IGNORECASE):
-            return True
-
-    x_patterns = (
-        rf"(?<!\d){re.escape(season_int)}x{re.escape(episode_int)}(?!\d)",
-        rf"(?<!\d){re.escape(season_fill)}x{re.escape(episode_fill)}(?!\d)",
-    )
-    for pattern in x_patterns:
-        if re.search(pattern, compact, re.IGNORECASE):
-            return True
+    # Spaces stay in: "S02E02 1080p" would become episode 021080 and "Season 3/3x07" would become 33x07.
+    # Episode digits must not continue into a longer number (S01E05 vs S01E050).
+    if re.search(rf"s0*{re.escape(season_int)} ?(?:e\d+)*?e0*{re.escape(episode_int)}(?!\d)", release_title, re.IGNORECASE):
+        return True
+    if re.search(rf"(?<!\d)0?{re.escape(season_int)} ?x ?0?{re.escape(episode_int)}(?!\d)", release_title, re.IGNORECASE):
+        return True
 
     for pattern in (
         f"season {season} episode {episode}",
@@ -801,6 +838,7 @@ def _release_show_title_loose(release_title: str, simple_info: dict) -> bool:
     if not simple_info.get("isanime"):
         return False
     haystack = f" {clean_title(release_title)} "
+    words = set(haystack.split())
     for title in _show_titles_from_simple_info(simple_info):
         for candidate in (
             clean_title_with_simple_info(title, simple_info),
@@ -811,8 +849,9 @@ def _release_show_title_loose(release_title: str, simple_info: dict) -> bool:
             tokens = [t for t in candidate.split() if len(t) >= 3 and t not in _GENERIC_TITLE_TOKENS]
             if len(tokens) < 2:
                 continue
-            hits = sum(1 for t in tokens if f" {t} " in haystack)
-            if hits >= max(2, (len(tokens) * 2 + 2) // 3):
+            hits = sum(1 for t in tokens if any(_similar_words(t, word) for word in words))
+            # Short titles need every word: two of three also fit a spin-off (Mahouka Koukou no Rettousei/Yuutousei).
+            if hits >= (len(tokens) if len(tokens) <= 3 else (len(tokens) * 2 + 2) // 3):
                 return True
             if f" {tokens[0]} " in haystack and f" {tokens[-1]} " in haystack:
                 return True
@@ -839,8 +878,6 @@ def _release_matches_anime_cour_episode(
     """
     if episode in (None, "") or not str(episode).isdigit():
         return False
-    if not _release_show_title_loose(release_title, simple_info):
-        return False
 
     ep_int = str(int(episode))
     ep_fill = str(episode).zfill(2)
@@ -865,15 +902,12 @@ def _release_matches_anime_cour_episode(
     return False
 
 
-def _release_matches_anime_pack_episode_token(
-    release_title: str, episode: str, simple_info: dict
-) -> bool:
+def _release_matches_anime_pack_episode_token(release_title: str, episode: str) -> bool:
     """
     Fansub ``Show - 01.mkv`` when cour title anchor fails (romaji typos, hyphen→space clean).
+    The caller has checked that it is the right show.
     """
     if episode in (None, "") or not str(episode).isdigit():
-        return False
-    if not _release_show_title_loose(release_title, simple_info):
         return False
     haystack = f" {_strip_release_number_noise(release_title)} "
     ep_int = str(int(episode))
@@ -933,8 +967,8 @@ def _release_matches_specials_menu_episode(release_title: str, episode: str) -> 
 _RELEASE_RESOLUTION_NOISE = re.compile(r"\b(?:2160|1440|1080|720|576|480)p\b|\b(?:4|8)k\b", re.IGNORECASE)
 _RELEASE_AUDIO_CHANNEL_NOISE = re.compile(r"\b(?:2 0|5 1|7 1)(?: ?ch)?\b|\b(?:2|6|8)ch\b", re.IGNORECASE)
 _RELEASE_SIZE_NOISE = re.compile(r"\b\d+(?: \d+)? ?(?:gb|mb|kib|mib|gib)\b", re.IGNORECASE)
-_EXPLICIT_SEASON_EPISODE = re.compile(r"s0*(\d{1,2})((?:e0*\d{1,4})+)(?!\d)", re.IGNORECASE)
-_EXPLICIT_X_EPISODE = re.compile(r"(?<!\d)(\d{1,2})x0*(\d{1,4})(?!\d)", re.IGNORECASE)
+_EXPLICIT_SEASON_EPISODE = re.compile(r"s0*(\d{1,2}) ?((?:e0*\d{1,4})+)(?!\d)", re.IGNORECASE)
+_EXPLICIT_X_EPISODE = re.compile(r"(?<!\d)(\d{1,2}) ?x ?(?!26[456])0*(\d{1,4})(?!\d)", re.IGNORECASE)  # not "S2 x265"
 
 
 def _strip_release_number_noise(release_title: str) -> str:
@@ -947,13 +981,13 @@ def _strip_release_number_noise(release_title: str) -> str:
 
 
 def _explicit_season_episode_pairs(release_title: str) -> set[tuple[int, int]]:
-    compact = clean_title(release_title).replace(" ", "")
+    text = clean_title(release_title)
     pairs: set[tuple[int, int]] = set()
-    for match in _EXPLICIT_SEASON_EPISODE.finditer(compact):
+    for match in _EXPLICIT_SEASON_EPISODE.finditer(text):
         season = int(match.group(1))
         for episode in re.findall(r"e0*(\d{1,4})", match.group(2), re.IGNORECASE):
             pairs.add((season, int(episode)))
-    for match in _EXPLICIT_X_EPISODE.finditer(compact):
+    for match in _EXPLICIT_X_EPISODE.finditer(text):
         pairs.add((int(match.group(1)), int(match.group(2))))
     return pairs
 
@@ -977,6 +1011,21 @@ def _explicit_coordinates_conflict(release_title: str, simple_info: dict) -> boo
     if not requested:
         return False
     return found.isdisjoint(requested)
+
+
+_SEASON_MARKER = re.compile(r"\b(?:season ?|s)0*(\d{1,2})\b|\b(\d{1,2})(?:st|nd|rd|th) season\b")
+
+
+def _season_marker_conflict(file_title: str, full_title: str, simple_info: dict) -> bool:
+    """True when the file (or else its folder) names only other seasons: "Show S1 - 05" for season 3 episode 5."""
+    if not simple_info.get("isanime") or not _menu_season_int(simple_info):
+        return False
+    for text in (file_title, full_title):
+        found = {int(a or b) for a, b in _SEASON_MARKER.findall(text)}
+        if found:
+            requested = {season for season, _episode in _requested_season_episode_pairs(simple_info)}
+            return bool(requested) and found.isdisjoint(requested)
+    return False
 
 
 def _release_matches_absolute_episode(release_title: str, absolute_number: str) -> bool:
@@ -1023,8 +1072,12 @@ def _anime_cloud_coordinate_sets(simple_info: dict) -> list[tuple[str, str, str]
     return candidates
 
 
-def cloud_loose_episode_match(release_title: str, simple_info: dict) -> bool:
-    """Loose episode matching for cloud files when release-group prefixes break anchored regex."""
+def cloud_loose_episode_match(release_title: str, simple_info: dict, file_title: str | None = None) -> bool:
+    """
+    Loose episode matching for cloud files when release-group prefixes break anchored regex.
+    release_title may include folders and identifies the show. The episode number is read from file_title when that
+    has one: "Season 1" or "01-12" in a folder name is not an episode.
+    """
     if _explicit_coordinates_conflict(release_title, simple_info):
         return False
     release_title = clean_title(release_title)
@@ -1038,7 +1091,10 @@ def cloud_loose_episode_match(release_title: str, simple_info: dict) -> bool:
         for _label, season, episode in _anime_cloud_coordinate_sets(simple_info):
             if _release_matches_season_episode(release_title, season, episode):
                 return True
-        index_match = _anime_pack_index_loose_match(release_title, simple_info)
+        number_title = _strip_release_number_noise(file_title or "")
+        if not re.search(r"\d", number_title):
+            number_title = release_title
+        index_match = _anime_pack_index_loose_match(number_title, simple_info)
         if index_match is not None:
             return index_match
     else:
@@ -1055,13 +1111,11 @@ def cloud_loose_episode_match(release_title: str, simple_info: dict) -> bool:
     ):
         menu_episode = str(simple_info.get("episode_number") or "")
         if menu_episode and _release_matches_anime_cour_episode(
-            release_title, menu_episode, simple_info
+            number_title, menu_episode, simple_info
         ):
             return True
-        if menu_episode and _release_matches_anime_pack_episode_token(
-            release_title, menu_episode, simple_info
-        ):
-            parsed = _parse_anime_pack_episode_index(release_title, simple_info)
+        if menu_episode and _release_matches_anime_pack_episode_token(number_title, menu_episode):
+            parsed = _parse_anime_pack_episode_index(number_title, simple_info)
             if parsed is not None:
                 return parsed == _menu_episode_int(simple_info)
             return True
@@ -1099,13 +1153,16 @@ def cloud_episode_item_matches(
         return False
     match_title = clean_title(release_title)
     file_title_clean = clean_title(file_title) if file_title else match_title
+    if _season_marker_conflict(file_title_clean, match_title, simple_info):
+        return False
 
     if episode_regex(match_title) or episode_regex(file_title_clean):
         return True
     # Season-pack regex must not run on folder paths (e.g. "Beyblade X Season 1/...").
-    if season_regex(file_title_clean):
+    # Nor on a single video: "Show S2 - 05.mkv" is not the whole season.
+    if f".{file_title_clean.rsplit(' ', 1)[-1]}" not in g.common_video_extensions and season_regex(file_title_clean):
         return True
-    if cloud_loose_episode_match(match_title, simple_info):
+    if cloud_loose_episode_match(match_title, simple_info, file_title_clean):
         return True
     if file_title_clean != match_title and cloud_loose_episode_match(file_title_clean, simple_info):
         return True
@@ -1177,8 +1234,9 @@ def get_filter_single_episode_fn(simple_info):
     except KeyError:
         raise CannotGenerateRegexFilterException("simple_info must contain (show_title, season_number, episode_number)")
 
-    titles = list(alias_list)
-    titles.insert(0, show_title)
+    titles = matchable_titles([show_title, *alias_list])
+    if not titles:
+        return lambda _release_title: False
 
     clean_titles = []
     for title in titles:
@@ -1219,8 +1277,9 @@ def get_filter_season_pack_fn(simple_info):
         simple_info["show_aliases"],
     )
 
-    titles = list(alias_list)
-    titles.insert(0, show_title)
+    titles = matchable_titles([show_title, *alias_list])
+    if not titles:
+        return lambda _release_title: False
 
     season_fill = season.zfill(2)
     season_check = f"s{season}"
@@ -1288,8 +1347,9 @@ def get_filter_show_pack_fn(simple_info):
 
     no_seasons = str(no_seasons_int)
 
-    titles = list(alias_list)
-    titles.insert(0, show_title)
+    titles = matchable_titles([show_title, *alias_list])
+    if not titles:
+        return lambda _release_title: False
     for idx, title in enumerate(titles):
         titles[idx] = clean_title_with_simple_info(title, simple_info)
 

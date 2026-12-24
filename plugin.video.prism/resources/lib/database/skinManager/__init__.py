@@ -13,6 +13,7 @@ from resources.lib.modules.globals import g
 from resources.lib.modules.zip_manager import ZipManager
 
 DEFAULT_SKIN_NAME = "Prism Default"
+CLASSIC_SKIN_NAME = "Prism Classic"
 
 
 schema = {
@@ -42,8 +43,15 @@ class SkinManager(Database, ZipManager):
         super().__init__(g.SKINS_DB_PATH, schema)
         ZipManager.__init__(self)
         # This is a list of default skins that may not be overwritten
-        self.prism_skins = [DEFAULT_SKIN_NAME]
+        self.prism_skins = [DEFAULT_SKIN_NAME, CLASSIC_SKIN_NAME]
         self.installed_skins = self._get_all_installed()
+        if CLASSIC_SKIN_NAME not in [i["skin_name"] for i in self.installed_skins]:
+            # Not in default_seed: changing the schema rebuilds the DB and drops the user's installed themes.
+            self.execute_sql(
+                "INSERT OR IGNORE INTO skins VALUES (?,?,?,?,?,?)",
+                (CLASSIC_SKIN_NAME, "1.0.0", "Nixgates", "0", None, None),
+            )
+            self.installed_skins = self._get_all_installed()
         if "Prism Fox" in [i["skin_name"] for i in self.installed_skins]:
             self.execute_sql("DELETE FROM [skins] where [skin_name] = 'Prism Fox'")
             self._mark_skin_active(DEFAULT_SKIN_NAME)
@@ -54,8 +62,10 @@ class SkinManager(Database, ZipManager):
 
     def _get_active_skin_path(self):
         active_skin_name = self._get_active_skin()
-        if active_skin_name in self.prism_skins:
+        if active_skin_name == DEFAULT_SKIN_NAME:
             return g.ADDON_PATH
+        elif active_skin_name == CLASSIC_SKIN_NAME:
+            return os.path.join(g.ADDON_PATH, "resources", "themes", "classic")
         else:
             return os.path.join(g.ADDON_USERDATA_PATH, "skins", active_skin_name)
 
@@ -70,10 +80,10 @@ class SkinManager(Database, ZipManager):
     def _is_skin_active(self, skin_name):
         return self.fetchone("SELECT * FROM skins WHERE skin_name=?", (skin_name,))["active"] == "1"
 
-    def _select_installed_skin(self, hide_default=False):
+    def _select_installed_skin(self, hide_builtin=False):
         installed_skins = [(f"{i['skin_name']} - {i['version']}", i["skin_name"]) for i in self.installed_skins]
-        if hide_default:
-            installed_skins.remove([i for i in installed_skins if i[1] == DEFAULT_SKIN_NAME][0])
+        if hide_builtin:
+            installed_skins = [i for i in installed_skins if i[1] not in self.prism_skins]
 
         selection = xbmcgui.Dialog().select(g.ADDON_NAME, [i[0] for i in installed_skins])
 
@@ -359,7 +369,7 @@ class SkinManager(Database, ZipManager):
         """
 
         if skin_name is None:
-            skin_name = self._select_installed_skin(hide_default=True)
+            skin_name = self._select_installed_skin(hide_builtin=True)
         if skin_name is None:
             return
 

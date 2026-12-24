@@ -1,3 +1,26 @@
+Changelog 5.0.96
+
+[NEW] New look — every Prism window is redesigned in a clean Simkl style: loading screen, source select, next up, skip buttons, sorting, filters, languages, sign in and more. Next up and the skip buttons are smaller and cover less of the video
+
+[NEW] Prism Classic — the old look is still there. Pick it in Tools > Theme Manager
+
+[NEW] Themes for your Kodi skin — all new for Arctic Fuse 3, Arctic Fuse 2, Arctic Horizon 2, Arctic Zephyr Reloaded and AuraMOD, and for the first time Arctic Zephyr 2 Resurrection and Bingie Mod. Already using one? Update it in Tools > Theme Manager
+
+[NEW] Window tests — every window that can be themed can now be opened with sample data under Tools > Window Tests (turn it on in the settings), handy for theme makers
+
+[IMPROVEMENT] Color picker — Prism's own color palettes are always offered, next to those of your skin
+
+[BUG] Windows — lists with a scrollbar can be scrolled with the remote, and the language lists can no longer be selected while Kodi's default is on
+
+[BUG] Library filter — it now follows the theme you picked
+
+[BUG] Cloud and local files — anime episodes no longer list files from other shows or a whole season pack. Titles in Japanese, Russian or Chinese were cut down to a single number, which matched almost everything (#44)
+
+[BUG] Cloud and local files — the episode number is read from the file, no longer from a folder like "Season 1" or "01-12", and files from another season are left out (#44)
+
+[IMPROVEMENT] Cloud and local files — more of your own files are found: small spelling differences in romaji titles, "S02E02.1080p", "3x07" and double episodes. Cloud movies are also found by their English or romaji title and with a [Group] tag in front
+
+
 Changelog 5.0.95
 
 [BUG] Source Select — the source list opens every time you play an episode and between episodes, also after you picked a season pack (#43)

@@ -5766,13 +5766,13 @@ msgid ""
 "Rules run top to bottom — higher rows beat lower rows.[CR][CR]"
 "[B]Automatic:[/B] Resolution and Size sort on their own. Use the arrow button to reverse direction.[CR][CR]"
 "[B]Tag-based:[/B] HDR Codecs, Video Codecs, Audio Codecs, and similar rows only work when you pick tags after the arrow (e.g. DV, HEVC, Dual-Audio).[CR][CR]"
-"[B]None does not mean \"all\":[/B] HDR Codecs → None will NOT sort every HDR type (DV, HDR, HYBRID). None means that rule is turned off. Click None and choose the tags you want to prefer."
+"[B]None does not mean \"all\":[/B] HDR Codecs: None will NOT sort every HDR type (DV, HDR, HYBRID). None means that rule is turned off. Click None and choose the tags you want to prefer."
 msgstr ""
 "[B]How sorting works[/B][CR]"
 "Rules run top to bottom — higher rows beat lower rows.[CR][CR]"
 "[B]Automatic:[/B] Resolution and Size sort on their own. Use the arrow button to reverse direction.[CR][CR]"
 "[B]Tag-based:[/B] HDR Codecs, Video Codecs, Audio Codecs, and similar rows only work when you pick tags after the arrow (e.g. DV, HEVC, Dual-Audio).[CR][CR]"
-"[B]None does not mean \"all\":[/B] HDR Codecs → None will NOT sort every HDR type (DV, HDR, HYBRID). None means that rule is turned off. Click None and choose the tags you want to prefer."
+"[B]None does not mean \"all\":[/B] HDR Codecs: None will NOT sort every HDR type (DV, HDR, HYBRID). None means that rule is turned off. Click None and choose the tags you want to prefer."
 
 #: /resources/lib/simkl/playback_history.py
 msgctxt "#31122"
@@ -7108,3 +7108,67 @@ msgstr "Could not load the calendar. Please try again later."
 msgctxt "#31516"
 msgid "OK: open    Menu: Simkl options"
 msgstr "OK: open    Menu: Simkl options"
+
+msgctxt "#31517"
+msgid "Test Background Window"
+msgstr "Test Background Window"
+
+msgctxt "#31518"
+msgid "Test Release Calendar"
+msgstr "Test Release Calendar"
+
+msgctxt "#31519"
+msgid "Test Rating"
+msgstr "Test Rating"
+
+msgctxt "#31520"
+msgid "Test Library Sort"
+msgstr "Test Library Sort"
+
+msgctxt "#31521"
+msgid "Test Library Filter"
+msgstr "Test Library Filter"
+
+msgctxt "#31522"
+msgid "Test Source Sorting"
+msgstr "Test Source Sorting"
+
+msgctxt "#31523"
+msgid "Test Source Filters"
+msgstr "Test Source Filters"
+
+msgctxt "#31524"
+msgid "Test Playback Language"
+msgstr "Test Playback Language"
+
+msgctxt "#31525"
+msgid "Test Color Picker"
+msgstr "Test Color Picker"
+
+msgctxt "#31526"
+msgid "Test Provider Packages"
+msgstr "Test Provider Packages"
+
+msgctxt "#31527"
+msgid "Test Package Settings"
+msgstr "Test Package Settings"
+
+msgctxt "#31528"
+msgid "Test Download File Picker"
+msgstr "Test Download File Picker"
+
+msgctxt "#31529"
+msgid "Test Release Notes"
+msgstr "Test Release Notes"
+
+msgctxt "#31530"
+msgid "Test Sign In"
+msgstr "Test Sign In"
+
+msgctxt "#31531"
+msgid "Opens the window with sample data. Nothing is saved."
+msgstr "Opens the window with sample data. Nothing is saved."
+
+msgctxt "#31532"
+msgid "Opens the real window. Changes you make are saved."
+msgstr "Opens the real window. Changes you make are saved."

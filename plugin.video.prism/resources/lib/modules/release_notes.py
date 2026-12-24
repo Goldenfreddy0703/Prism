@@ -37,10 +37,11 @@ def read_release_file(filename: str) -> str:
 
 
 def show_release_notes_window() -> None:
+    from resources.lib.database.skinManager import SkinManager
     from resources.lib.gui.windows.release_notes import ReleaseNotesWindow
 
     try:
-        window = ReleaseNotesWindow("release_notes.xml", g.ADDON_PATH)
+        window = ReleaseNotesWindow(*SkinManager().confirm_skin_path("release_notes.xml"))
         window.doModal()
     finally:
         try:

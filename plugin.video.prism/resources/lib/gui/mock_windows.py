@@ -334,10 +334,25 @@ def mock_resolver():
         del window
 
 
+def _mock_sources():
+    """A dozen sources, best resolution first, so themes can be judged on every resolution."""
+    kinds = (
+        ("4K", 58200, "2160p.UHD.BDRemux.TrueHD.Atmos.7.1.HYBRID.DoVi", mock_source["info"]),
+        ("1080p", 9400, "1080p.BluRay.DTS.5.1.x264", {"AVC", "BLURAY", "DTS", "5.1"}),
+        ("720p", 2100, "720p.WEB-DL.DDP.5.1.H.264", {"AVC", "WEB", "DD+", "5.1"}),
+        ("SD", 700, "HDTV.AAC.2.0.XviD", {"XVID", "HDTV", "AAC", "2.0"}),
+    )
+    return [
+        {**mock_source, "quality": quality, "size": size, "release_title": f"Test.Source.S01E01.{name}.mkv", "info": info}
+        for quality, size, name, info in kinds
+        for _ in range(3)
+    ]
+
+
 def mock_source_select():
     from resources.lib.gui.windows.source_select import SourceSelect
 
-    sources = [mock_source for _ in range(10)]
+    sources = _mock_sources()
 
     try:
         window = SourceSelect(
@@ -354,7 +369,7 @@ def mock_source_select():
 def mock_cache_assist():
     from resources.lib.gui.windows.source_select import ManualCacheWindow
 
-    sources = [mock_source for _ in range(10)]
+    sources = _mock_sources()
 
     try:
         window = ManualCacheWindow(
@@ -371,6 +386,108 @@ def mock_download_manager():
             *SkinManager().confirm_skin_path("download_manager.xml"),
             item_information=_mock_information,
             mock_downloads=mock_downloads,
+        )
+        window.doModal()
+    finally:
+        del window
+
+
+def mock_persistent_background():
+    from resources.lib.gui.windows.persistent_background import PersistentBackground
+
+    try:
+        window = PersistentBackground(
+            *SkinManager().confirm_skin_path("persistent_background.xml"), item_information=_mock_information
+        )
+        window.set_text(g.get_language_string(30030))
+        window.doModal()
+    finally:
+        del window
+
+
+def mock_rating():
+    from resources.lib.gui.windows.rating import RatingDialog
+
+    try:
+        window = RatingDialog(
+            *SkinManager().confirm_skin_path("rating.xml"), item_information=_mock_information, current=7
+        )
+        window.doModal()
+    finally:
+        del window
+
+
+def mock_library_filter():
+    from resources.lib.gui.windows.library_filter import LibraryFilter
+    from resources.lib.simkl import library_sort
+
+    try:
+        window = LibraryFilter(
+            *SkinManager().confirm_skin_path("library_filter.xml"),
+            catalog="tv",
+            scope="watching",
+            heading=library_sort.selection_label("tv", "watching"),
+        )
+        window.doModal()
+    finally:
+        del window
+
+
+def mock_color_picker():
+    from resources.lib.gui.windows.color_picker import ColorPickerWindow
+
+    try:
+        window = ColorPickerWindow(*SkinManager().confirm_skin_path("color_picker.xml"))
+        window.doModal()
+    finally:
+        del window
+
+
+def mock_package_settings():
+    from resources.lib.database.providerCache import ProviderCache
+    from resources.lib.gui.windows.configure_provider_package import PackageConfiguration
+
+    packages = ProviderCache().get_provider_packages()
+    try:
+        window = PackageConfiguration(
+            *SkinManager().confirm_skin_path("configure_provider_package.xml"),
+            package_name=packages[0]["pack_name"] if packages else "",
+        )
+        window.doModal()
+    finally:
+        del window
+
+
+def mock_download_file_picker():
+    from resources.lib.gui.windows.download_file_picker import pick_download_files
+
+    pick_download_files(
+        [
+            {"filename": f"Show.S01E{i:02}.1080p.mkv", "size_label": "1.4 GB", "selected": i < 3, "file": {}}
+            for i in range(1, 13)
+        ]
+    )
+
+
+def mock_auth_progress():
+    from resources.lib.gui.windows.auth_progress import AuthProgressDialog
+    from resources.lib.modules.qr_auth import generate_qr_png
+
+    url = "https://example.com/pin"
+    # Not build_auth_message: that also copies the code to the clipboard.
+    text = "[CR]".join(
+        (
+            g.get_language_string(30018).format(g.color_string(url)),
+            g.get_language_string(30019).format(g.color_string("TEST12")),
+        )
+    )
+    try:
+        window = AuthProgressDialog(
+            *SkinManager().confirm_skin_path("auth_progress.xml"),
+            heading="Simkl",
+            text=text,
+            qr_code=generate_qr_png(url),
+            percent=60,
         )
         window.doModal()
     finally:

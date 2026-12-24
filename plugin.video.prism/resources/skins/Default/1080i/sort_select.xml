@@ -1,1889 +1,2378 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Source sorting rules (gui/windows/sort_select.py). Row N: N001-N006 options, N*1111 direction. 1001 has no visible condition so it can take focus on open. 9201-9203 tabs.
+     Colours: Simkl brand kit (orange FFBF00, ink 141414, canvas 0C0F11), shared with release_calendar.xml. -->
 <window>
+	<defaultcontrol always="true">1000</defaultcontrol>
 	<coordinates>
 		<left>0</left>
 		<top>0</top>
 		<width>1920</width>
 		<height>1080</height>
 	</coordinates>
-
-	<defaultcontrol always="true">1000</defaultcontrol>
-
 	<controls>
-
-		<!-- Background -->
-		<control type="group">
-			<top>0</top>
+		<control type="image">
 			<left>0</left>
+			<top>0</top>
 			<width>1920</width>
 			<height>1080</height>
-
-			<!-- Fallback -->
-			<control type="image">
-				<texture>white.png</texture>
-				<colordiffuse>FF000000</colordiffuse>
-			</control>
-
-			<!-- Fanart -->
-			<control type="image">
-				<texture background="true">$INFO[Window().Property(prism.fanart)]</texture>
-				<colordiffuse>66FFFFFF</colordiffuse>
-			</control>
-
-			<!-- Overlay -->
-			<control type="image">
-				<texture background="true">white.png</texture>
-				<colordiffuse>CC000000</colordiffuse>
-			</control>
+			<texture>white.png</texture>
+			<colordiffuse>FF0C0F11</colordiffuse>
 		</control>
-
-		<!--Title-->
+		<control type="image">
+			<left>0</left>
+			<top>0</top>
+			<width>1920</width>
+			<height>1080</height>
+			<aspectratio>scale</aspectratio>
+			<texture background="true">$INFO[Window().Property(prism.fanart)]</texture>
+			<colordiffuse>0CFFFFFF</colordiffuse>
+			<fadetime>300</fadetime>
+		</control>
 		<control type="label">
-			<top>25</top>
-			<left>40</left>
-			<width>100%</width>
-			<height>50</height>
-			<label>[UPPERCASE][COLOR $INFO[Window().Property(settings.color)]]Prism[/COLOR] - $ADDON[plugin.video.prism 30632][/UPPERCASE]</label>
+			<left>80</left>
+			<top>36</top>
+			<width>1500</width>
+			<height>52</height>
 			<font>font37</font>
-			<textcolor>white</textcolor>
+			<textcolor>FFFFFFFF</textcolor>
+			<align>left</align>
+			<aligny>center</aligny>
+			<scroll>true</scroll>
+			<label>[B]$ADDON[plugin.video.prism 30632][/B]</label>
 		</control>
-
-		<!-- Sort Level 1 -->
-		<control type="group">
-			<width>1360</width>
-			<left>20</left>
-			<height>100</height>
-			<top>110</top>
-			<visible>Integer.IsGreaterOrEqual(Window().Property(max_level), 1)</visible>
-
-			<!-- Card -->
-			<control type="image">
-				<left>92</left>
-				<width>1268</width>
-				<texture>white.png</texture>
-				<colordiffuse>99362e33</colordiffuse>
-			</control>
-
-			<control type="image">
-				<top>4</top>
-				<left>20</left>
-				<width>72</width>
-				<height>72</height>
-				<colordiffuse>FFFFFFFF</colordiffuse>
-				<texture border="32,48,36,24">sort_arrow.png</texture>
-			</control>
-
-			<control type="togglebutton" id="1111">
-				<top>32</top>
-				<right>20</right>
-				<width>36</width>
-				<height>36</height>
-				<onleft>1000</onleft>
-				<onright>9000</onright>
-				<ondown>2222</ondown>
-				<visible>!String.IsEqual(Window().Property(general.sortmethod.1),debridsort)</visible>
-				<texturenofocus colordiffuse="FFFFFFFF">sort_descending.png</texturenofocus>
-				<texturefocus colordiffuse="Window().Property(settings.color)">sort_descending.png</texturefocus>
-				<alttexturenofocus colordiffuse="FFFFFFFF">sort_ascending.png</alttexturenofocus>
-				<alttexturefocus colordiffuse="Window().Property(settings.color)">sort_ascending.png</alttexturefocus>
-				<usealttexture>String.IsEqual(Window().Property(general.sortmethod.1.reverse),True)</usealttexture>
-			</control>
-
-			<control type="grouplist" id="1000">
-				<viewtype label="Sort Level 1">list</viewtype>
-				<top>10</top>
-				<left>112</left>
-				<width>1172</width>
-				<height>80</height>
-				<ondown>2000</ondown>
-				<onright>1111</onright>
-				<orientation>horizontal</orientation>
-				<focusposition>1</focusposition>
-				<itemgap>10</itemgap>
-
-				<control type="button" id="1001">
-					<width min="60" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<onright>1002</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.1.label.0)][/UPPERCASE][/B]</label>
-					<visible>!String.IsEmpty(Window().Property(general.sortmethod.1.label.0))</visible>
+		<control type="grouplist" id="9100">
+			<left>80</left>
+			<top>124</top>
+			<width>320</width>
+			<height>900</height>
+			<orientation>vertical</orientation>
+			<itemgap>8</itemgap>
+			<usecontrolcoords>true</usecontrolcoords>
+			<control type="group">
+				<width>320</width>
+				<height>56</height>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>FF22272B</colordiffuse>
+					<visible>!String.IsEqual(Window().Property(profile.catalog.movie.active),True)</visible>
 				</control>
-
-				<control type="label" id="1101">
-					<width min="40" max="280">auto</width>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>FF3A3216</colordiffuse>
+					<visible>String.IsEqual(Window().Property(profile.catalog.movie.active),True)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>16</top>
+					<width>4</width>
+					<height>24</height>
+					<texture>white.png</texture>
+					<colordiffuse>FFFFBF00</colordiffuse>
+					<visible>String.IsEqual(Window().Property(profile.catalog.movie.active),True) + !Control.HasFocus(9201)</visible>
+				</control>
+				<control type="button" id="9201">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus/>
+					<label>$ADDON[plugin.video.prism 30833]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>9001</onup>
+					<ondown>9202</ondown>
+					<onleft>1000</onleft>
+					<onright>1000</onright>
+				</control>
+			</control>
+			<control type="group">
+				<width>320</width>
+				<height>56</height>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>FF22272B</colordiffuse>
+					<visible>!String.IsEqual(Window().Property(profile.catalog.tv.active),True)</visible>
+				</control>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>FF3A3216</colordiffuse>
+					<visible>String.IsEqual(Window().Property(profile.catalog.tv.active),True)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>16</top>
+					<width>4</width>
+					<height>24</height>
+					<texture>white.png</texture>
+					<colordiffuse>FFFFBF00</colordiffuse>
+					<visible>String.IsEqual(Window().Property(profile.catalog.tv.active),True) + !Control.HasFocus(9202)</visible>
+				</control>
+				<control type="button" id="9202">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus/>
+					<label>$ADDON[plugin.video.prism 30834]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>9201</onup>
+					<ondown>9203</ondown>
+					<onleft>1000</onleft>
+					<onright>1000</onright>
+				</control>
+			</control>
+			<control type="group">
+				<width>320</width>
+				<height>56</height>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>FF22272B</colordiffuse>
+					<visible>!String.IsEqual(Window().Property(profile.catalog.anime.active),True)</visible>
+				</control>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>FF3A3216</colordiffuse>
+					<visible>String.IsEqual(Window().Property(profile.catalog.anime.active),True)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>16</top>
+					<width>4</width>
+					<height>24</height>
+					<texture>white.png</texture>
+					<colordiffuse>FFFFBF00</colordiffuse>
+					<visible>String.IsEqual(Window().Property(profile.catalog.anime.active),True) + !Control.HasFocus(9203)</visible>
+				</control>
+				<control type="button" id="9203">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus/>
+					<label>$ADDON[plugin.video.prism 30494]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>9202</onup>
+					<ondown>9205</ondown>
+					<onleft>1000</onleft>
+					<onright>1000</onright>
+				</control>
+			</control>
+			<control type="group">
+				<width>320</width>
+				<height>12</height>
+			</control>
+			<control type="group">
+				<width>320</width>
+				<height>56</height>
+				<visible>String.IsEqual(Window().Property(profile.catalog),anime)</visible>
+				<control type="button" id="9205">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label>$ADDON[plugin.video.prism 30942]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>9203</onup>
+					<ondown>9206</ondown>
+					<onleft>1000</onleft>
+					<onright>1000</onright>
+				</control>
+			</control>
+			<control type="group">
+				<width>320</width>
+				<height>56</height>
+				<visible>String.IsEqual(Window().Property(profile.catalog),anime)</visible>
+				<control type="button" id="9206">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label>$ADDON[plugin.video.prism 30943]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>9205</onup>
+					<ondown>9204</ondown>
+					<onleft>1000</onleft>
+					<onright>1000</onright>
+				</control>
+			</control>
+			<control type="group">
+				<width>320</width>
+				<height>56</height>
+				<control type="button" id="9204">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label>$ADDON[plugin.video.prism 30835]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>9206</onup>
+					<ondown>9001</ondown>
+					<onleft>1000</onleft>
+					<onright>1000</onright>
+				</control>
+			</control>
+			<control type="group">
+				<width>320</width>
+				<height>56</height>
+				<control type="button" id="9001">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label>$ADDON[plugin.video.prism 30459]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>9204</onup>
+					<ondown>9201</ondown>
+					<onleft>1000</onleft>
+					<onright>1000</onright>
+				</control>
+			</control>
+		</control>
+		<control type="group">
+			<left>432</left>
+			<top>124</top>
+			<width>1032</width>
+			<height>84</height>
+			<control type="image">
+				<left>0</left>
+				<top>0</top>
+				<width>1032</width>
+				<height>84</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>F2171B1E</colordiffuse>
+			</control>
+			<control type="image">
+				<left>20</left>
+				<top>20</top>
+				<width>44</width>
+				<height>44</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>FFFFBF00</colordiffuse>
+			</control>
+			<control type="label">
+				<left>20</left>
+				<top>20</top>
+				<width>44</width>
+				<height>44</height>
+				<font>font12</font>
+				<textcolor>FF141414</textcolor>
+				<align>center</align>
+				<aligny>center</aligny>
+				<label>[B]1[/B]</label>
+			</control>
+			<control type="grouplist" id="1000">
+				<left>84</left>
+				<top>14</top>
+				<width>856</width>
+				<height>56</height>
+				<orientation>horizontal</orientation>
+				<itemgap>6</itemgap>
+				<onup>1000</onup>
+				<ondown>2000</ondown>
+				<onleft>9100</onleft>
+				<onright>1111</onright>
+				<control type="button" id="1001">
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label>[B]$INFO[Window().Property(general.sortmethod.1.label.0)][/B]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>1000</onup>
+					<ondown>2000</ondown>
+					<onleft>9100</onleft>
+					<onright>1002</onright>
+					<textoffsetx>22</textoffsetx>
+				</control>
+				<control type="image" id="1101">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>FFFFBF00</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.1.label.0)) + String.IsEmpty(Window().Property(general.sortmethod.1.label.0.last))</visible>
 				</control>
-
 				<control type="button" id="1002">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.1.label.1)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>1000</onup>
+					<ondown>2000</ondown>
 					<onleft>1001</onleft>
 					<onright>1003</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.1.label.1)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.1.label.1))</visible>
 				</control>
-
-				<control type="label" id="1102">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="1102">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.1.label.1)) + String.IsEmpty(Window().Property(general.sortmethod.1.label.1.last))</visible>
 				</control>
-
 				<control type="button" id="1003">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.1.label.2)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>1000</onup>
+					<ondown>2000</ondown>
 					<onleft>1002</onleft>
 					<onright>1004</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.1.label.2)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.1.label.2))</visible>
 				</control>
-
-				<control type="label" id="1103">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="1103">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.1.label.2)) + String.IsEmpty(Window().Property(general.sortmethod.1.label.2.last))</visible>
 				</control>
-
 				<control type="button" id="1004">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.1.label.3)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>1000</onup>
+					<ondown>2000</ondown>
 					<onleft>1003</onleft>
 					<onright>1005</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.1.label.3)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.1.label.3))</visible>
 				</control>
-
-				<control type="label" id="1104">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="1104">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.1.label.3)) + String.IsEmpty(Window().Property(general.sortmethod.1.label.3.last))</visible>
 				</control>
-
 				<control type="button" id="1005">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.1.label.4)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>1000</onup>
+					<ondown>2000</ondown>
 					<onleft>1004</onleft>
 					<onright>1006</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.1.label.4)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.1.label.4))</visible>
 				</control>
-
-				<control type="label" id="1105">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="1105">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.1.label.4)) + String.IsEmpty(Window().Property(general.sortmethod.1.label.4.last))</visible>
 				</control>
-
 				<control type="button" id="1006">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.1.label.5)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>1000</onup>
+					<ondown>2000</ondown>
 					<onleft>1005</onleft>
 					<onright>1111</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.1.label.5)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.1.label.5))</visible>
 				</control>
-
-				<control type="label" id="1106">
-					<width min="40" max="280">auto</width>
+			</control>
+			<control type="group">
+				<left>950</left>
+				<top>14</top>
+				<width>64</width>
+				<height>56</height>
+				<visible>!String.IsEqual(Window().Property(general.sortmethod.1),debridsort)</visible>
+				<control type="button" id="1111">
+					<left>0</left>
+					<top>0</top>
+					<width>64</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label></label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
-					<visible>!String.IsEmpty(Window().Property(general.sortmethod.1.label.5)) + String.IsEmpty(Window().Property(general.sortmethod.1.label.5.last))</visible>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>1111</onup>
+					<ondown>2222</ondown>
+					<onleft>1000</onleft>
+					<onright condition="Control.IsVisible(9301)">9301</onright>
+					<onright>9100</onright>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_ascending.png</texture>
+					<colordiffuse>FF141414</colordiffuse>
+					<visible>String.IsEqual(Window().Property(general.sortmethod.1.reverse),True) + Control.HasFocus(1111)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_ascending.png</texture>
+					<colordiffuse>FFFFFFFF</colordiffuse>
+					<visible>String.IsEqual(Window().Property(general.sortmethod.1.reverse),True) + !Control.HasFocus(1111)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_descending.png</texture>
+					<colordiffuse>FF141414</colordiffuse>
+					<visible>!String.IsEqual(Window().Property(general.sortmethod.1.reverse),True) + Control.HasFocus(1111)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_descending.png</texture>
+					<colordiffuse>FFFFFFFF</colordiffuse>
+					<visible>!String.IsEqual(Window().Property(general.sortmethod.1.reverse),True) + !Control.HasFocus(1111)</visible>
 				</control>
 			</control>
 		</control>
-
-		<!-- Sort Level 2 -->
 		<control type="group">
-			<width>1340</width>
-			<left>40</left>
-			<height>100</height>
+			<left>432</left>
 			<top>220</top>
-			<visible>Integer.IsGreaterOrEqual(Window().Property(max_level), 2)</visible>
-
-			<!-- Card -->
+			<width>1032</width>
+			<height>84</height>
+			<visible>Integer.IsGreaterOrEqual(Window().Property(max_level),2)</visible>
 			<control type="image">
-				<left>92</left>
-				<width>1248</width>
-				<texture>white.png</texture>
-				<colordiffuse>99362e33</colordiffuse>
+				<left>0</left>
+				<top>0</top>
+				<width>1032</width>
+				<height>84</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>F2171B1E</colordiffuse>
 			</control>
-
 			<control type="image">
-				<top>4</top>
 				<left>20</left>
-				<width>72</width>
-				<height>72</height>
-				<colordiffuse>FFFFFFFF</colordiffuse>
-				<texture border="32,48,36,24">sort_arrow.png</texture>
+				<top>20</top>
+				<width>44</width>
+				<height>44</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>FFFFBF00</colordiffuse>
 			</control>
-
-			<control type="togglebutton" id="2222">
-				<top>32</top>
-				<right>20</right>
-				<width>36</width>
-				<height>36</height>
-				<onleft>2000</onleft>
-				<onright>9000</onright>
-				<onup>1111</onup>
-				<ondown>3333</ondown>
-				<visible>!String.IsEqual(Window().Property(general.sortmethod.2),debridsort)</visible>
-				<texturenofocus colordiffuse="FFFFFFFF">sort_descending.png</texturenofocus>
-				<texturefocus colordiffuse="Window().Property(settings.color)">sort_descending.png</texturefocus>
-				<alttexturenofocus colordiffuse="FFFFFFFF">sort_ascending.png</alttexturenofocus>
-				<alttexturefocus colordiffuse="Window().Property(settings.color)">sort_ascending.png</alttexturefocus>
-				<usealttexture>String.IsEqual(Window().Property(general.sortmethod.2.reverse),True)</usealttexture>
+			<control type="label">
+				<left>20</left>
+				<top>20</top>
+				<width>44</width>
+				<height>44</height>
+				<font>font12</font>
+				<textcolor>FF141414</textcolor>
+				<align>center</align>
+				<aligny>center</aligny>
+				<label>[B]2[/B]</label>
 			</control>
-
 			<control type="grouplist" id="2000">
-				<viewtype label="Sort Level 2">list</viewtype>
-				<top>10</top>
-				<left>112</left>
-				<width>1152</width>
-				<height>80</height>
+				<left>84</left>
+				<top>14</top>
+				<width>856</width>
+				<height>56</height>
+				<orientation>horizontal</orientation>
+				<itemgap>6</itemgap>
 				<onup>1000</onup>
 				<ondown>3000</ondown>
+				<onleft>9100</onleft>
 				<onright>2222</onright>
-				<orientation>horizontal</orientation>
-				<focusposition>1</focusposition>
-				<itemgap>10</itemgap>
-
 				<control type="button" id="2001">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label>[B]$INFO[Window().Property(general.sortmethod.2.label.0)][/B]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>1000</onup>
+					<ondown>3000</ondown>
+					<onleft>9100</onleft>
 					<onright>2002</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.2.label.0)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.2.label.0))</visible>
 				</control>
-
-				<control type="label" id="2101">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="2101">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>FFFFBF00</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.2.label.0)) + String.IsEmpty(Window().Property(general.sortmethod.2.label.0.last))</visible>
 				</control>
-
 				<control type="button" id="2002">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.2.label.1)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>1000</onup>
+					<ondown>3000</ondown>
 					<onleft>2001</onleft>
 					<onright>2003</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.2.label.1)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.2.label.1))</visible>
 				</control>
-
-				<control type="label" id="2102">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="2102">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.2.label.1)) + String.IsEmpty(Window().Property(general.sortmethod.2.label.1.last))</visible>
 				</control>
-
 				<control type="button" id="2003">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.2.label.2)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>1000</onup>
+					<ondown>3000</ondown>
 					<onleft>2002</onleft>
 					<onright>2004</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.2.label.2)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.2.label.2))</visible>
 				</control>
-
-				<control type="label" id="2103">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="2103">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.2.label.2)) + String.IsEmpty(Window().Property(general.sortmethod.2.label.2.last))</visible>
 				</control>
-
 				<control type="button" id="2004">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.2.label.3)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>1000</onup>
+					<ondown>3000</ondown>
 					<onleft>2003</onleft>
 					<onright>2005</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.2.label.3)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.2.label.3))</visible>
 				</control>
-
-				<control type="label" id="2104">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="2104">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.2.label.3)) + String.IsEmpty(Window().Property(general.sortmethod.2.label.3.last))</visible>
 				</control>
-
 				<control type="button" id="2005">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.2.label.4)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>1000</onup>
+					<ondown>3000</ondown>
 					<onleft>2004</onleft>
 					<onright>2006</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.2.label.4)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.2.label.4))</visible>
 				</control>
-
-				<control type="label" id="2105">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="2105">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.2.label.4)) + String.IsEmpty(Window().Property(general.sortmethod.2.label.4.last))</visible>
 				</control>
-
 				<control type="button" id="2006">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.2.label.5)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>1000</onup>
+					<ondown>3000</ondown>
 					<onleft>2005</onleft>
 					<onright>2222</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.2.label.5)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.2.label.5))</visible>
 				</control>
-
-				<control type="label" id="2106">
-					<width min="40" max="280">auto</width>
+			</control>
+			<control type="group">
+				<left>950</left>
+				<top>14</top>
+				<width>64</width>
+				<height>56</height>
+				<visible>!String.IsEqual(Window().Property(general.sortmethod.2),debridsort)</visible>
+				<control type="button" id="2222">
+					<left>0</left>
+					<top>0</top>
+					<width>64</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label></label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
-					<visible>!String.IsEmpty(Window().Property(general.sortmethod.2.label.5)) + String.IsEmpty(Window().Property(general.sortmethod.2.label.5.last))</visible>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>1111</onup>
+					<ondown>3333</ondown>
+					<onleft>2000</onleft>
+					<onright condition="Control.IsVisible(9301)">9301</onright>
+					<onright>9100</onright>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_ascending.png</texture>
+					<colordiffuse>FF141414</colordiffuse>
+					<visible>String.IsEqual(Window().Property(general.sortmethod.2.reverse),True) + Control.HasFocus(2222)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_ascending.png</texture>
+					<colordiffuse>FFFFFFFF</colordiffuse>
+					<visible>String.IsEqual(Window().Property(general.sortmethod.2.reverse),True) + !Control.HasFocus(2222)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_descending.png</texture>
+					<colordiffuse>FF141414</colordiffuse>
+					<visible>!String.IsEqual(Window().Property(general.sortmethod.2.reverse),True) + Control.HasFocus(2222)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_descending.png</texture>
+					<colordiffuse>FFFFFFFF</colordiffuse>
+					<visible>!String.IsEqual(Window().Property(general.sortmethod.2.reverse),True) + !Control.HasFocus(2222)</visible>
 				</control>
 			</control>
 		</control>
-
-		<!-- Sort Level 3 -->
 		<control type="group">
-			<width>1320</width>
-			<left>60</left>
-			<height>100</height>
-			<top>330</top>
-			<visible>Integer.IsGreaterOrEqual(Window().Property(max_level), 3)</visible>
-
-			<!-- Card -->
+			<left>432</left>
+			<top>316</top>
+			<width>1032</width>
+			<height>84</height>
+			<visible>Integer.IsGreaterOrEqual(Window().Property(max_level),3)</visible>
 			<control type="image">
-				<left>92</left>
-				<width>1228</width>
-				<texture>white.png</texture>
-				<colordiffuse>99362e33</colordiffuse>
+				<left>0</left>
+				<top>0</top>
+				<width>1032</width>
+				<height>84</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>F2171B1E</colordiffuse>
 			</control>
-
 			<control type="image">
-				<top>4</top>
 				<left>20</left>
-				<width>72</width>
-				<height>72</height>
-				<colordiffuse>FFFFFFFF</colordiffuse>
-				<texture border="32,48,36,24">sort_arrow.png</texture>
+				<top>20</top>
+				<width>44</width>
+				<height>44</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>FFFFBF00</colordiffuse>
 			</control>
-
-			<control type="togglebutton" id="3333">
-				<top>32</top>
-				<right>20</right>
-				<width>36</width>
-				<height>36</height>
-				<onleft>3000</onleft>
-				<onright>9000</onright>
-				<onup>2222</onup>
-				<ondown>4444</ondown>
-				<visible>!String.IsEqual(Window().Property(general.sortmethod.3),debridsort)</visible>
-				<texturenofocus colordiffuse="FFFFFFFF">sort_descending.png</texturenofocus>
-				<texturefocus colordiffuse="Window().Property(settings.color)">sort_descending.png</texturefocus>
-				<alttexturenofocus colordiffuse="FFFFFFFF">sort_ascending.png</alttexturenofocus>
-				<alttexturefocus colordiffuse="Window().Property(settings.color)">sort_ascending.png</alttexturefocus>
-				<usealttexture>String.IsEqual(Window().Property(general.sortmethod.3.reverse),True)</usealttexture>
+			<control type="label">
+				<left>20</left>
+				<top>20</top>
+				<width>44</width>
+				<height>44</height>
+				<font>font12</font>
+				<textcolor>FF141414</textcolor>
+				<align>center</align>
+				<aligny>center</aligny>
+				<label>[B]3[/B]</label>
 			</control>
-
 			<control type="grouplist" id="3000">
-				<viewtype label="Sort Level 3">list</viewtype>
-				<top>10</top>
-				<left>112</left>
-				<width>1132</width>
-				<height>80</height>
+				<left>84</left>
+				<top>14</top>
+				<width>856</width>
+				<height>56</height>
+				<orientation>horizontal</orientation>
+				<itemgap>6</itemgap>
 				<onup>2000</onup>
 				<ondown>4000</ondown>
+				<onleft>9100</onleft>
 				<onright>3333</onright>
-				<orientation>horizontal</orientation>
-				<focusposition>1</focusposition>
-				<itemgap>10</itemgap>
-
 				<control type="button" id="3001">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label>[B]$INFO[Window().Property(general.sortmethod.3.label.0)][/B]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>2000</onup>
+					<ondown>4000</ondown>
+					<onleft>9100</onleft>
 					<onright>3002</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.3.label.0)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.3.label.0))</visible>
 				</control>
-
-				<control type="label" id="3101">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="3101">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>FFFFBF00</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.3.label.0)) + String.IsEmpty(Window().Property(general.sortmethod.3.label.0.last))</visible>
 				</control>
-
 				<control type="button" id="3002">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.3.label.1)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>2000</onup>
+					<ondown>4000</ondown>
 					<onleft>3001</onleft>
 					<onright>3003</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.3.label.1)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.3.label.1))</visible>
 				</control>
-
-				<control type="label" id="3102">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="3102">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.3.label.1)) + String.IsEmpty(Window().Property(general.sortmethod.3.label.1.last))</visible>
 				</control>
-
 				<control type="button" id="3003">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.3.label.2)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>2000</onup>
+					<ondown>4000</ondown>
 					<onleft>3002</onleft>
 					<onright>3004</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.3.label.2)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.3.label.2))</visible>
 				</control>
-
-				<control type="label" id="3103">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="3103">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.3.label.2)) + String.IsEmpty(Window().Property(general.sortmethod.3.label.2.last))</visible>
 				</control>
-
 				<control type="button" id="3004">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.3.label.3)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>2000</onup>
+					<ondown>4000</ondown>
 					<onleft>3003</onleft>
 					<onright>3005</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.3.label.3)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.3.label.3))</visible>
 				</control>
-
-				<control type="label" id="3104">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="3104">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.3.label.3)) + String.IsEmpty(Window().Property(general.sortmethod.3.label.3.last))</visible>
 				</control>
-
 				<control type="button" id="3005">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.3.label.4)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>2000</onup>
+					<ondown>4000</ondown>
 					<onleft>3004</onleft>
 					<onright>3006</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.3.label.4)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.3.label.4))</visible>
 				</control>
-
-				<control type="label" id="3105">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="3105">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.3.label.4)) + String.IsEmpty(Window().Property(general.sortmethod.3.label.4.last))</visible>
 				</control>
-
 				<control type="button" id="3006">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.3.label.5)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>2000</onup>
+					<ondown>4000</ondown>
 					<onleft>3005</onleft>
 					<onright>3333</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.3.label.5)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.3.label.5))</visible>
 				</control>
-
-				<control type="label" id="3106">
-					<width min="40" max="280">auto</width>
+			</control>
+			<control type="group">
+				<left>950</left>
+				<top>14</top>
+				<width>64</width>
+				<height>56</height>
+				<visible>!String.IsEqual(Window().Property(general.sortmethod.3),debridsort)</visible>
+				<control type="button" id="3333">
+					<left>0</left>
+					<top>0</top>
+					<width>64</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label></label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
-					<visible>!String.IsEmpty(Window().Property(general.sortmethod.3.label.5)) + String.IsEmpty(Window().Property(general.sortmethod.3.label.5.last))</visible>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>2222</onup>
+					<ondown>4444</ondown>
+					<onleft>3000</onleft>
+					<onright condition="Control.IsVisible(9301)">9301</onright>
+					<onright>9100</onright>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_ascending.png</texture>
+					<colordiffuse>FF141414</colordiffuse>
+					<visible>String.IsEqual(Window().Property(general.sortmethod.3.reverse),True) + Control.HasFocus(3333)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_ascending.png</texture>
+					<colordiffuse>FFFFFFFF</colordiffuse>
+					<visible>String.IsEqual(Window().Property(general.sortmethod.3.reverse),True) + !Control.HasFocus(3333)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_descending.png</texture>
+					<colordiffuse>FF141414</colordiffuse>
+					<visible>!String.IsEqual(Window().Property(general.sortmethod.3.reverse),True) + Control.HasFocus(3333)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_descending.png</texture>
+					<colordiffuse>FFFFFFFF</colordiffuse>
+					<visible>!String.IsEqual(Window().Property(general.sortmethod.3.reverse),True) + !Control.HasFocus(3333)</visible>
 				</control>
 			</control>
 		</control>
-
-		<!-- Sort Level 4 -->
 		<control type="group">
-			<width>1300</width>
-			<left>80</left>
-			<height>100</height>
-			<top>440</top>
-			<visible>Integer.IsGreaterOrEqual(Window().Property(max_level), 4)</visible>
-
-			<!-- Card -->
+			<left>432</left>
+			<top>412</top>
+			<width>1032</width>
+			<height>84</height>
+			<visible>Integer.IsGreaterOrEqual(Window().Property(max_level),4)</visible>
 			<control type="image">
-				<left>92</left>
-				<width>1208</width>
-				<texture>white.png</texture>
-				<colordiffuse>99362e33</colordiffuse>
+				<left>0</left>
+				<top>0</top>
+				<width>1032</width>
+				<height>84</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>F2171B1E</colordiffuse>
 			</control>
-
 			<control type="image">
-				<top>4</top>
 				<left>20</left>
-				<width>72</width>
-				<height>72</height>
-				<colordiffuse>FFFFFFFF</colordiffuse>
-				<texture border="32,48,36,24">sort_arrow.png</texture>
+				<top>20</top>
+				<width>44</width>
+				<height>44</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>FFFFBF00</colordiffuse>
 			</control>
-
-			<control type="togglebutton" id="4444">
-				<top>32</top>
-				<right>20</right>
-				<width>36</width>
-				<height>36</height>
-				<onleft>4000</onleft>
-				<onright>9000</onright>
-				<onup>3333</onup>
-				<ondown>5555</ondown>
-				<visible>!String.IsEqual(Window().Property(general.sortmethod.4),debridsort)</visible>
-				<texturenofocus colordiffuse="FFFFFFFF">sort_descending.png</texturenofocus>
-				<texturefocus colordiffuse="Window().Property(settings.color)">sort_descending.png</texturefocus>
-				<alttexturenofocus colordiffuse="FFFFFFFF">sort_ascending.png</alttexturenofocus>
-				<alttexturefocus colordiffuse="Window().Property(settings.color)">sort_ascending.png</alttexturefocus>
-				<usealttexture>String.IsEqual(Window().Property(general.sortmethod.4.reverse),True)</usealttexture>
+			<control type="label">
+				<left>20</left>
+				<top>20</top>
+				<width>44</width>
+				<height>44</height>
+				<font>font12</font>
+				<textcolor>FF141414</textcolor>
+				<align>center</align>
+				<aligny>center</aligny>
+				<label>[B]4[/B]</label>
 			</control>
-
 			<control type="grouplist" id="4000">
-				<viewtype label="Sort Level 4">list</viewtype>
-				<top>10</top>
-				<left>112</left>
-				<width>1112</width>
-				<height>80</height>
+				<left>84</left>
+				<top>14</top>
+				<width>856</width>
+				<height>56</height>
+				<orientation>horizontal</orientation>
+				<itemgap>6</itemgap>
 				<onup>3000</onup>
 				<ondown>5000</ondown>
+				<onleft>9100</onleft>
 				<onright>4444</onright>
-				<orientation>horizontal</orientation>
-				<focusposition>1</focusposition>
-				<itemgap>10</itemgap>
-
 				<control type="button" id="4001">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label>[B]$INFO[Window().Property(general.sortmethod.4.label.0)][/B]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>3000</onup>
+					<ondown>5000</ondown>
+					<onleft>9100</onleft>
 					<onright>4002</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.4.label.0)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.4.label.0))</visible>
 				</control>
-
-				<control type="label" id="4101">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="4101">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>FFFFBF00</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.4.label.0)) + String.IsEmpty(Window().Property(general.sortmethod.4.label.0.last))</visible>
 				</control>
-
 				<control type="button" id="4002">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.4.label.1)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>3000</onup>
+					<ondown>5000</ondown>
 					<onleft>4001</onleft>
 					<onright>4003</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.4.label.1)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.4.label.1))</visible>
 				</control>
-
-				<control type="label" id="4102">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="4102">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.4.label.1)) + String.IsEmpty(Window().Property(general.sortmethod.4.label.1.last))</visible>
 				</control>
-
 				<control type="button" id="4003">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.4.label.2)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>3000</onup>
+					<ondown>5000</ondown>
 					<onleft>4002</onleft>
 					<onright>4004</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.4.label.2)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.4.label.2))</visible>
 				</control>
-
-				<control type="label" id="4103">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="4103">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.4.label.2)) + String.IsEmpty(Window().Property(general.sortmethod.4.label.2.last))</visible>
 				</control>
-
 				<control type="button" id="4004">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.4.label.3)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>3000</onup>
+					<ondown>5000</ondown>
 					<onleft>4003</onleft>
 					<onright>4005</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.4.label.3)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.4.label.3))</visible>
 				</control>
-
-				<control type="label" id="4104">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="4104">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.4.label.3)) + String.IsEmpty(Window().Property(general.sortmethod.4.label.3.last))</visible>
 				</control>
-
 				<control type="button" id="4005">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.4.label.4)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>3000</onup>
+					<ondown>5000</ondown>
 					<onleft>4004</onleft>
 					<onright>4006</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.4.label.4)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.4.label.4))</visible>
 				</control>
-
-				<control type="label" id="4105">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="4105">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.4.label.4)) + String.IsEmpty(Window().Property(general.sortmethod.4.label.4.last))</visible>
 				</control>
-
 				<control type="button" id="4006">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.4.label.5)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>3000</onup>
+					<ondown>5000</ondown>
 					<onleft>4005</onleft>
 					<onright>4444</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.4.label.5)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.4.label.5))</visible>
 				</control>
-
-				<control type="label" id="4106">
-					<width min="40" max="280">auto</width>
+			</control>
+			<control type="group">
+				<left>950</left>
+				<top>14</top>
+				<width>64</width>
+				<height>56</height>
+				<visible>!String.IsEqual(Window().Property(general.sortmethod.4),debridsort)</visible>
+				<control type="button" id="4444">
+					<left>0</left>
+					<top>0</top>
+					<width>64</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label></label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
-					<visible>!String.IsEmpty(Window().Property(general.sortmethod.4.label.5)) + String.IsEmpty(Window().Property(general.sortmethod.4.label.5.last))</visible>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>3333</onup>
+					<ondown>5555</ondown>
+					<onleft>4000</onleft>
+					<onright condition="Control.IsVisible(9301)">9301</onright>
+					<onright>9100</onright>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_ascending.png</texture>
+					<colordiffuse>FF141414</colordiffuse>
+					<visible>String.IsEqual(Window().Property(general.sortmethod.4.reverse),True) + Control.HasFocus(4444)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_ascending.png</texture>
+					<colordiffuse>FFFFFFFF</colordiffuse>
+					<visible>String.IsEqual(Window().Property(general.sortmethod.4.reverse),True) + !Control.HasFocus(4444)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_descending.png</texture>
+					<colordiffuse>FF141414</colordiffuse>
+					<visible>!String.IsEqual(Window().Property(general.sortmethod.4.reverse),True) + Control.HasFocus(4444)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_descending.png</texture>
+					<colordiffuse>FFFFFFFF</colordiffuse>
+					<visible>!String.IsEqual(Window().Property(general.sortmethod.4.reverse),True) + !Control.HasFocus(4444)</visible>
 				</control>
 			</control>
 		</control>
-
-		<!-- Sort Level 5 -->
 		<control type="group">
-			<width>1280</width>
-			<left>100</left>
-			<height>100</height>
-			<top>550</top>
-			<visible>Integer.IsGreaterOrEqual(Window().Property(max_level), 5)</visible>
-
-			<!-- Card -->
+			<left>432</left>
+			<top>508</top>
+			<width>1032</width>
+			<height>84</height>
+			<visible>Integer.IsGreaterOrEqual(Window().Property(max_level),5)</visible>
 			<control type="image">
-				<left>92</left>
-				<width>1188</width>
-				<texture>white.png</texture>
-				<colordiffuse>99362e33</colordiffuse>
+				<left>0</left>
+				<top>0</top>
+				<width>1032</width>
+				<height>84</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>F2171B1E</colordiffuse>
 			</control>
-
 			<control type="image">
-				<top>4</top>
 				<left>20</left>
-				<width>72</width>
-				<height>72</height>
-				<colordiffuse>FFFFFFFF</colordiffuse>
-				<texture border="32,48,36,24">sort_arrow.png</texture>
+				<top>20</top>
+				<width>44</width>
+				<height>44</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>FFFFBF00</colordiffuse>
 			</control>
-
-			<control type="togglebutton" id="5555">
-				<top>32</top>
-				<right>20</right>
-				<width>36</width>
-				<height>36</height>
-				<onleft>5000</onleft>
-				<onright>9000</onright>
-				<onup>4444</onup>
-				<ondown>6666</ondown>
-				<visible>!String.IsEqual(Window().Property(general.sortmethod.5),debridsort)</visible>
-				<texturenofocus colordiffuse="FFFFFFFF">sort_descending.png</texturenofocus>
-				<texturefocus colordiffuse="Window().Property(settings.color)">sort_descending.png</texturefocus>
-				<alttexturenofocus colordiffuse="FFFFFFFF">sort_ascending.png</alttexturenofocus>
-				<alttexturefocus colordiffuse="Window().Property(settings.color)">sort_ascending.png</alttexturefocus>
-				<usealttexture>String.IsEqual(Window().Property(general.sortmethod.5.reverse),True)</usealttexture>
+			<control type="label">
+				<left>20</left>
+				<top>20</top>
+				<width>44</width>
+				<height>44</height>
+				<font>font12</font>
+				<textcolor>FF141414</textcolor>
+				<align>center</align>
+				<aligny>center</aligny>
+				<label>[B]5[/B]</label>
 			</control>
-
 			<control type="grouplist" id="5000">
-				<viewtype label="Sort Level 5">list</viewtype>
-				<top>10</top>
-				<left>112</left>
-				<width>1092</width>
-				<height>80</height>
+				<left>84</left>
+				<top>14</top>
+				<width>856</width>
+				<height>56</height>
+				<orientation>horizontal</orientation>
+				<itemgap>6</itemgap>
 				<onup>4000</onup>
 				<ondown>6000</ondown>
+				<onleft>9100</onleft>
 				<onright>5555</onright>
-				<orientation>horizontal</orientation>
-				<focusposition>1</focusposition>
-				<itemgap>10</itemgap>
-
 				<control type="button" id="5001">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label>[B]$INFO[Window().Property(general.sortmethod.5.label.0)][/B]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>4000</onup>
+					<ondown>6000</ondown>
+					<onleft>9100</onleft>
 					<onright>5002</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.5.label.0)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.5.label.0))</visible>
 				</control>
-
-				<control type="label" id="5101">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="5101">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>FFFFBF00</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.5.label.0)) + String.IsEmpty(Window().Property(general.sortmethod.5.label.0.last))</visible>
 				</control>
-
 				<control type="button" id="5002">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.5.label.1)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>4000</onup>
+					<ondown>6000</ondown>
 					<onleft>5001</onleft>
 					<onright>5003</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.5.label.1)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.5.label.1))</visible>
 				</control>
-
-				<control type="label" id="5102">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="5102">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.5.label.1)) + String.IsEmpty(Window().Property(general.sortmethod.5.label.1.last))</visible>
 				</control>
-
 				<control type="button" id="5003">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.5.label.2)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>4000</onup>
+					<ondown>6000</ondown>
 					<onleft>5002</onleft>
 					<onright>5004</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.5.label.2)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.5.label.2))</visible>
 				</control>
-
-				<control type="label" id="5103">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="5103">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.5.label.2)) + String.IsEmpty(Window().Property(general.sortmethod.5.label.2.last))</visible>
 				</control>
-
 				<control type="button" id="5004">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.5.label.3)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>4000</onup>
+					<ondown>6000</ondown>
 					<onleft>5003</onleft>
 					<onright>5005</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.5.label.3)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.5.label.3))</visible>
 				</control>
-
-				<control type="label" id="5104">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="5104">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.5.label.3)) + String.IsEmpty(Window().Property(general.sortmethod.5.label.3.last))</visible>
 				</control>
-
 				<control type="button" id="5005">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.5.label.4)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>4000</onup>
+					<ondown>6000</ondown>
 					<onleft>5004</onleft>
 					<onright>5006</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.5.label.4)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.5.label.4))</visible>
 				</control>
-
-				<control type="label" id="5105">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="5105">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.5.label.4)) + String.IsEmpty(Window().Property(general.sortmethod.5.label.4.last))</visible>
 				</control>
-
 				<control type="button" id="5006">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.5.label.5)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>4000</onup>
+					<ondown>6000</ondown>
 					<onleft>5005</onleft>
 					<onright>5555</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.5.label.5)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.5.label.5))</visible>
 				</control>
-
-				<control type="label" id="5106">
-					<width min="40" max="280">auto</width>
+			</control>
+			<control type="group">
+				<left>950</left>
+				<top>14</top>
+				<width>64</width>
+				<height>56</height>
+				<visible>!String.IsEqual(Window().Property(general.sortmethod.5),debridsort)</visible>
+				<control type="button" id="5555">
+					<left>0</left>
+					<top>0</top>
+					<width>64</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label></label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
-					<visible>!String.IsEmpty(Window().Property(general.sortmethod.5.label.5)) + String.IsEmpty(Window().Property(general.sortmethod.5.label.5.last))</visible>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>4444</onup>
+					<ondown>6666</ondown>
+					<onleft>5000</onleft>
+					<onright condition="Control.IsVisible(9301)">9301</onright>
+					<onright>9100</onright>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_ascending.png</texture>
+					<colordiffuse>FF141414</colordiffuse>
+					<visible>String.IsEqual(Window().Property(general.sortmethod.5.reverse),True) + Control.HasFocus(5555)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_ascending.png</texture>
+					<colordiffuse>FFFFFFFF</colordiffuse>
+					<visible>String.IsEqual(Window().Property(general.sortmethod.5.reverse),True) + !Control.HasFocus(5555)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_descending.png</texture>
+					<colordiffuse>FF141414</colordiffuse>
+					<visible>!String.IsEqual(Window().Property(general.sortmethod.5.reverse),True) + Control.HasFocus(5555)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_descending.png</texture>
+					<colordiffuse>FFFFFFFF</colordiffuse>
+					<visible>!String.IsEqual(Window().Property(general.sortmethod.5.reverse),True) + !Control.HasFocus(5555)</visible>
 				</control>
 			</control>
 		</control>
-
-		<!-- Sort Level 6 -->
 		<control type="group">
-			<width>1260</width>
-			<left>120</left>
-			<height>100</height>
-			<top>660</top>
-			<visible>Integer.IsGreaterOrEqual(Window().Property(max_level), 6)</visible>
-
-			<!-- Card -->
+			<left>432</left>
+			<top>604</top>
+			<width>1032</width>
+			<height>84</height>
+			<visible>Integer.IsGreaterOrEqual(Window().Property(max_level),6)</visible>
 			<control type="image">
-				<left>92</left>
-				<width>1168</width>
-				<texture>white.png</texture>
-				<colordiffuse>99362e33</colordiffuse>
+				<left>0</left>
+				<top>0</top>
+				<width>1032</width>
+				<height>84</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>F2171B1E</colordiffuse>
 			</control>
-
 			<control type="image">
-				<top>4</top>
 				<left>20</left>
-				<width>72</width>
-				<height>72</height>
-				<colordiffuse>FFFFFFFF</colordiffuse>
-				<texture border="32,48,36,24">sort_arrow.png</texture>
+				<top>20</top>
+				<width>44</width>
+				<height>44</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>FFFFBF00</colordiffuse>
 			</control>
-
-			<control type="togglebutton" id="6666">
-				<top>32</top>
-				<right>20</right>
-				<width>36</width>
-				<height>36</height>
-				<onleft>6000</onleft>
-				<onright>9000</onright>
-				<onup>5555</onup>
-				<ondown>7777</ondown>
-				<visible>!String.IsEqual(Window().Property(general.sortmethod.6),debridsort)</visible>
-				<texturenofocus colordiffuse="FFFFFFFF">sort_descending.png</texturenofocus>
-				<texturefocus colordiffuse="Window().Property(settings.color)">sort_descending.png</texturefocus>
-				<alttexturenofocus colordiffuse="FFFFFFFF">sort_ascending.png</alttexturenofocus>
-				<alttexturefocus colordiffuse="Window().Property(settings.color)">sort_ascending.png</alttexturefocus>
-				<usealttexture>String.IsEqual(Window().Property(general.sortmethod.6.reverse),True)</usealttexture>
+			<control type="label">
+				<left>20</left>
+				<top>20</top>
+				<width>44</width>
+				<height>44</height>
+				<font>font12</font>
+				<textcolor>FF141414</textcolor>
+				<align>center</align>
+				<aligny>center</aligny>
+				<label>[B]6[/B]</label>
 			</control>
-
 			<control type="grouplist" id="6000">
-				<viewtype label="Sort Level 6">list</viewtype>
-				<top>10</top>
-				<left>112</left>
-				<width>1072</width>
-				<height>80</height>
+				<left>84</left>
+				<top>14</top>
+				<width>856</width>
+				<height>56</height>
+				<orientation>horizontal</orientation>
+				<itemgap>6</itemgap>
 				<onup>5000</onup>
 				<ondown>7000</ondown>
+				<onleft>9100</onleft>
 				<onright>6666</onright>
-				<orientation>horizontal</orientation>
-				<focusposition>1</focusposition>
-				<itemgap>10</itemgap>
-
 				<control type="button" id="6001">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label>[B]$INFO[Window().Property(general.sortmethod.6.label.0)][/B]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>5000</onup>
+					<ondown>7000</ondown>
+					<onleft>9100</onleft>
 					<onright>6002</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.6.label.0)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.6.label.0))</visible>
 				</control>
-
-				<control type="label" id="6101">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="6101">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>FFFFBF00</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.6.label.0)) + String.IsEmpty(Window().Property(general.sortmethod.6.label.0.last))</visible>
 				</control>
-
 				<control type="button" id="6002">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.6.label.1)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>5000</onup>
+					<ondown>7000</ondown>
 					<onleft>6001</onleft>
 					<onright>6003</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.6.label.1)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.6.label.1))</visible>
 				</control>
-
-				<control type="label" id="6102">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="6102">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.6.label.1)) + String.IsEmpty(Window().Property(general.sortmethod.6.label.1.last))</visible>
 				</control>
-
 				<control type="button" id="6003">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.6.label.2)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>5000</onup>
+					<ondown>7000</ondown>
 					<onleft>6002</onleft>
 					<onright>6004</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.6.label.2)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.6.label.2))</visible>
 				</control>
-
-				<control type="label" id="6103">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="6103">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.6.label.2)) + String.IsEmpty(Window().Property(general.sortmethod.6.label.2.last))</visible>
 				</control>
-
 				<control type="button" id="6004">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.6.label.3)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>5000</onup>
+					<ondown>7000</ondown>
 					<onleft>6003</onleft>
 					<onright>6005</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.6.label.3)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.6.label.3))</visible>
 				</control>
-
-				<control type="label" id="6104">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="6104">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.6.label.3)) + String.IsEmpty(Window().Property(general.sortmethod.6.label.3.last))</visible>
 				</control>
-
 				<control type="button" id="6005">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.6.label.4)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>5000</onup>
+					<ondown>7000</ondown>
 					<onleft>6004</onleft>
 					<onright>6006</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.6.label.4)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.6.label.4))</visible>
 				</control>
-
-				<control type="label" id="6105">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="6105">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.6.label.4)) + String.IsEmpty(Window().Property(general.sortmethod.6.label.4.last))</visible>
 				</control>
-
 				<control type="button" id="6006">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.6.label.5)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>5000</onup>
+					<ondown>7000</ondown>
 					<onleft>6005</onleft>
 					<onright>6666</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.6.label.5)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.6.label.5))</visible>
 				</control>
-
-				<control type="label" id="6106">
-					<width min="40" max="280">auto</width>
+			</control>
+			<control type="group">
+				<left>950</left>
+				<top>14</top>
+				<width>64</width>
+				<height>56</height>
+				<visible>!String.IsEqual(Window().Property(general.sortmethod.6),debridsort)</visible>
+				<control type="button" id="6666">
+					<left>0</left>
+					<top>0</top>
+					<width>64</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label></label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
-					<visible>!String.IsEmpty(Window().Property(general.sortmethod.6.label.5)) + String.IsEmpty(Window().Property(general.sortmethod.6.label.5.last))</visible>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>5555</onup>
+					<ondown>7777</ondown>
+					<onleft>6000</onleft>
+					<onright condition="Control.IsVisible(9301)">9301</onright>
+					<onright>9100</onright>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_ascending.png</texture>
+					<colordiffuse>FF141414</colordiffuse>
+					<visible>String.IsEqual(Window().Property(general.sortmethod.6.reverse),True) + Control.HasFocus(6666)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_ascending.png</texture>
+					<colordiffuse>FFFFFFFF</colordiffuse>
+					<visible>String.IsEqual(Window().Property(general.sortmethod.6.reverse),True) + !Control.HasFocus(6666)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_descending.png</texture>
+					<colordiffuse>FF141414</colordiffuse>
+					<visible>!String.IsEqual(Window().Property(general.sortmethod.6.reverse),True) + Control.HasFocus(6666)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_descending.png</texture>
+					<colordiffuse>FFFFFFFF</colordiffuse>
+					<visible>!String.IsEqual(Window().Property(general.sortmethod.6.reverse),True) + !Control.HasFocus(6666)</visible>
 				</control>
 			</control>
 		</control>
-
-		<!-- Sort Level 7 -->
 		<control type="group">
-			<width>1240</width>
-			<left>140</left>
-			<height>100</height>
-			<top>770</top>
-			<visible>Integer.IsGreaterOrEqual(Window().Property(max_level), 7)</visible>
-
-			<!-- Card -->
+			<left>432</left>
+			<top>700</top>
+			<width>1032</width>
+			<height>84</height>
+			<visible>Integer.IsGreaterOrEqual(Window().Property(max_level),7)</visible>
 			<control type="image">
-				<left>92</left>
-				<width>1148</width>
-				<texture>white.png</texture>
-				<colordiffuse>99362e33</colordiffuse>
+				<left>0</left>
+				<top>0</top>
+				<width>1032</width>
+				<height>84</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>F2171B1E</colordiffuse>
 			</control>
-
 			<control type="image">
-				<top>4</top>
 				<left>20</left>
-				<width>72</width>
-				<height>72</height>
-				<colordiffuse>FFFFFFFF</colordiffuse>
-				<texture border="32,48,36,24">sort_arrow.png</texture>
+				<top>20</top>
+				<width>44</width>
+				<height>44</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>FFFFBF00</colordiffuse>
 			</control>
-
-			<control type="togglebutton" id="7777">
-				<top>32</top>
-				<right>20</right>
-				<width>36</width>
-				<height>36</height>
-				<onleft>7000</onleft>
-				<onright>9000</onright>
-				<onup>6666</onup>
-				<ondown>8888</ondown>
-				<visible>!String.IsEqual(Window().Property(general.sortmethod.7),debridsort)</visible>
-				<texturenofocus colordiffuse="FFFFFFFF">sort_descending.png</texturenofocus>
-				<texturefocus colordiffuse="Window().Property(settings.color)">sort_descending.png</texturefocus>
-				<alttexturenofocus colordiffuse="FFFFFFFF">sort_ascending.png</alttexturenofocus>
-				<alttexturefocus colordiffuse="Window().Property(settings.color)">sort_ascending.png</alttexturefocus>
-				<usealttexture>String.IsEqual(Window().Property(general.sortmethod.7.reverse),True)</usealttexture>
+			<control type="label">
+				<left>20</left>
+				<top>20</top>
+				<width>44</width>
+				<height>44</height>
+				<font>font12</font>
+				<textcolor>FF141414</textcolor>
+				<align>center</align>
+				<aligny>center</aligny>
+				<label>[B]7[/B]</label>
 			</control>
-
 			<control type="grouplist" id="7000">
-				<viewtype label="Sort Level 7">list</viewtype>
-				<top>10</top>
-				<left>112</left>
-				<width>1052</width>
-				<height>80</height>
+				<left>84</left>
+				<top>14</top>
+				<width>856</width>
+				<height>56</height>
+				<orientation>horizontal</orientation>
+				<itemgap>6</itemgap>
 				<onup>6000</onup>
 				<ondown>8000</ondown>
+				<onleft>9100</onleft>
 				<onright>7777</onright>
-				<orientation>horizontal</orientation>
-				<focusposition>1</focusposition>
-				<itemgap>10</itemgap>
-
 				<control type="button" id="7001">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label>[B]$INFO[Window().Property(general.sortmethod.7.label.0)][/B]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>6000</onup>
+					<ondown>8000</ondown>
+					<onleft>9100</onleft>
 					<onright>7002</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.7.label.0)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.7.label.0))</visible>
 				</control>
-
-				<control type="label" id="7101">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="7101">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>FFFFBF00</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.7.label.0)) + String.IsEmpty(Window().Property(general.sortmethod.7.label.0.last))</visible>
 				</control>
-
 				<control type="button" id="7002">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.7.label.1)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>6000</onup>
+					<ondown>8000</ondown>
 					<onleft>7001</onleft>
 					<onright>7003</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.7.label.1)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.7.label.1))</visible>
 				</control>
-
-				<control type="label" id="7102">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="7102">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.7.label.1)) + String.IsEmpty(Window().Property(general.sortmethod.7.label.1.last))</visible>
 				</control>
-
 				<control type="button" id="7003">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.7.label.2)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>6000</onup>
+					<ondown>8000</ondown>
 					<onleft>7002</onleft>
 					<onright>7004</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.7.label.2)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.7.label.2))</visible>
 				</control>
-
-				<control type="label" id="7103">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="7103">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.7.label.2)) + String.IsEmpty(Window().Property(general.sortmethod.7.label.2.last))</visible>
 				</control>
-
 				<control type="button" id="7004">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.7.label.3)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>6000</onup>
+					<ondown>8000</ondown>
 					<onleft>7003</onleft>
 					<onright>7005</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.7.label.3)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.7.label.3))</visible>
 				</control>
-
-				<control type="label" id="7104">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="7104">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.7.label.3)) + String.IsEmpty(Window().Property(general.sortmethod.7.label.3.last))</visible>
 				</control>
-
 				<control type="button" id="7005">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.7.label.4)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>6000</onup>
+					<ondown>8000</ondown>
 					<onleft>7004</onleft>
 					<onright>7006</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.7.label.4)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.7.label.4))</visible>
 				</control>
-
-				<control type="label" id="7105">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="7105">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.7.label.4)) + String.IsEmpty(Window().Property(general.sortmethod.7.label.4.last))</visible>
 				</control>
-
 				<control type="button" id="7006">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.7.label.5)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>6000</onup>
+					<ondown>8000</ondown>
 					<onleft>7005</onleft>
 					<onright>7777</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.7.label.5)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.7.label.5))</visible>
 				</control>
-
-				<control type="label" id="7106">
-					<width min="40" max="280">auto</width>
+			</control>
+			<control type="group">
+				<left>950</left>
+				<top>14</top>
+				<width>64</width>
+				<height>56</height>
+				<visible>!String.IsEqual(Window().Property(general.sortmethod.7),debridsort)</visible>
+				<control type="button" id="7777">
+					<left>0</left>
+					<top>0</top>
+					<width>64</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label></label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
-					<visible>!String.IsEmpty(Window().Property(general.sortmethod.7.label.5)) + String.IsEmpty(Window().Property(general.sortmethod.7.label.5.last))</visible>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>6666</onup>
+					<ondown>8888</ondown>
+					<onleft>7000</onleft>
+					<onright condition="Control.IsVisible(9301)">9301</onright>
+					<onright>9100</onright>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_ascending.png</texture>
+					<colordiffuse>FF141414</colordiffuse>
+					<visible>String.IsEqual(Window().Property(general.sortmethod.7.reverse),True) + Control.HasFocus(7777)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_ascending.png</texture>
+					<colordiffuse>FFFFFFFF</colordiffuse>
+					<visible>String.IsEqual(Window().Property(general.sortmethod.7.reverse),True) + !Control.HasFocus(7777)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_descending.png</texture>
+					<colordiffuse>FF141414</colordiffuse>
+					<visible>!String.IsEqual(Window().Property(general.sortmethod.7.reverse),True) + Control.HasFocus(7777)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_descending.png</texture>
+					<colordiffuse>FFFFFFFF</colordiffuse>
+					<visible>!String.IsEqual(Window().Property(general.sortmethod.7.reverse),True) + !Control.HasFocus(7777)</visible>
 				</control>
 			</control>
 		</control>
-
-		<!-- Sort Level 8 -->
 		<control type="group">
-			<width>1220</width>
-			<left>160</left>
-			<height>100</height>
-			<top>880</top>
-			<visible>Integer.IsGreaterOrEqual(Window().Property(max_level), 8)</visible>
-
-			<!-- Card -->
+			<left>432</left>
+			<top>796</top>
+			<width>1032</width>
+			<height>84</height>
+			<visible>Integer.IsGreaterOrEqual(Window().Property(max_level),8)</visible>
 			<control type="image">
-				<left>92</left>
-				<width>1128</width>
-				<texture>white.png</texture>
-				<colordiffuse>99362e33</colordiffuse>
-			</control>
-
-			<control type="image">
-				<top>4</top>
-				<left>20</left>
-				<width>72</width>
-				<height>72</height>
-				<colordiffuse>FFFFFFFF</colordiffuse>
-				<texture border="32,48,36,24">sort_arrow.png</texture>
-			</control>
-
-			<control type="togglebutton" id="8888">
-				<top>32</top>
-				<right>20</right>
-				<width>36</width>
-				<height>36</height>
-				<onleft>8000</onleft>
-				<onright>9000</onright>
-				<onup>7777</onup>
-				<visible>!String.IsEqual(Window().Property(general.sortmethod.8),debridsort)</visible>
-				<texturenofocus colordiffuse="FFFFFFFF">sort_descending.png</texturenofocus>
-				<texturefocus colordiffuse="Window().Property(settings.color)">sort_descending.png</texturefocus>
-				<alttexturenofocus colordiffuse="FFFFFFFF">sort_ascending.png</alttexturenofocus>
-				<alttexturefocus colordiffuse="Window().Property(settings.color)">sort_ascending.png</alttexturefocus>
-				<usealttexture>String.IsEqual(Window().Property(general.sortmethod.8.reverse),True)</usealttexture>
-			</control>
-
-			<control type="grouplist" id="8000">
-				<viewtype label="Sort Level 8">list</viewtype>
-				<top>10</top>
-				<left>112</left>
+				<left>0</left>
+				<top>0</top>
 				<width>1032</width>
-				<height>80</height>
-				<onup>7000</onup>
-				<onright>8888</onright>
+				<height>84</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>F2171B1E</colordiffuse>
+			</control>
+			<control type="image">
+				<left>20</left>
+				<top>20</top>
+				<width>44</width>
+				<height>44</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>FFFFBF00</colordiffuse>
+			</control>
+			<control type="label">
+				<left>20</left>
+				<top>20</top>
+				<width>44</width>
+				<height>44</height>
+				<font>font12</font>
+				<textcolor>FF141414</textcolor>
+				<align>center</align>
+				<aligny>center</aligny>
+				<label>[B]8[/B]</label>
+			</control>
+			<control type="grouplist" id="8000">
+				<left>84</left>
+				<top>14</top>
+				<width>856</width>
+				<height>56</height>
 				<orientation>horizontal</orientation>
-				<focusposition>1</focusposition>
-				<itemgap>10</itemgap>
-
+				<itemgap>6</itemgap>
+				<onup>7000</onup>
+				<ondown>1000</ondown>
+				<onleft>9100</onleft>
+				<onright>8888</onright>
 				<control type="button" id="8001">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label>[B]$INFO[Window().Property(general.sortmethod.8.label.0)][/B]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>7000</onup>
+					<ondown>1000</ondown>
+					<onleft>9100</onleft>
 					<onright>8002</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.8.label.0)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.8.label.0))</visible>
 				</control>
-
-				<control type="label" id="8101">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="8101">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>FFFFBF00</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.8.label.0)) + String.IsEmpty(Window().Property(general.sortmethod.8.label.0.last))</visible>
 				</control>
-
 				<control type="button" id="8002">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.8.label.1)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>7000</onup>
+					<ondown>1000</ondown>
 					<onleft>8001</onleft>
 					<onright>8003</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.8.label.1)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.8.label.1))</visible>
 				</control>
-
-				<control type="label" id="8102">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="8102">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.8.label.1)) + String.IsEmpty(Window().Property(general.sortmethod.8.label.1.last))</visible>
 				</control>
-
 				<control type="button" id="8003">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.8.label.2)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>7000</onup>
+					<ondown>1000</ondown>
 					<onleft>8002</onleft>
 					<onright>8004</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.8.label.2)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.8.label.2))</visible>
 				</control>
-
-				<control type="label" id="8103">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="8103">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.8.label.2)) + String.IsEmpty(Window().Property(general.sortmethod.8.label.2.last))</visible>
 				</control>
-
 				<control type="button" id="8004">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.8.label.3)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>7000</onup>
+					<ondown>1000</ondown>
 					<onleft>8003</onleft>
 					<onright>8005</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.8.label.3)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.8.label.3))</visible>
 				</control>
-
-				<control type="label" id="8104">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="8104">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.8.label.3)) + String.IsEmpty(Window().Property(general.sortmethod.8.label.3.last))</visible>
 				</control>
-
 				<control type="button" id="8005">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.8.label.4)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>7000</onup>
+					<ondown>1000</ondown>
 					<onleft>8004</onleft>
 					<onright>8006</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.8.label.4)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.8.label.4))</visible>
 				</control>
-
-				<control type="label" id="8105">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
+				<control type="image" id="8105">
+					<width>24</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>ui_chevron.png</texture>
+					<colordiffuse>66FFFFFF</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.8.label.4)) + String.IsEmpty(Window().Property(general.sortmethod.8.label.4.last))</visible>
 				</control>
-
 				<control type="button" id="8006">
-					<width min="60" max="280">auto</width>
+					<width min="90" max="300">auto</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
+					<label>$INFO[Window().Property(general.sortmethod.8.label.5)]</label>
 					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(settings.color)]</focusedcolor>
-					<align>left</align>
+					<align>center</align>
 					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>7000</onup>
+					<ondown>1000</ondown>
 					<onleft>8005</onleft>
 					<onright>8888</onright>
-					<texturefocus></texturefocus>
-					<texturenofocus></texturenofocus>
-					<label>[B][UPPERCASE]$INFO[Window().Property(general.sortmethod.8.label.5)][/UPPERCASE][/B]</label>
+					<textoffsetx>22</textoffsetx>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.8.label.5))</visible>
 				</control>
-
-				<control type="label" id="8106">
-					<width min="40" max="280">auto</width>
-					<font>font12</font>
-					<textcolor>66FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B][UPPERCASE]->[/UPPERCASE][/B]</label>
-					<visible>!String.IsEmpty(Window().Property(general.sortmethod.8.label.5)) + String.IsEmpty(Window().Property(general.sortmethod.8.label.5.last))</visible>
-				</control>
 			</control>
-		</control>
-
-		<!-- Buttons -->
-		<control type="group">
-			<animation effect="slide" start="600,0" time="350" tween="cubic" easing="in">WindowOpen</animation>
-			<animation effect="slide" end="600,0" time="350" tween="cubic" easing="in">WindowClose</animation>
-			<top>110</top>
-			<right>20</right>
-			<width>500</width>
-
 			<control type="group">
-
-				<!-- Card (movie / tv — no anime presets) -->
-				<control type="image">
-					<width>500</width>
-					<height>390</height>
-					<texture>white.png</texture>
-					<colordiffuse>99362e33</colordiffuse>
-					<visible>!String.IsEqual(Window().Property(profile.catalog),anime)</visible>
-				</control>
-
-				<!-- Card (anime — includes sub/dub presets) -->
-				<control type="image">
-					<width>500</width>
-					<height>520</height>
-					<texture>white.png</texture>
-					<colordiffuse>99362e33</colordiffuse>
-					<visible>String.IsEqual(Window().Property(profile.catalog),anime)</visible>
-				</control>
-
-				<control type="grouplist" id="9000">
-					<top>25</top>
-					<onleft>1000</onleft>
-					<ondown>9301</ondown>
-					<itemgap>10</itemgap>
-
-					<!-- Movies -->
-					<control type="button" id="9201">
-						<height>55</height>
-						<textoffsetx>20</textoffsetx>
-						<texturefocus colordiffuse="$INFO[Window().Property(settings.color)]">white.png</texturefocus>
-						<texturenofocus colordiffuse="22000000">white.png</texturenofocus>
-						<label>$ADDON[plugin.video.prism 30833]</label>
-						<align>right</align>
-						<textcolor>FFFFFFFF</textcolor>
-					</control>
-
-					<!-- TV Show -->
-					<control type="button" id="9202">
-						<height>55</height>
-						<textoffsetx>20</textoffsetx>
-						<texturefocus colordiffuse="$INFO[Window().Property(settings.color)]">white.png</texturefocus>
-						<texturenofocus colordiffuse="22000000">white.png</texturenofocus>
-						<label>$ADDON[plugin.video.prism 30834]</label>
-						<align>right</align>
-						<textcolor>FFFFFFFF</textcolor>
-					</control>
-
-					<!-- Anime -->
-					<control type="button" id="9203">
-						<height>55</height>
-						<textoffsetx>20</textoffsetx>
-						<texturefocus colordiffuse="$INFO[Window().Property(settings.color)]">white.png</texturefocus>
-						<texturenofocus colordiffuse="22000000">white.png</texturenofocus>
-						<label>$ADDON[plugin.video.prism 30494]</label>
-						<align>right</align>
-						<textcolor>FFFFFFFF</textcolor>
-					</control>
-
-					<!-- Anime sub preset -->
-					<control type="button" id="9205">
-						<height>55</height>
-						<textoffsetx>20</textoffsetx>
-						<texturefocus colordiffuse="$INFO[Window().Property(settings.color)]">white.png</texturefocus>
-						<texturenofocus colordiffuse="22000000">white.png</texturenofocus>
-						<label>$ADDON[plugin.video.prism 30942]</label>
-						<align>right</align>
-						<textcolor>FFFFFFFF</textcolor>
-						<visible>String.IsEqual(Window().Property(profile.catalog),anime)</visible>
-					</control>
-
-					<!-- Anime dub preset -->
-					<control type="button" id="9206">
-						<height>55</height>
-						<textoffsetx>20</textoffsetx>
-						<texturefocus colordiffuse="$INFO[Window().Property(settings.color)]">white.png</texturefocus>
-						<texturenofocus colordiffuse="22000000">white.png</texturenofocus>
-						<label>$ADDON[plugin.video.prism 30943]</label>
-						<align>right</align>
-						<textcolor>FFFFFFFF</textcolor>
-						<visible>String.IsEqual(Window().Property(profile.catalog),anime)</visible>
-					</control>
-
-					<!-- Reset to Default -->
-					<control type="button" id="9204">
-						<height>55</height>
-						<textoffsetx>20</textoffsetx>
-						<texturefocus colordiffuse="$INFO[Window().Property(settings.color)]">white.png</texturefocus>
-						<texturenofocus colordiffuse="22000000">white.png</texturenofocus>
-						<label>$ADDON[plugin.video.prism 30835]</label>
-						<align>right</align>
-						<textcolor>FFFFFFFF</textcolor>
-						<onleft>1000</onleft>
-						<ondown>9001</ondown>
-					</control>
-
-					<!-- Close -->
-					<control type="button" id="9001">
-						<height>80</height>
-						<textoffsetx>20</textoffsetx>
-						<texturefocus colordiffuse="$INFO[Window().Property(settings.color)]">white.png</texturefocus>
-						<texturenofocus colordiffuse="22000000">white.png</texturenofocus>
-						<label>$ADDON[plugin.video.prism 30459]</label>
-						<align>right</align>
-						<textcolor>FFFFFFFF</textcolor>
-						<onleft>1000</onleft>
-						<onup>9204</onup>
-						<ondown>9301</ondown>
-					</control>
-				</control>
-
-				<!-- Active catalog indicators -->
-				<control type="image">
+				<left>950</left>
+				<top>14</top>
+				<width>64</width>
+				<height>56</height>
+				<visible>!String.IsEqual(Window().Property(general.sortmethod.8),debridsort)</visible>
+				<control type="button" id="8888">
 					<left>0</left>
-					<top>25</top>
-					<width>4</width>
-					<height>55</height>
-					<texture>white.png</texture>
-					<colordiffuse>$INFO[Window().Property(settings.color)]</colordiffuse>
-					<visible>String.IsEqual(Window().Property(profile.catalog),movie)</visible>
+					<top>0</top>
+					<width>64</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label></label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>CCFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>7777</onup>
+					<ondown>1111</ondown>
+					<onleft>8000</onleft>
+					<onright condition="Control.IsVisible(9301)">9301</onright>
+					<onright>9100</onright>
 				</control>
 				<control type="image">
-					<left>0</left>
-					<top>90</top>
-					<width>4</width>
-					<height>55</height>
-					<texture>white.png</texture>
-					<colordiffuse>$INFO[Window().Property(settings.color)]</colordiffuse>
-					<visible>String.IsEqual(Window().Property(profile.catalog),tv)</visible>
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_ascending.png</texture>
+					<colordiffuse>FF141414</colordiffuse>
+					<visible>String.IsEqual(Window().Property(general.sortmethod.8.reverse),True) + Control.HasFocus(8888)</visible>
 				</control>
 				<control type="image">
-					<left>0</left>
-					<top>155</top>
-					<width>4</width>
-					<height>55</height>
-					<texture>white.png</texture>
-					<colordiffuse>$INFO[Window().Property(settings.color)]</colordiffuse>
-					<visible>String.IsEqual(Window().Property(profile.catalog),anime)</visible>
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_ascending.png</texture>
+					<colordiffuse>FFFFFFFF</colordiffuse>
+					<visible>String.IsEqual(Window().Property(general.sortmethod.8.reverse),True) + !Control.HasFocus(8888)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_descending.png</texture>
+					<colordiffuse>FF141414</colordiffuse>
+					<visible>!String.IsEqual(Window().Property(general.sortmethod.8.reverse),True) + Control.HasFocus(8888)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>10</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>sort_descending.png</texture>
+					<colordiffuse>FFFFFFFF</colordiffuse>
+					<visible>!String.IsEqual(Window().Property(general.sortmethod.8.reverse),True) + !Control.HasFocus(8888)</visible>
 				</control>
 			</control>
 		</control>
-
-		<!-- Sort help -->
 		<control type="group">
-			<animation effect="slide" start="600,0" time="350" tween="cubic" easing="in">WindowOpen</animation>
-			<animation effect="slide" end="600,0" time="350" tween="cubic" easing="in">WindowClose</animation>
-			<right>20</right>
-			<top>650</top>
-			<width>500</width>
-			<height>240</height>
-
+			<left>1480</left>
+			<top>124</top>
+			<width>360</width>
+			<height>900</height>
 			<control type="image">
-				<width>500</width>
-				<height>330</height>
-				<texture>white.png</texture>
-				<colordiffuse>99362e33</colordiffuse>
+				<left>0</left>
+				<top>0</top>
+				<width>360</width>
+				<height>900</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>F2171B1E</colordiffuse>
 			</control>
-
-			<control type="scrollbar" id="9301">
-				<left>12</left>
-				<top>16</top>
-				<width>12</width>
-				<height>300</height>
-				<onup>9001</onup>
-				<ondown>9001</ondown>
-				<onleft>1000</onleft>
-				<onright>9001</onright>
-				<orientation>vertical</orientation>
-				<showonepage>false</showonepage>
-				<texturesliderbackground colordiffuse="66362e33">white.png</texturesliderbackground>
-				<texturesliderbar colordiffuse="66FFFFFF">white.png</texturesliderbar>
-				<texturesliderbarfocus colordiffuse="$INFO[Window().Property(settings.color)]">white.png</texturesliderbarfocus>
-			</control>
-
 			<control type="textbox" id="9300">
-				<left>36</left>
-				<top>16</top>
-				<width>444</width>
-				<height>300</height>
+				<left>26</left>
+				<top>24</top>
+				<width>300</width>
+				<height>852</height>
 				<font>font10</font>
 				<textcolor>CCFFFFFF</textcolor>
-				<align>left</align>
 				<pagecontrol>9301</pagecontrol>
 				<label>$ADDON[plugin.video.prism 31088]</label>
+			</control>
+			<control type="scrollbar" id="9301">
+				<left>340</left>
+				<top>24</top>
+				<width>6</width>
+				<height>852</height>
+				<orientation>vertical</orientation>
+				<showonepage>false</showonepage>
+				<texturesliderbackground colordiffuse="1FFFFFFF">white.png</texturesliderbackground>
+				<texturesliderbar colordiffuse="66FFFFFF">white.png</texturesliderbar>
+				<texturesliderbarfocus colordiffuse="FFFFBF00">white.png</texturesliderbarfocus>
+				<onup condition="Control.IsVisible(9301)">9301</onup>
+				<ondown condition="Control.IsVisible(9301)">9301</ondown>
+				<onleft>1111</onleft>
+				<onright>9100</onright>
 			</control>
 		</control>
 	</controls>

@@ -155,7 +155,52 @@ def test_cloud_match_needs_the_right_show() -> None:
     assert matches("", "[Group] Frieren - 22 [1080p].mkv", frieren)
 
 
+def test_cloud_issue_44() -> None:
+    """Aliases in other alphabets, folder numbers and sloppy names (GitHub issue 44)."""
+    from resources.lib.common import source_utils
+
+    def matches(info, folder, name):
+        item = {"folder_name": folder, "name": name}
+        return source_utils.cloud_episode_item_matches(
+            source_utils.build_cloud_match_title(item),
+            episode_regex=source_utils.get_filter_single_episode_fn(info),
+            season_regex=source_utils.get_filter_season_pack_fn(info),
+            simple_info=info,
+            file_title=source_utils.build_cloud_file_title(item),
+        )
+
+    def show(title, aliases, season, episode, anime=True):
+        season, episode = str(season), str(episode)
+        return {
+            "isanime": anime, "show_title": title, "show_aliases": aliases, "year": "2020",
+            "season_number": season, "episode_number": episode,
+            "tvdb_season_number": season, "tvdb_episode_number": episode,
+        }
+
+    psycho = show("Psycho-Pass 3", ["\u5fc3\u7406\u6d4b\u91cf\u80053"], 3, 5)
+    assert not matches(psycho, "One Piece Season 3", "One Piece - 05.mkv"), "alias shrinks to 3"
+    assert not matches(psycho, "Psycho-Pass Season 1", "Psycho-Pass - 05.mkv"), "other season"
+    assert matches(psycho, "", "[Group] Psycho-Pass 3 - 05 [1080p].mkv")
+
+    clevatess = show("Clevatess II: Majuu no Ou", ["\u30af\u30ec\u30d0\u30c6\u30b9II-\u9b54\u7363-", "Clevatess S2"], 2, 2)
+    assert not matches(clevatess, "Kono Subarashii S1+S2", "KonoSuba - S2 - 02.mkv"), "alias shrinks to ii"
+    assert not matches(clevatess, "Clevatess Season 2 (01-12)", "Clevatess S2 - 05.mkv"), "pack is not one episode"
+    assert not matches(clevatess, "", "Clevatess - 02.mkv"), "season 1"
+    assert matches(clevatess, "Clevatess II (01-12)", "Clevatess II/02.mkv")
+    assert matches(clevatess, "", "Clevatess.S02E02.1080p.mkv")
+
+    mahouka = show("Mahouka Koukou no Rettousei", [], 3, 1)
+    assert matches(mahouka, "", "Mahouka Kokou no Retousei S3 - 01.mkv"), "typos"
+    assert not matches(mahouka, "", "Mahouka Koukou no Yuutousei - 01.mkv"), "spin-off"
+
+    office = show("The Office", [], 3, 7, anime=False)
+    assert matches(office, "The Office/Season 3", "3x07 Branch Closing.mkv")
+    assert not matches(office, "The Office/Season 3", "3x08.mkv")
+    assert not matches(show("\u846c\u9001", [], 1, 5), "Bleach", "Bleach - 05.mkv"), "no usable title"
+
+
 def main() -> None:
+    test_cloud_issue_44()
     test_cloud_match_needs_the_right_show()
     test_tmdb_numbers()
     test_menu_not_display_season()

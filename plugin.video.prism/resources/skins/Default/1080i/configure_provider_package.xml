@@ -1,953 +1,1018 @@
-<window type="dialog">
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- One provider package (gui/windows/configure_provider_package.py). 2000 providers, 1000 settings, 3001-3006 bulk switches.
+     Colours: Simkl brand kit (orange FFBF00, ink 141414, canvas 0C0F11), shared with release_calendar.xml. -->
+<window>
 	<coordinates>
 		<left>0</left>
 		<top>0</top>
 		<width>1920</width>
 		<height>1080</height>
 	</coordinates>
-
 	<controls>
-
-		<!-- Background -->
-		<control type="group">
-			<top>0</top>
+		<control type="image">
 			<left>0</left>
+			<top>0</top>
 			<width>1920</width>
 			<height>1080</height>
-
-			<!-- Fallback -->
-			<control type="image">
-				<texture>white.png</texture>
-				<colordiffuse>FF000000</colordiffuse>
-			</control>
-
-			<!-- Fanart -->
-			<control type="image">
-				<texture background="true">$INFO[Window().Property(prism.fanart)]</texture>
-				<colordiffuse>66FFFFFF</colordiffuse>
-			</control>
-
-			<!-- Overlay -->
-			<control type="image">
-				<texture background="true">white.png</texture>
-				<colordiffuse>CC000000</colordiffuse>
-			</control>
+			<texture>white.png</texture>
+			<colordiffuse>FF0C0F11</colordiffuse>
 		</control>
-
-		<!--Title-->
+		<control type="image">
+			<left>0</left>
+			<top>0</top>
+			<width>1920</width>
+			<height>1080</height>
+			<aspectratio>scale</aspectratio>
+			<texture background="true">$INFO[Window().Property(prism.fanart)]</texture>
+			<colordiffuse>0CFFFFFF</colordiffuse>
+			<fadetime>300</fadetime>
+		</control>
 		<control type="label">
-			<top>25</top>
-			<left>40</left>
-			<width>100%</width>
-			<height>50</height>
-			<label>[UPPERCASE][COLOR $INFO[Window().Property(settings.color)]]Prism[/COLOR] - $INFO[Window.Property(package.name)][/UPPERCASE]</label>
+			<left>80</left>
+			<top>36</top>
+			<width>1500</width>
+			<height>52</height>
 			<font>font37</font>
-			<textcolor>white</textcolor>
+			<textcolor>FFFFFFFF</textcolor>
+			<align>left</align>
+			<aligny>center</aligny>
+			<scroll>true</scroll>
+			<label>[B]$INFO[Window().Property(package.name)][/B]</label>
 		</control>
-
-		<!-- Scrollbar -->
-		<control type="scrollbar" id="1111">
-			<animation effect="fade" time="350" tween="cubic" easing="in" delay="350">WindowOpen</animation>
-			<animation effect="fade" end="0" time="350" tween="cubic" easing="in">WindowClose</animation>
-			<left>10</left>
-			<top>110</top>
-			<width>20</width>
-			<height>890</height>
-			<onright>2000</onright>
-			<showonepage>false</showonepage>
-			<texturesliderbackground colordiffuse="99362e33">white.png</texturesliderbackground>
-			<texturesliderbar colordiffuse="66FFFFFF">white.png</texturesliderbar>
-			<texturesliderbarfocus colordiffuse="$INFO[Window().Property(settings.color)]">white.png</texturesliderbarfocus>
-		</control>
-
-		<!-- Providers -->
-		<control type="list" id="2000">
-			<animation effect="slide" start="-1400,0" time="350" tween="cubic" easing="in">WindowOpen</animation>
-			<animation effect="slide" end="-1400,0" time="350" tween="cubic" easing="in">WindowClose</animation>
-			<viewtype label="Providers">list</viewtype>
-			<onright>3000</onright>
-			<onleft>1111</onleft>
-			<width>1340</width>
-			<left>40</left>
+		<control type="grouplist" id="3000">
+			<left>80</left>
+			<top>124</top>
+			<width>320</width>
 			<height>900</height>
-			<top>100</top>
-			<itemgap>20</itemgap>
 			<orientation>vertical</orientation>
+			<itemgap>8</itemgap>
+			<usecontrolcoords>true</usecontrolcoords>
+			<control type="group">
+				<width>320</width>
+				<height>56</height>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>FF22272B</colordiffuse>
+					<visible>!String.IsEqual(Window().Property(profile.catalog.movie.active),True)</visible>
+				</control>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>FF3A3216</colordiffuse>
+					<visible>String.IsEqual(Window().Property(profile.catalog.movie.active),True)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>16</top>
+					<width>4</width>
+					<height>24</height>
+					<texture>white.png</texture>
+					<colordiffuse>FFFFBF00</colordiffuse>
+					<visible>String.IsEqual(Window().Property(profile.catalog.movie.active),True) + !Control.HasFocus(6101)</visible>
+				</control>
+				<control type="button" id="6101">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus/>
+					<label>$ADDON[plugin.video.prism 30833]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>2999</onup>
+					<ondown>6102</ondown>
+					<onleft>2000</onleft>
+					<onright>2000</onright>
+				</control>
+			</control>
+			<control type="group">
+				<width>320</width>
+				<height>56</height>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>FF22272B</colordiffuse>
+					<visible>!String.IsEqual(Window().Property(profile.catalog.tv.active),True)</visible>
+				</control>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>FF3A3216</colordiffuse>
+					<visible>String.IsEqual(Window().Property(profile.catalog.tv.active),True)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>16</top>
+					<width>4</width>
+					<height>24</height>
+					<texture>white.png</texture>
+					<colordiffuse>FFFFBF00</colordiffuse>
+					<visible>String.IsEqual(Window().Property(profile.catalog.tv.active),True) + !Control.HasFocus(6102)</visible>
+				</control>
+				<control type="button" id="6102">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus/>
+					<label>$ADDON[plugin.video.prism 30834]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>6101</onup>
+					<ondown>6103</ondown>
+					<onleft>2000</onleft>
+					<onright>2000</onright>
+				</control>
+			</control>
+			<control type="group">
+				<width>320</width>
+				<height>56</height>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>FF22272B</colordiffuse>
+					<visible>!String.IsEqual(Window().Property(profile.catalog.anime.active),True)</visible>
+				</control>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>FF3A3216</colordiffuse>
+					<visible>String.IsEqual(Window().Property(profile.catalog.anime.active),True)</visible>
+				</control>
+				<control type="image">
+					<left>14</left>
+					<top>16</top>
+					<width>4</width>
+					<height>24</height>
+					<texture>white.png</texture>
+					<colordiffuse>FFFFBF00</colordiffuse>
+					<visible>String.IsEqual(Window().Property(profile.catalog.anime.active),True) + !Control.HasFocus(6103)</visible>
+				</control>
+				<control type="button" id="6103">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus/>
+					<label>$ADDON[plugin.video.prism 30494]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>6102</onup>
+					<ondown>3005</ondown>
+					<onleft>2000</onleft>
+					<onright>2000</onright>
+				</control>
+			</control>
+			<control type="group">
+				<width>320</width>
+				<height>12</height>
+			</control>
+			<control type="group">
+				<width>320</width>
+				<height>56</height>
+				<control type="button" id="3005">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label>$ADDON[plugin.video.prism 30246]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>6103</onup>
+					<ondown>3001</ondown>
+					<onleft>2000</onleft>
+					<onright>2000</onright>
+				</control>
+			</control>
+			<control type="group">
+				<width>320</width>
+				<height>56</height>
+				<control type="button" id="3001">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label>$ADDON[plugin.video.prism 30242]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>3005</onup>
+					<ondown>3002</ondown>
+					<onleft>2000</onleft>
+					<onright>2000</onright>
+				</control>
+			</control>
+			<control type="group">
+				<width>320</width>
+				<height>56</height>
+				<control type="button" id="3002">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label>$ADDON[plugin.video.prism 30243]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>3001</onup>
+					<ondown>3006</ondown>
+					<onleft>2000</onleft>
+					<onright>2000</onright>
+				</control>
+			</control>
+			<control type="group">
+				<width>320</width>
+				<height>56</height>
+				<control type="button" id="3006">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label>$ADDON[plugin.video.prism 30247]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>3002</onup>
+					<ondown>3003</ondown>
+					<onleft>2000</onleft>
+					<onright>2000</onright>
+				</control>
+			</control>
+			<control type="group">
+				<width>320</width>
+				<height>56</height>
+				<control type="button" id="3003">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label>$ADDON[plugin.video.prism 30244]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>3006</onup>
+					<ondown>3004</ondown>
+					<onleft>2000</onleft>
+					<onright>2000</onright>
+				</control>
+			</control>
+			<control type="group">
+				<width>320</width>
+				<height>56</height>
+				<control type="button" id="3004">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label>$ADDON[plugin.video.prism 30245]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>3003</onup>
+					<ondown>2999</ondown>
+					<onleft>2000</onleft>
+					<onright>2000</onright>
+				</control>
+			</control>
+			<control type="group">
+				<width>320</width>
+				<height>56</height>
+				<control type="button" id="2999">
+					<left>0</left>
+					<top>0</top>
+					<width>320</width>
+					<height>56</height>
+					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+					<label>$ADDON[plugin.video.prism 30623]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>FF141414</focusedcolor>
+					<onup>3004</onup>
+					<ondown>6101</ondown>
+					<onleft>2000</onleft>
+					<onright>2000</onright>
+				</control>
+			</control>
+		</control>
+		<control type="list" id="2000">
+			<left>432</left>
+			<top>124</top>
+			<width>1400</width>
+			<height>900</height>
+			<onup>2000</onup>
+			<ondown>2000</ondown>
+			<onleft>3000</onleft>
+			<onright condition="Control.IsVisible(1111)">1111</onright>
+			<onright condition="String.IsEqual(Window().Property(hassettings),true)">1000</onright>
+			<onright>3000</onright>
 			<pagecontrol>1111</pagecontrol>
-
-			<itemlayout height="160" condition="String.IsEqual(Window().Property(hassettings),true)">
-				<control type="group">
-					<width>660</width>
-
-					<!-- Card -->
-					<control type="image">
-						<top>10</top>
-						<texture>white.png</texture>
-						<colordiffuse>99362e33</colordiffuse>
-					</control>
-
-					<!-- Provider Name -->
-					<control type="label">
-						<top>30</top>
-						<left>20</left>
-						<width>640</width>
-						<height>20</height>
-						<font>font12</font>
-						<textcolor>66FFFFFF</textcolor>
-						<align>left</align>
-						<label>[UPPERCASE]$INFO[ListItem.Label][/UPPERCASE]</label>
-					</control>
-
-					<!-- Provider Status -->
-					<control type="group">
-						<top>70</top>
-						<left>20</left>
-
-						<!-- Enabled -->
-						<control type="label">
-							<height>20</height>
-							<font>font12</font>
-							<textcolor>66FFFFFF</textcolor>
-							<align>left</align>
-							<visible>String.IsEqual(ListItem.Property(status),Enabled)</visible>
-							<label>[UPPERCASE]$ADDON[plugin.video.prism 30568]: [COLOR green]$INFO[ListItem.Property(status)][/UPPERCASE][/COLOR]</label>
-						</control>
-
-						<!-- Disabled -->
-						<control type="label">
-							<height>20</height>
-							<font>font12</font>
-							<textcolor>66FFFFFF</textcolor>
-							<align>left</align>
-							<visible>!String.IsEqual(ListItem.Property(status),Enabled)</visible>
-							<label>[UPPERCASE]$ADDON[plugin.video.prism 30568]: [COLOR indianred]$INFO[ListItem.Property(status)][/UPPERCASE][/COLOR]</label>
-						</control>
-					</control>
-
-					<!-- Provider Type -->
-					<control type="label">
-						<top>110</top>
-						<left>20</left>
-						<width>1100</width>
-						<height>20</height>
-						<font>font12</font>
-						<textcolor>66FFFFFF</textcolor>
-						<align>left</align>
-						<label>[UPPERCASE]$ADDON[plugin.video.prism 30622]: $INFO[ListItem.Property(provider_type)][/UPPERCASE]</label>
-					</control>
+			<orientation>vertical</orientation>
+			<scrolltime tween="sine" easing="out">200</scrolltime>
+			<preloaditems>2</preloaditems>
+			<itemlayout height="100" condition="String.IsEqual(Window().Property(hassettings),true)">
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>676</width>
+					<height>88</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>F2171B1E</colordiffuse>
+				</control>
+				<control type="image">
+					<left>20</left>
+					<top>16</top>
+					<width>56</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>$INFO[Window().Property(prism.logo)]</texture>
+					<visible>String.IsEmpty(ListItem.Property(provider.icon))</visible>
+				</control>
+				<control type="image">
+					<left>20</left>
+					<top>16</top>
+					<width>56</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>$INFO[ListItem.Property(provider.icon)]</texture>
+					<visible>!String.IsEmpty(ListItem.Property(provider.icon))</visible>
+				</control>
+				<control type="label">
+					<left>96</left>
+					<top>8</top>
+					<width>452</width>
+					<height>40</height>
+					<font>font12</font>
+					<textcolor>CCFFFFFF</textcolor>
+					<align>left</align>
+					<aligny>center</aligny>
+					<label>[B]$INFO[ListItem.Label][/B]</label>
+				</control>
+				<control type="label">
+					<left>96</left>
+					<top>46</top>
+					<width>452</width>
+					<height>32</height>
+					<font>font10</font>
+					<textcolor>99FFFFFF</textcolor>
+					<align>left</align>
+					<aligny>center</aligny>
+					<label>[CAPITALIZE]$INFO[ListItem.Property(provider_type)][/CAPITALIZE]</label>
+				</control>
+				<control type="image">
+					<left>584</left>
+					<top>25</top>
+					<width>64</width>
+					<height>38</height>
+					<texture>ui_switch_on.png</texture>
+					<visible>String.IsEqual(ListItem.Property(status),Enabled)</visible>
+				</control>
+				<control type="image">
+					<left>584</left>
+					<top>25</top>
+					<width>64</width>
+					<height>38</height>
+					<texture>ui_switch_off.png</texture>
+					<visible>!String.IsEqual(ListItem.Property(status),Enabled)</visible>
 				</control>
 			</itemlayout>
-
-			<itemlayout height="160" condition="!String.IsEqual(Window().Property(hassettings),true)">
-				<control type="group">
-					<width>1200</width>
-
-					<!-- Card -->
-					<control type="image">
-						<top>10</top>
-						<texture>white.png</texture>
-						<colordiffuse>99362e33</colordiffuse>
-					</control>
-
-					<!-- Provider Name -->
-					<control type="label">
-						<top>30</top>
-						<left>20</left>
-						<width>1100</width>
-						<height>20</height>
-						<font>font12</font>
-						<textcolor>66FFFFFF</textcolor>
-						<align>left</align>
-						<label>[UPPERCASE]$INFO[ListItem.Label][/UPPERCASE]</label>
-					</control>
-
-					<!-- Provider Status -->
-					<control type="group">
-						<top>70</top>
-						<left>20</left>
-
-						<!-- Enabled -->
-						<control type="label">
-							<height>20</height>
-							<font>font12</font>
-							<textcolor>66FFFFFF</textcolor>
-							<align>left</align>
-							<visible>String.IsEqual(ListItem.Property(status),Enabled)</visible>
-							<label>[UPPERCASE]$ADDON[plugin.video.prism 30568]: [COLOR green]$INFO[ListItem.Property(status)][/UPPERCASE][/COLOR]</label>
-						</control>
-
-						<!-- Disabled -->
-						<control type="label">
-							<height>20</height>
-							<font>font12</font>
-							<textcolor>66FFFFFF</textcolor>
-							<align>left</align>
-							<visible>!String.IsEqual(ListItem.Property(status),Enabled)</visible>
-							<label>[UPPERCASE]$ADDON[plugin.video.prism 30568]: [COLOR indianred]$INFO[ListItem.Property(status)][/UPPERCASE][/COLOR]</label>
-						</control>
-					</control>
-
-					<!-- Provider Type -->
-					<control type="label">
-						<top>110</top>
-						<left>20</left>
-						<width>1100</width>
-						<height>20</height>
-						<font>font12</font>
-						<textcolor>66FFFFFF</textcolor>
-						<align>left</align>
-						<label>[UPPERCASE]$ADDON[plugin.video.prism 30622]: $INFO[ListItem.Property(provider_type)][/UPPERCASE]</label>
-					</control>
+			<focusedlayout height="100" condition="!Control.HasFocus(2000) + String.IsEqual(Window().Property(hassettings),true)">
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>676</width>
+					<height>88</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>F2171B1E</colordiffuse>
+				</control>
+				<control type="image">
+					<left>20</left>
+					<top>16</top>
+					<width>56</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>$INFO[Window().Property(prism.logo)]</texture>
+					<visible>String.IsEmpty(ListItem.Property(provider.icon))</visible>
+				</control>
+				<control type="image">
+					<left>20</left>
+					<top>16</top>
+					<width>56</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>$INFO[ListItem.Property(provider.icon)]</texture>
+					<visible>!String.IsEmpty(ListItem.Property(provider.icon))</visible>
+				</control>
+				<control type="label">
+					<left>96</left>
+					<top>8</top>
+					<width>452</width>
+					<height>40</height>
+					<font>font12</font>
+					<textcolor>CCFFFFFF</textcolor>
+					<align>left</align>
+					<aligny>center</aligny>
+					<label>[B]$INFO[ListItem.Label][/B]</label>
+				</control>
+				<control type="label">
+					<left>96</left>
+					<top>46</top>
+					<width>452</width>
+					<height>32</height>
+					<font>font10</font>
+					<textcolor>99FFFFFF</textcolor>
+					<align>left</align>
+					<aligny>center</aligny>
+					<label>[CAPITALIZE]$INFO[ListItem.Property(provider_type)][/CAPITALIZE]</label>
+				</control>
+				<control type="image">
+					<left>584</left>
+					<top>25</top>
+					<width>64</width>
+					<height>38</height>
+					<texture>ui_switch_on.png</texture>
+					<visible>String.IsEqual(ListItem.Property(status),Enabled)</visible>
+				</control>
+				<control type="image">
+					<left>584</left>
+					<top>25</top>
+					<width>64</width>
+					<height>38</height>
+					<texture>ui_switch_off.png</texture>
+					<visible>!String.IsEqual(ListItem.Property(status),Enabled)</visible>
+				</control>
+			</focusedlayout>
+			<focusedlayout height="100" condition="Control.HasFocus(2000) + String.IsEqual(Window().Property(hassettings),true)">
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>676</width>
+					<height>88</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>FF22272B</colordiffuse>
+				</control>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>676</width>
+					<height>88</height>
+					<texture border="22">ui_ring.png</texture>
+					<colordiffuse>FFFFBF00</colordiffuse>
+				</control>
+				<control type="image">
+					<left>20</left>
+					<top>16</top>
+					<width>56</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>$INFO[Window().Property(prism.logo)]</texture>
+					<visible>String.IsEmpty(ListItem.Property(provider.icon))</visible>
+				</control>
+				<control type="image">
+					<left>20</left>
+					<top>16</top>
+					<width>56</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>$INFO[ListItem.Property(provider.icon)]</texture>
+					<visible>!String.IsEmpty(ListItem.Property(provider.icon))</visible>
+				</control>
+				<control type="label">
+					<left>96</left>
+					<top>8</top>
+					<width>452</width>
+					<height>40</height>
+					<font>font12</font>
+					<textcolor>FFFFFFFF</textcolor>
+					<align>left</align>
+					<aligny>center</aligny>
+					<scroll>true</scroll>
+					<label>[B]$INFO[ListItem.Label][/B]</label>
+				</control>
+				<control type="label">
+					<left>96</left>
+					<top>46</top>
+					<width>452</width>
+					<height>32</height>
+					<font>font10</font>
+					<textcolor>99FFFFFF</textcolor>
+					<align>left</align>
+					<aligny>center</aligny>
+					<label>[CAPITALIZE]$INFO[ListItem.Property(provider_type)][/CAPITALIZE]</label>
+				</control>
+				<control type="image">
+					<left>584</left>
+					<top>25</top>
+					<width>64</width>
+					<height>38</height>
+					<texture>ui_switch_on.png</texture>
+					<visible>String.IsEqual(ListItem.Property(status),Enabled)</visible>
+				</control>
+				<control type="image">
+					<left>584</left>
+					<top>25</top>
+					<width>64</width>
+					<height>38</height>
+					<texture>ui_switch_off.png</texture>
+					<visible>!String.IsEqual(ListItem.Property(status),Enabled)</visible>
+				</control>
+			</focusedlayout>
+			<itemlayout height="100" condition="!String.IsEqual(Window().Property(hassettings),true)">
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>1400</width>
+					<height>88</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>F2171B1E</colordiffuse>
+				</control>
+				<control type="image">
+					<left>20</left>
+					<top>16</top>
+					<width>56</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>$INFO[Window().Property(prism.logo)]</texture>
+					<visible>String.IsEmpty(ListItem.Property(provider.icon))</visible>
+				</control>
+				<control type="image">
+					<left>20</left>
+					<top>16</top>
+					<width>56</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>$INFO[ListItem.Property(provider.icon)]</texture>
+					<visible>!String.IsEmpty(ListItem.Property(provider.icon))</visible>
+				</control>
+				<control type="label">
+					<left>96</left>
+					<top>8</top>
+					<width>1176</width>
+					<height>40</height>
+					<font>font12</font>
+					<textcolor>CCFFFFFF</textcolor>
+					<align>left</align>
+					<aligny>center</aligny>
+					<label>[B]$INFO[ListItem.Label][/B]</label>
+				</control>
+				<control type="label">
+					<left>96</left>
+					<top>46</top>
+					<width>1176</width>
+					<height>32</height>
+					<font>font10</font>
+					<textcolor>99FFFFFF</textcolor>
+					<align>left</align>
+					<aligny>center</aligny>
+					<label>[CAPITALIZE]$INFO[ListItem.Property(provider_type)][/CAPITALIZE]</label>
+				</control>
+				<control type="image">
+					<left>1308</left>
+					<top>25</top>
+					<width>64</width>
+					<height>38</height>
+					<texture>ui_switch_on.png</texture>
+					<visible>String.IsEqual(ListItem.Property(status),Enabled)</visible>
+				</control>
+				<control type="image">
+					<left>1308</left>
+					<top>25</top>
+					<width>64</width>
+					<height>38</height>
+					<texture>ui_switch_off.png</texture>
+					<visible>!String.IsEqual(ListItem.Property(status),Enabled)</visible>
 				</control>
 			</itemlayout>
-
-			<focusedlayout height="160" condition="!Control.HasFocus(2000) + !String.IsEqual(Window().Property(hassettings),true)">
-				<control type="group">
-					<width>1200</width>
-
-					<!-- Card -->
-					<control type="image">
-						<top>10</top>
-						<texture>white.png</texture>
-						<colordiffuse>99362e33</colordiffuse>
-					</control>
-
-					<!-- Provider Name -->
-					<control type="label">
-						<top>30</top>
-						<left>20</left>
-						<width>1100</width>
-						<height>20</height>
-						<font>font12</font>
-						<textcolor>66FFFFFF</textcolor>
-						<align>left</align>
-						<label>[UPPERCASE]$INFO[ListItem.Label][/UPPERCASE]</label>
-					</control>
-
-					<!-- Provider Status -->
-					<control type="group">
-						<top>70</top>
-						<left>20</left>
-
-						<!-- Enabled -->
-						<control type="label">
-							<height>20</height>
-							<font>font12</font>
-							<textcolor>66FFFFFF</textcolor>
-							<align>left</align>
-							<visible>String.IsEqual(ListItem.Property(status),Enabled)</visible>
-							<label>[UPPERCASE]$ADDON[plugin.video.prism 30568]: [COLOR green]$INFO[ListItem.Property(status)][/UPPERCASE][/COLOR]</label>
-						</control>
-
-						<!-- Disabled -->
-						<control type="label">
-							<height>20</height>
-							<font>font12</font>
-							<textcolor>66FFFFFF</textcolor>
-							<align>left</align>
-							<visible>!String.IsEqual(ListItem.Property(status),Enabled)</visible>
-							<label>[UPPERCASE]$ADDON[plugin.video.prism 30568]: [COLOR indianred]$INFO[ListItem.Property(status)][/UPPERCASE][/COLOR]</label>
-						</control>
-					</control>
-
-					<!-- Provider Type -->
-					<control type="label">
-						<top>110</top>
-						<left>20</left>
-						<width>1100</width>
-						<height>20</height>
-						<font>font12</font>
-						<textcolor>66FFFFFF</textcolor>
-						<align>left</align>
-						<label>[UPPERCASE]$ADDON[plugin.video.prism 30622]: $INFO[ListItem.Property(provider_type)][/UPPERCASE]</label>
-					</control>
+			<focusedlayout height="100" condition="!Control.HasFocus(2000) + !String.IsEqual(Window().Property(hassettings),true)">
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>1400</width>
+					<height>88</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>F2171B1E</colordiffuse>
+				</control>
+				<control type="image">
+					<left>20</left>
+					<top>16</top>
+					<width>56</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>$INFO[Window().Property(prism.logo)]</texture>
+					<visible>String.IsEmpty(ListItem.Property(provider.icon))</visible>
+				</control>
+				<control type="image">
+					<left>20</left>
+					<top>16</top>
+					<width>56</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>$INFO[ListItem.Property(provider.icon)]</texture>
+					<visible>!String.IsEmpty(ListItem.Property(provider.icon))</visible>
+				</control>
+				<control type="label">
+					<left>96</left>
+					<top>8</top>
+					<width>1176</width>
+					<height>40</height>
+					<font>font12</font>
+					<textcolor>CCFFFFFF</textcolor>
+					<align>left</align>
+					<aligny>center</aligny>
+					<label>[B]$INFO[ListItem.Label][/B]</label>
+				</control>
+				<control type="label">
+					<left>96</left>
+					<top>46</top>
+					<width>1176</width>
+					<height>32</height>
+					<font>font10</font>
+					<textcolor>99FFFFFF</textcolor>
+					<align>left</align>
+					<aligny>center</aligny>
+					<label>[CAPITALIZE]$INFO[ListItem.Property(provider_type)][/CAPITALIZE]</label>
+				</control>
+				<control type="image">
+					<left>1308</left>
+					<top>25</top>
+					<width>64</width>
+					<height>38</height>
+					<texture>ui_switch_on.png</texture>
+					<visible>String.IsEqual(ListItem.Property(status),Enabled)</visible>
+				</control>
+				<control type="image">
+					<left>1308</left>
+					<top>25</top>
+					<width>64</width>
+					<height>38</height>
+					<texture>ui_switch_off.png</texture>
+					<visible>!String.IsEqual(ListItem.Property(status),Enabled)</visible>
 				</control>
 			</focusedlayout>
-
-			<focusedlayout height="270" condition="Control.HasFocus(2000) + !String.IsEqual(Window().Property(hassettings),true)">
-				<control type="group">
-					<width>1340</width>
-
-					<!-- Card -->
-					<control type="image">
-						<top>10</top>
-						<height>260</height>
-						<texture>white.png</texture>
-						<colordiffuse>FF362e33</colordiffuse>
-					</control>
-
-					<!-- Source Icon -->
-					<control type="group">
-						<top>40</top>
-						<width>200</width>
-						<height>200</height>
-
-						<!-- Prism Peacock -->
-						<control type="image">
-							<aspectratio>keep</aspectratio>
-							<texture>$INFO[Window().Property(prism.logo)]</texture>
-							<visible>String.IsEmpty(ListItem.Property(provider.icon))</visible>
-						</control>
-
-						<!-- Provider Icon -->
-						<control type="image">
-							<aspectratio>keep</aspectratio>
-							<texture>$INFO[ListItem.Property(provider.icon)]</texture>
-							<visible>!String.IsEmpty(ListItem.Property(provider.icon))</visible>
-						</control>
-					</control>
-
-					<!-- Provider Name -->
-					<control type="label">
-						<top>40</top>
-						<left>210</left>
-						<height>20</height>
-						<font>font12</font>
-						<textcolor>FFFFFFFF</textcolor>
-						<align>left</align>
-						<label>[B][UPPERCASE]$INFO[ListItem.Label][/UPPERCASE][/B]</label>
-					</control>
-
-					<!-- Provider Status -->
-					<control type="group">
-						<top>80</top>
-						<left>210</left>
-
-						<!-- Enabled -->
-						<control type="label">
-							<height>20</height>
-							<font>font12</font>
-							<textcolor>FFFFFFFF</textcolor>
-							<align>left</align>
-							<visible>!String.IsEqual(ListItem.Property(status),Enabled)</visible>
-							<label>[B][UPPERCASE]$ADDON[plugin.video.prism 30568]: [COLOR indianred]$INFO[ListItem.Property(status)][/UPPERCASE][/B][/COLOR]</label>
-						</control>
-
-						<!-- Disabled -->
-						<control type="label">
-							<height>20</height>
-							<font>font12</font>
-							<textcolor>FFFFFFFF</textcolor>
-							<align>left</align>
-							<visible>String.IsEqual(ListItem.Property(status),Enabled)</visible>
-							<label>[B][UPPERCASE]$ADDON[plugin.video.prism 30568]: [COLOR green]$INFO[ListItem.Property(status)][/UPPERCASE][/B][/COLOR]</label>
-						</control>
-					</control>
-
-					<!-- Provider Type -->
-					<control type="label">
-						<top>120</top>
-						<left>210</left>
-						<width>1100</width>
-						<height>20</height>
-						<font>font12</font>
-						<textcolor>FFFFFFFF</textcolor>
-						<align>left</align>
-						<label>[B][UPPERCASE]$ADDON[plugin.video.prism 30622]: [COLOR $INFO[Window().Property(settings.color)]]$INFO[ListItem.Property(provider_type)][/COLOR][/UPPERCASE][/B]</label>
-					</control>
-
-					<!-- Info -->
-					<control type="label">
-						<top>220</top>
-						<right>20</right>
-						<font>font12</font>
-						<textcolor>FFFFFFFF</textcolor>
-						<align>right</align>
-						<label>$INFO[ListItem.Property(info)]</label>
-					</control>
+			<focusedlayout height="100" condition="Control.HasFocus(2000) + !String.IsEqual(Window().Property(hassettings),true)">
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>1400</width>
+					<height>88</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>FF22272B</colordiffuse>
 				</control>
-			</focusedlayout>
-
-			<focusedlayout height="160" condition="!Control.HasFocus(2000) + String.IsEqual(Window().Property(hassettings),true)">
-				<control type="group">
-					<width>660</width>
-
-					<!-- Card -->
-					<control type="image">
-						<top>10</top>
-						<texture>white.png</texture>
-						<colordiffuse>99362e33</colordiffuse>
-					</control>
-
-					<!-- Provider Name -->
-					<control type="label">
-						<top>30</top>
-						<left>20</left>
-						<width>1100</width>
-						<height>20</height>
-						<font>font12</font>
-						<textcolor>66FFFFFF</textcolor>
-						<align>left</align>
-						<label>[UPPERCASE]$INFO[ListItem.Label][/UPPERCASE]</label>
-					</control>
-
-					<!-- Provider Status -->
-					<control type="group">
-						<top>70</top>
-						<left>20</left>
-
-						<!-- Enabled -->
-						<control type="label">
-							<height>20</height>
-							<font>font12</font>
-							<textcolor>66FFFFFF</textcolor>
-							<align>left</align>
-							<visible>String.IsEqual(ListItem.Property(status),Enabled)</visible>
-							<label>[UPPERCASE]$ADDON[plugin.video.prism 30568]: [COLOR green]$INFO[ListItem.Property(status)][/UPPERCASE][/COLOR]</label>
-						</control>
-
-						<!-- Disabled -->
-						<control type="label">
-							<height>20</height>
-							<font>font12</font>
-							<textcolor>66FFFFFF</textcolor>
-							<align>left</align>
-							<visible>!String.IsEqual(ListItem.Property(status),Enabled)</visible>
-							<label>[UPPERCASE]$ADDON[plugin.video.prism 30568]: [COLOR indianred]$INFO[ListItem.Property(status)][/UPPERCASE][/COLOR]</label>
-						</control>
-					</control>
-
-					<!-- Provider Type -->
-					<control type="label">
-						<top>110</top>
-						<left>20</left>
-						<width>1100</width>
-						<height>20</height>
-						<font>font12</font>
-						<textcolor>66FFFFFF</textcolor>
-						<align>left</align>
-						<label>[UPPERCASE]$ADDON[plugin.video.prism 30622]: $INFO[ListItem.Property(provider_type)][/UPPERCASE]</label>
-					</control>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>1400</width>
+					<height>88</height>
+					<texture border="22">ui_ring.png</texture>
+					<colordiffuse>FFFFBF00</colordiffuse>
 				</control>
-			</focusedlayout>
-
-			<focusedlayout height="270" condition="Control.HasFocus(2000) + String.IsEqual(Window().Property(hassettings),true)">
-				<control type="group">
-					<width>660</width>
-
-					<!-- Card -->
-					<control type="image">
-						<top>10</top>
-						<height>260</height>
-						<texture>white.png</texture>
-						<colordiffuse>FF362e33</colordiffuse>
-					</control>
-
-					<!-- Source Icon -->
-					<control type="group">
-						<top>40</top>
-						<width>200</width>
-						<height>200</height>
-
-						<!-- Prism Peacock -->
-						<control type="image">
-							<aspectratio>keep</aspectratio>
-							<texture>$INFO[Window().Property(prism.logo)]</texture>
-							<visible>String.IsEmpty(ListItem.Property(provider.icon))</visible>
-						</control>
-
-						<!-- Provider Icon -->
-						<control type="image">
-							<aspectratio>keep</aspectratio>
-							<texture>$INFO[ListItem.Property(provider.icon)]</texture>
-							<visible>!String.IsEmpty(ListItem.Property(provider.icon))</visible>
-						</control>
-					</control>
-
-					<!-- Provider Name -->
-					<control type="label">
-						<top>40</top>
-						<left>210</left>
-						<height>20</height>
-						<font>font12</font>
-						<textcolor>FFFFFFFF</textcolor>
-						<align>left</align>
-						<label>[B][UPPERCASE]$INFO[ListItem.Label][/UPPERCASE][/B]</label>
-					</control>
-
-					<!-- Provider Status -->
-					<control type="group">
-						<top>80</top>
-						<left>210</left>
-
-						<!-- Enabled -->
-						<control type="label">
-							<height>20</height>
-							<font>font12</font>
-							<textcolor>FFFFFFFF</textcolor>
-							<align>left</align>
-							<visible>!String.IsEqual(ListItem.Property(status),Enabled)</visible>
-							<label>[B][UPPERCASE]$ADDON[plugin.video.prism 30568]: [COLOR indianred]$INFO[ListItem.Property(status)][/UPPERCASE][/B][/COLOR]</label>
-						</control>
-
-						<!-- Disabled -->
-						<control type="label">
-							<height>20</height>
-							<font>font12</font>
-							<textcolor>FFFFFFFF</textcolor>
-							<align>left</align>
-							<visible>String.IsEqual(ListItem.Property(status),Enabled)</visible>
-							<label>[B][UPPERCASE]$ADDON[plugin.video.prism 30568]: [COLOR green]$INFO[ListItem.Property(status)][/UPPERCASE][/B][/COLOR]</label>
-						</control>
-					</control>
-
-					<!-- Provider Type -->
-					<control type="label">
-						<top>120</top>
-						<left>210</left>
-						<width>1100</width>
-						<height>20</height>
-						<font>font12</font>
-						<textcolor>FFFFFFFF</textcolor>
-						<align>left</align>
-						<label>[B][UPPERCASE]$ADDON[plugin.video.prism 30622]: [COLOR $INFO[Window().Property(settings.color)]]$INFO[ListItem.Property(provider_type)][/COLOR][/UPPERCASE][/B]</label>
-					</control>
-
-					<!-- Info -->
-					<control type="label">
-						<top>220</top>
-						<right>20</right>
-						<font>font12</font>
-						<textcolor>FFFFFFFF</textcolor>
-						<align>right</align>
-						<label>$INFO[ListItem.Property(info)]</label>
-					</control>
+				<control type="image">
+					<left>20</left>
+					<top>16</top>
+					<width>56</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>$INFO[Window().Property(prism.logo)]</texture>
+					<visible>String.IsEmpty(ListItem.Property(provider.icon))</visible>
+				</control>
+				<control type="image">
+					<left>20</left>
+					<top>16</top>
+					<width>56</width>
+					<height>56</height>
+					<aspectratio>keep</aspectratio>
+					<texture>$INFO[ListItem.Property(provider.icon)]</texture>
+					<visible>!String.IsEmpty(ListItem.Property(provider.icon))</visible>
+				</control>
+				<control type="label">
+					<left>96</left>
+					<top>8</top>
+					<width>1176</width>
+					<height>40</height>
+					<font>font12</font>
+					<textcolor>FFFFFFFF</textcolor>
+					<align>left</align>
+					<aligny>center</aligny>
+					<scroll>true</scroll>
+					<label>[B]$INFO[ListItem.Label][/B]</label>
+				</control>
+				<control type="label">
+					<left>96</left>
+					<top>46</top>
+					<width>1176</width>
+					<height>32</height>
+					<font>font10</font>
+					<textcolor>99FFFFFF</textcolor>
+					<align>left</align>
+					<aligny>center</aligny>
+					<label>[CAPITALIZE]$INFO[ListItem.Property(provider_type)][/CAPITALIZE]</label>
+				</control>
+				<control type="image">
+					<left>1308</left>
+					<top>25</top>
+					<width>64</width>
+					<height>38</height>
+					<texture>ui_switch_on.png</texture>
+					<visible>String.IsEqual(ListItem.Property(status),Enabled)</visible>
+				</control>
+				<control type="image">
+					<left>1308</left>
+					<top>25</top>
+					<width>64</width>
+					<height>38</height>
+					<texture>ui_switch_off.png</texture>
+					<visible>!String.IsEqual(ListItem.Property(status),Enabled)</visible>
 				</control>
 			</focusedlayout>
 		</control>
-
-		<!-- Settings -->
+		<control type="scrollbar" id="1111">
+			<onleft>2000</onleft>
+			<onright condition="String.IsEqual(Window().Property(hassettings),true)">1000</onright>
+			<onright>3000</onright>
+			<left>1846</left>
+			<top>124</top>
+			<width>6</width>
+			<height>888</height>
+			<animation effect="slide" end="-730,0" time="0" condition="String.IsEqual(Window().Property(hassettings),true)">Conditional</animation>
+			<orientation>vertical</orientation>
+			<showonepage>false</showonepage>
+			<texturesliderbackground colordiffuse="1FFFFFFF">white.png</texturesliderbackground>
+			<texturesliderbar colordiffuse="66FFFFFF">white.png</texturesliderbar>
+			<texturesliderbarfocus colordiffuse="FFFFBF00">white.png</texturesliderbarfocus>
+		</control>
 		<control type="group">
-			<width>660</width>
-			<left>720</left>
-			<height>890</height>
-			<top>110</top>
-			<animation effect="slide" start="0,1200" time="350" tween="cubic" easing="in" condition="String.IsEqual(Window().Property(hassettings),true)">Conditional</animation>
-			<animation effect="slide" end="0,1200" time="350" tween="cubic" easing="in" condition="!String.IsEqual(Window().Property(hassettings),true)">Conditional</animation>
-
-			<!-- Card -->
+			<left>1148</left>
+			<top>124</top>
+			<width>692</width>
+			<height>900</height>
+			<visible>String.IsEqual(Window().Property(hassettings),true)</visible>
 			<control type="image">
-				<texture>white.png</texture>
-				<colordiffuse>99362e33</colordiffuse>
+				<left>0</left>
+				<top>0</top>
+				<width>692</width>
+				<height>900</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>F2171B1E</colordiffuse>
 			</control>
-
 			<control type="list" id="1000">
-				<viewtype label="Settings">list</viewtype>
+				<left>20</left>
+				<top>20</top>
+				<width>652</width>
+				<height>868</height>
+				<onup>1000</onup>
+				<ondown>1000</ondown>
 				<onleft>2000</onleft>
 				<onright>3000</onright>
-				<left>20</left>
-				<top>10</top>
-				<width>610</width>
 				<orientation>vertical</orientation>
-				<focusposition>1</focusposition>
-				<visible>String.IsEqual(Window().Property(hassettings),true)</visible>
-
-				<!-- Unfocused Setting -->
-				<itemlayout height="60" condition="!Control.HasFocus(1000)">
-
-					<!-- Card -->
+				<scrolltime tween="sine" easing="out">200</scrolltime>
+				<preloaditems>2</preloaditems>
+				<itemlayout height="74">
 					<control type="image">
-						<top>10</top>
-						<texture>white.png</texture>
-						<colordiffuse>22000000</colordiffuse>
+						<left>0</left>
+						<top>0</top>
+						<width>652</width>
+						<height>64</height>
+						<texture border="22">rate_panel.png</texture>
+						<colordiffuse>FF22272B</colordiffuse>
 					</control>
-
-					<!-- Setting -->
-					<control type="group">
-						<top>10</top>
-						<left>10</left>
+					<control type="label">
+						<left>24</left>
+						<top>0</top>
 						<width>350</width>
-						<height>50</height>
-
-						<control type="label">
-							<visible>!String.IsEqual(ListItem.Property(has_action),True)</visible>
-							<font>font_tiny</font>
-							<textcolor>66FFFFFF</textcolor>
-							<align>left</align>
-							<aligny>center</aligny>
-							<label>[B][UPPERCASE]$INFO[ListItem.Label][/UPPERCASE][/B]</label>
-						</control>
-
-						<control type="label">
-							<visible>String.IsEqual(ListItem.Property(has_action),True)</visible>
-							<font>font_tiny</font>
-							<textcolor>66FFFFFF</textcolor>
-							<align>left</align>
-							<aligny>center</aligny>
-							<label>[B][UPPERCASE]$INFO[ListItem.Label]...[/UPPERCASE][/B]</label>
-						</control>
+						<height>64</height>
+						<font>font12</font>
+						<textcolor>FFFFFFFF</textcolor>
+						<align>left</align>
+						<aligny>center</aligny>
+						<label>$INFO[ListItem.Label]</label>
+						<visible>!String.IsEqual(ListItem.Property(has_action),True)</visible>
 					</control>
-
-					<!-- Value -->
-					<control type="group">
-						<visible>!String.IsEqual(ListItem.Property(hide_value),True)</visible>
-
-						<!-- `str` and `int` type settings -->
-						<control type="label">
-							<visible>!String.IsEqual(ListItem.Property(type),bool)</visible>
-							<top>10</top>
-							<right>10</right>
-							<width>350</width>
-							<height>50</height>
-							<font>font_tiny</font>
-							<textcolor>$INFO[Window().Property(settings.color)]</textcolor>
-							<align>right</align>
-							<aligny>center</aligny>
-							<label>$INFO[ListItem.Property(value)]</label>
-						</control>
-
-						<!-- `bool` type settings -->
-						<control type="group">
-							<visible>String.IsEqual(ListItem.Property(type),bool)</visible>
-							<bottom>10</bottom>
-							<right>10</right>
-							<width>32</width>
-							<height>32</height>
-							<align>right</align>
-							<aligny>center</aligny>
-
-							<control type="image">
-								<visible>!String.IsEqual(ListItem.Property(value),True)</visible>
-								<colordiffuse>$INFO[Window().Property(settings.color)]</colordiffuse>
-								<texture>check-off.png</texture>
-								<aspectratio>keep</aspectratio>
-							</control>
-
-							<control type="image">
-								<visible>String.IsEqual(ListItem.Property(value),True)</visible>
-								<colordiffuse>$INFO[Window().Property(settings.color)]</colordiffuse>
-								<texture>check-on.png</texture>
-								<aspectratio>keep</aspectratio>
-							</control>
-						</control>
+					<control type="label">
+						<left>24</left>
+						<top>0</top>
+						<width>350</width>
+						<height>64</height>
+						<font>font12</font>
+						<textcolor>FFFFFFFF</textcolor>
+						<align>left</align>
+						<aligny>center</aligny>
+						<label>$INFO[ListItem.Label]…</label>
+						<visible>String.IsEqual(ListItem.Property(has_action),True)</visible>
+					</control>
+					<control type="label">
+						<left>380</left>
+						<top>0</top>
+						<width>248</width>
+						<height>64</height>
+						<font>font12</font>
+						<textcolor>FFFFBF00</textcolor>
+						<align>right</align>
+						<aligny>center</aligny>
+						<label>$INFO[ListItem.Property(value)]</label>
+						<visible>!String.IsEqual(ListItem.Property(type),bool) + !String.IsEqual(ListItem.Property(hide_value),True)</visible>
+					</control>
+					<control type="image">
+						<left>592</left>
+						<top>14</top>
+						<width>36</width>
+						<height>36</height>
+						<texture>ui_check_on.png</texture>
+						<visible>String.IsEqual(ListItem.Property(type),bool) + !String.IsEqual(ListItem.Property(hide_value),True) + String.IsEqual(ListItem.Property(value),True)</visible>
+					</control>
+					<control type="image">
+						<left>592</left>
+						<top>14</top>
+						<width>36</width>
+						<height>36</height>
+						<texture>ui_check_off.png</texture>
+						<visible>String.IsEqual(ListItem.Property(type),bool) + !String.IsEqual(ListItem.Property(hide_value),True) + !String.IsEqual(ListItem.Property(value),True)</visible>
 					</control>
 				</itemlayout>
-
-				<!-- Unfocused Setting -->
-				<focusedlayout height="60" condition="!Control.HasFocus(1000)">
-
-					<!-- Card -->
+				<focusedlayout height="74" condition="!Control.HasFocus(1000)">
 					<control type="image">
-						<top>10</top>
-						<texture>white.png</texture>
-						<colordiffuse>22000000</colordiffuse>
+						<left>0</left>
+						<top>0</top>
+						<width>652</width>
+						<height>64</height>
+						<texture border="22">rate_panel.png</texture>
+						<colordiffuse>FF22272B</colordiffuse>
 					</control>
-
-					<!-- Setting -->
-					<control type="group">
-						<top>10</top>
-						<left>10</left>
+					<control type="label">
+						<left>24</left>
+						<top>0</top>
 						<width>350</width>
-						<height>50</height>
-
-						<control type="label">
-							<visible>!String.IsEqual(ListItem.Property(has_action),True)</visible>
-							<font>font_tiny</font>
-							<textcolor>66FFFFFF</textcolor>
-							<align>left</align>
-							<aligny>center</aligny>
-							<label>[B][UPPERCASE]$INFO[ListItem.Label][/UPPERCASE][/B]</label>
-						</control>
-
-						<control type="label">
-							<visible>String.IsEqual(ListItem.Property(has_action),True)</visible>
-							<font>font_tiny</font>
-							<textcolor>66FFFFFF</textcolor>
-							<align>left</align>
-							<aligny>center</aligny>
-							<label>[B][UPPERCASE]$INFO[ListItem.Label]...[/UPPERCASE][/B]</label>
-						</control>
+						<height>64</height>
+						<font>font12</font>
+						<textcolor>FFFFFFFF</textcolor>
+						<align>left</align>
+						<aligny>center</aligny>
+						<label>$INFO[ListItem.Label]</label>
+						<visible>!String.IsEqual(ListItem.Property(has_action),True)</visible>
 					</control>
-
-					<!-- Value -->
-					<control type="group">
-						<visible>!String.IsEqual(ListItem.Property(hide_value),True)</visible>
-
-						<!-- `str` and `int` type settings -->
-						<control type="label">
-							<visible>!String.IsEqual(ListItem.Property(type),bool)</visible>
-							<top>10</top>
-							<right>10</right>
-							<width>350</width>
-							<height>50</height>
-							<font>font_tiny</font>
-							<textcolor>$INFO[Window().Property(settings.color)]</textcolor>
-							<align>right</align>
-							<aligny>center</aligny>
-							<label>$INFO[ListItem.Property(value)]</label>
-						</control>
-
-						<!-- `bool` type settings -->
-						<control type="group">
-							<visible>String.IsEqual(ListItem.Property(type),bool)</visible>
-							<bottom>10</bottom>
-							<right>10</right>
-							<width>32</width>
-							<height>32</height>
-							<align>right</align>
-							<aligny>center</aligny>
-
-							<control type="image">
-								<visible>!String.IsEqual(ListItem.Property(value),True)</visible>
-								<colordiffuse>$INFO[Window().Property(settings.color)]</colordiffuse>
-								<texture>check-off.png</texture>
-								<aspectratio>keep</aspectratio>
-							</control>
-
-							<control type="image">
-								<visible>String.IsEqual(ListItem.Property(value),True)</visible>
-								<colordiffuse>$INFO[Window().Property(settings.color)]</colordiffuse>
-								<texture>check-on.png</texture>
-								<aspectratio>keep</aspectratio>
-							</control>
-						</control>
+					<control type="label">
+						<left>24</left>
+						<top>0</top>
+						<width>350</width>
+						<height>64</height>
+						<font>font12</font>
+						<textcolor>FFFFFFFF</textcolor>
+						<align>left</align>
+						<aligny>center</aligny>
+						<label>$INFO[ListItem.Label]…</label>
+						<visible>String.IsEqual(ListItem.Property(has_action),True)</visible>
+					</control>
+					<control type="label">
+						<left>380</left>
+						<top>0</top>
+						<width>248</width>
+						<height>64</height>
+						<font>font12</font>
+						<textcolor>FFFFBF00</textcolor>
+						<align>right</align>
+						<aligny>center</aligny>
+						<label>$INFO[ListItem.Property(value)]</label>
+						<visible>!String.IsEqual(ListItem.Property(type),bool) + !String.IsEqual(ListItem.Property(hide_value),True)</visible>
+					</control>
+					<control type="image">
+						<left>592</left>
+						<top>14</top>
+						<width>36</width>
+						<height>36</height>
+						<texture>ui_check_on.png</texture>
+						<visible>String.IsEqual(ListItem.Property(type),bool) + !String.IsEqual(ListItem.Property(hide_value),True) + String.IsEqual(ListItem.Property(value),True)</visible>
+					</control>
+					<control type="image">
+						<left>592</left>
+						<top>14</top>
+						<width>36</width>
+						<height>36</height>
+						<texture>ui_check_off.png</texture>
+						<visible>String.IsEqual(ListItem.Property(type),bool) + !String.IsEqual(ListItem.Property(hide_value),True) + !String.IsEqual(ListItem.Property(value),True)</visible>
 					</control>
 				</focusedlayout>
-
-				<!-- Focused Setting -->
-				<focusedlayout height="60" condition="Control.HasFocus(1000)">
-
-					<!-- Card -->
+				<focusedlayout height="74" condition="Control.HasFocus(1000)">
 					<control type="image">
-						<top>10</top>
-						<texture>white.png</texture>
-						<colordiffuse>Window().Property(settings.color)</colordiffuse>
+						<left>0</left>
+						<top>0</top>
+						<width>652</width>
+						<height>64</height>
+						<texture border="22">rate_panel.png</texture>
+						<colordiffuse>FFFFBF00</colordiffuse>
 					</control>
-
-					<!-- Setting -->
-					<control type="group">
-						<top>10</top>
-						<left>10</left>
+					<control type="label">
+						<left>24</left>
+						<top>0</top>
 						<width>350</width>
-						<height>50</height>
-
-						<control type="label">
-							<visible>!String.IsEqual(ListItem.Property(has_action),True)</visible>
-							<font>font_tiny</font>
-							<textcolor>FFFFFFFF</textcolor>
-							<align>left</align>
-							<aligny>center</aligny>
-							<label>[B][UPPERCASE]$INFO[ListItem.Label][/UPPERCASE][/B]</label>
-						</control>
-
-						<control type="label">
-							<visible>String.IsEqual(ListItem.Property(has_action),True)</visible>
-							<font>font_tiny</font>
-							<textcolor>FFFFFFFF</textcolor>
-							<align>left</align>
-							<aligny>center</aligny>
-							<label>[B][UPPERCASE]$INFO[ListItem.Label]...[/UPPERCASE][/B]</label>
-						</control>
+						<height>64</height>
+						<font>font12</font>
+						<textcolor>FF141414</textcolor>
+						<align>left</align>
+						<aligny>center</aligny>
+						<scroll>true</scroll>
+						<label>$INFO[ListItem.Label]</label>
+						<visible>!String.IsEqual(ListItem.Property(has_action),True)</visible>
 					</control>
-
-					<!-- Value -->
-					<control type="group">
-						<visible>!String.IsEqual(ListItem.Property(hide_value),True)</visible>
-
-						<!-- `str` and `int` type settings -->
-						<control type="label">
-							<visible>!String.IsEqual(ListItem.Property(type),bool)</visible>
-							<top>10</top>
-							<right>10</right>
-							<width>350</width>
-							<height>50</height>
-							<font>font_tiny</font>
-							<textcolor>FFFFFFFF</textcolor>
-							<align>right</align>
-							<aligny>center</aligny>
-							<label>$INFO[ListItem.Property(value)]</label>
-						</control>
-
-						<!-- `bool` type settings -->
-						<control type="group">
-							<visible>String.IsEqual(ListItem.Property(type),bool)</visible>
-							<bottom>10</bottom>
-							<right>10</right>
-							<width>32</width>
-							<height>32</height>
-							<align>right</align>
-							<aligny>center</aligny>
-
-							<control type="image">
-								<visible>!String.IsEqual(ListItem.Property(value),True)</visible>
-								<colordiffuse>FFFFFFFF</colordiffuse>
-								<texture>check-off.png</texture>
-								<aspectratio>keep</aspectratio>
-							</control>
-
-							<control type="image">
-								<visible>String.IsEqual(ListItem.Property(value),True)</visible>
-								<colordiffuse>FFFFFFFF</colordiffuse>
-								<texture>check-on.png</texture>
-								<aspectratio>keep</aspectratio>
-							</control>
-						</control>
+					<control type="label">
+						<left>24</left>
+						<top>0</top>
+						<width>350</width>
+						<height>64</height>
+						<font>font12</font>
+						<textcolor>FF141414</textcolor>
+						<align>left</align>
+						<aligny>center</aligny>
+						<scroll>true</scroll>
+						<label>$INFO[ListItem.Label]…</label>
+						<visible>String.IsEqual(ListItem.Property(has_action),True)</visible>
+					</control>
+					<control type="label">
+						<left>380</left>
+						<top>0</top>
+						<width>248</width>
+						<height>64</height>
+						<font>font12</font>
+						<textcolor>FF141414</textcolor>
+						<align>right</align>
+						<aligny>center</aligny>
+						<label>$INFO[ListItem.Property(value)]</label>
+						<visible>!String.IsEqual(ListItem.Property(type),bool) + !String.IsEqual(ListItem.Property(hide_value),True)</visible>
+					</control>
+					<control type="image">
+						<left>592</left>
+						<top>14</top>
+						<width>36</width>
+						<height>36</height>
+						<texture>ui_check_on.png</texture>
+						<visible>String.IsEqual(ListItem.Property(type),bool) + !String.IsEqual(ListItem.Property(hide_value),True) + String.IsEqual(ListItem.Property(value),True)</visible>
+					</control>
+					<control type="image">
+						<left>592</left>
+						<top>14</top>
+						<width>36</width>
+						<height>36</height>
+						<texture>ui_check_off.png</texture>
+						<colordiffuse>FF0C0F11</colordiffuse>
+						<visible>String.IsEqual(ListItem.Property(type),bool) + !String.IsEqual(ListItem.Property(hide_value),True) + !String.IsEqual(ListItem.Property(value),True)</visible>
 					</control>
 				</focusedlayout>
-			</control>
-		</control>
-
-		<!-- Buttons -->
-		<control type="group">
-			<animation effect="slide" start="600,0" time="350" tween="cubic" easing="in">WindowOpen</animation>
-			<animation effect="slide" end="600,0" time="350" tween="cubic" easing="in">WindowClose</animation>
-			<top>110</top>
-			<right>20</right>
-			<width>500</width>
-
-			<control type="group">
-				<height>865</height>
-
-				<!-- Card -->
-				<control type="image">
-					<texture>white.png</texture>
-					<colordiffuse>99362e33</colordiffuse>
-				</control>
-
-				<control type="grouplist" id="3000">
-					<top>25</top>
-					<onleft>2000</onleft>
-					<itemgap>10</itemgap>
-
-					<!-- Movies -->
-					<control type="button" id="6101">
-						<height>55</height>
-						<textoffsetx>20</textoffsetx>
-						<texturefocus colordiffuse="$INFO[Window().Property(settings.color)]">white.png</texturefocus>
-						<texturenofocus colordiffuse="22000000">white.png</texturenofocus>
-						<label>$ADDON[plugin.video.prism 30833]</label>
-						<align>right</align>
-						<textcolor>FFFFFFFF</textcolor>
-					</control>
-
-					<!-- TV Shows -->
-					<control type="button" id="6102">
-						<height>55</height>
-						<textoffsetx>20</textoffsetx>
-						<texturefocus colordiffuse="$INFO[Window().Property(settings.color)]">white.png</texturefocus>
-						<texturenofocus colordiffuse="22000000">white.png</texturenofocus>
-						<label>$ADDON[plugin.video.prism 30834]</label>
-						<align>right</align>
-						<textcolor>FFFFFFFF</textcolor>
-					</control>
-
-					<!-- Anime -->
-					<control type="button" id="6103">
-						<height>55</height>
-						<textoffsetx>20</textoffsetx>
-						<texturefocus colordiffuse="$INFO[Window().Property(settings.color)]">white.png</texturefocus>
-						<texturenofocus colordiffuse="22000000">white.png</texturenofocus>
-						<label>$ADDON[plugin.video.prism 30494]</label>
-						<align>right</align>
-						<textcolor>FFFFFFFF</textcolor>
-					</control>
-
-					<!-- Enable All Hosters -->
-					<control type="button" id="3001">
-						<height>80</height>
-						<textoffsetx>20</textoffsetx>
-						<texturefocus colordiffuse="$INFO[Window().Property(settings.color)]">white.png</texturefocus>
-						<texturenofocus colordiffuse="22000000">white.png</texturenofocus>
-						<label>$ADDON[plugin.video.prism 30242]</label>
-						<align>right</align>
-						<textcolor>FFFFFFFF</textcolor>
-					</control>
-
-					<!-- Enable All Torrents -->
-					<control type="button" id="3002">
-						<height>80</height>
-						<textoffsetx>20</textoffsetx>
-						<texturefocus colordiffuse="$INFO[Window().Property(settings.color)]">white.png</texturefocus>
-						<texturenofocus colordiffuse="22000000">white.png</texturenofocus>
-						<label>$ADDON[plugin.video.prism 30243]</label>
-						<align>right</align>
-						<textcolor>FFFFFFFF</textcolor>
-					</control>
-
-					<!-- Disable All Hosters -->
-					<control type="button" id="3003">
-						<height>80</height>
-						<textoffsetx>20</textoffsetx>
-						<texturefocus colordiffuse="$INFO[Window().Property(settings.color)]">white.png</texturefocus>
-						<texturenofocus colordiffuse="22000000">white.png</texturenofocus>
-						<label>$ADDON[plugin.video.prism 30244]</label>
-						<align>right</align>
-						<textcolor>FFFFFFFF</textcolor>
-					</control>
-
-					<!-- Disable All Torrents -->
-					<control type="button" id="3004">
-						<height>80</height>
-						<textoffsetx>20</textoffsetx>
-						<texturefocus colordiffuse="$INFO[Window().Property(settings.color)]">white.png</texturefocus>
-						<texturenofocus colordiffuse="22000000">white.png</texturenofocus>
-						<label>$ADDON[plugin.video.prism 30245]</label>
-						<align>right</align>
-						<textcolor>FFFFFFFF</textcolor>
-					</control>
-
-					<!-- Enable All -->
-					<control type="button" id="3005">
-						<height>80</height>
-						<textoffsetx>20</textoffsetx>
-						<texturefocus colordiffuse="$INFO[Window().Property(settings.color)]">white.png</texturefocus>
-						<texturenofocus colordiffuse="22000000">white.png</texturenofocus>
-						<label>$ADDON[plugin.video.prism 30246]</label>
-						<align>right</align>
-						<textcolor>FFFFFFFF</textcolor>
-					</control>
-
-					<!-- Disable All -->
-					<control type="button" id="3006">
-						<height>80</height>
-						<textoffsetx>20</textoffsetx>
-						<texturefocus colordiffuse="$INFO[Window().Property(settings.color)]">white.png</texturefocus>
-						<texturenofocus colordiffuse="22000000">white.png</texturenofocus>
-						<label>$ADDON[plugin.video.prism 30247]</label>
-						<align>right</align>
-						<textcolor>FFFFFFFF</textcolor>
-					</control>
-
-					<!-- Close -->
-					<control type="button" id="2999">
-						<height>80</height>
-						<textoffsetx>20</textoffsetx>
-						<texturefocus colordiffuse="$INFO[Window().Property(settings.color)]">white.png</texturefocus>
-						<texturenofocus colordiffuse="22000000">white.png</texturenofocus>
-						<label>$ADDON[plugin.video.prism 30623]</label>
-						<align>right</align>
-						<textcolor>FFFFFFFF</textcolor>
-					</control>
-				</control>
-
-				<!-- Active catalog indicators -->
-				<control type="image">
-					<left>0</left>
-					<top>25</top>
-					<width>4</width>
-					<height>55</height>
-					<texture>white.png</texture>
-					<colordiffuse>$INFO[Window().Property(settings.color)]</colordiffuse>
-					<visible>String.IsEqual(Window().Property(profile.catalog),movie)</visible>
-				</control>
-				<control type="image">
-					<left>0</left>
-					<top>90</top>
-					<width>4</width>
-					<height>55</height>
-					<texture>white.png</texture>
-					<colordiffuse>$INFO[Window().Property(settings.color)]</colordiffuse>
-					<visible>String.IsEqual(Window().Property(profile.catalog),tv)</visible>
-				</control>
-				<control type="image">
-					<left>0</left>
-					<top>155</top>
-					<width>4</width>
-					<height>55</height>
-					<texture>white.png</texture>
-					<colordiffuse>$INFO[Window().Property(settings.color)]</colordiffuse>
-					<visible>String.IsEqual(Window().Property(profile.catalog),anime)</visible>
-				</control>
 			</control>
 		</control>
 	</controls>

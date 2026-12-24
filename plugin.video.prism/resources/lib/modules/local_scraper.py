@@ -168,7 +168,7 @@ class LocalFileScraper(CloudScraper):
         for alias in info.get('aliases', []) or []:
             if alias and alias not in titles:
                 titles.append(alias)
-        return titles
+        return source_utils.matchable_titles(titles)
 
     @staticmethod
     def _titles_from_simple_info(simple_info, title_key, alias_key='show_aliases'):
@@ -179,7 +179,7 @@ class LocalFileScraper(CloudScraper):
         for alias in simple_info.get(alias_key, []) or []:
             if alias and alias not in titles:
                 titles.append(alias)
-        return titles
+        return source_utils.matchable_titles(titles)
 
     @staticmethod
     def _parse_episode_numbers(text):
