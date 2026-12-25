@@ -75,7 +75,7 @@
 				<textcolor>CCFFFFFF</textcolor>
 				<align>center</align>
 				<aligny>center</aligny>
-				<label>[B][COLOR FFFFBF00]S$INFO[Window().Property(item.info.season)] · E$INFO[Window().Property(item.info.episode)][/COLOR][/B]    $INFO[Window().Property(item.info.title)]</label>
+				<label>[B][COLOR $INFO[Window().Property(accent.color)]]S$INFO[Window().Property(item.info.season)] · E$INFO[Window().Property(item.info.episode)][/COLOR][/B]    $INFO[Window().Property(item.info.title)]</label>
 				<visible>!String.IsEmpty(Window().Property(item.info.tvshowtitle)) + !String.IsEmpty(Window().Property(item.info.episode))</visible>
 			</control>
 			<control type="label">
@@ -96,7 +96,7 @@
 				<width>88</width>
 				<height>88</height>
 				<texture>ui_spinner.png</texture>
-				<colordiffuse>FFFFBF00</colordiffuse>
+				<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 				<animation effect="rotate" start="360" end="0" center="auto" time="1000" loop="true" condition="true">Conditional</animation>
 			</control>
 			<control type="label">
@@ -130,7 +130,7 @@
 					<width>100</width>
 					<height>100</height>
 					<texture border="12">ui_chip.png</texture>
-					<colordiffuse>FFFFBF00</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(source_resolution),4K)</visible>
 				</control>
 				<control type="image">
@@ -148,7 +148,7 @@
 					<width>100</width>
 					<height>100</height>
 					<font>font12</font>
-					<textcolor>FF141414</textcolor>
+					<textcolor>$INFO[Window().Property(accent.text)]</textcolor>
 					<align>center</align>
 					<aligny>center</aligny>
 					<label>[B]$INFO[Window().Property(source_resolution)][/B]</label>
@@ -187,7 +187,7 @@
 					<textcolor>CCFFFFFF</textcolor>
 					<align>left</align>
 					<aligny>center</aligny>
-					<label>$INFO[Window().Property(info.hdrcodec_text),[COLOR FFFFBF00],[/COLOR]     ]$INFO[Window().Property(info.videocodec_text),,     ]$INFO[Window().Property(info.misc_text),,     ]$INFO[Window().Property(info.audiocodec_text),,     ]$INFO[Window().Property(info.audiochannels_text),,     ]$INFO[Window().Property(info.multilang_text),,     ]$INFO[Window().Property(info.audiolang_text),,     ]$INFO[Window().Property(info.subtitlelang_text),,     ]</label>
+					<label>[COLOR $INFO[Window().Property(accent.color)]]$INFO[Window().Property(info.hdrcodec_text),,     ][/COLOR]$INFO[Window().Property(info.videocodec_text),,     ]$INFO[Window().Property(info.misc_text),,     ]$INFO[Window().Property(info.audiocodec_text),,     ]$INFO[Window().Property(info.audiochannels_text),,     ]$INFO[Window().Property(info.multilang_text),,     ]$INFO[Window().Property(info.audiolang_text),,     ]$INFO[Window().Property(info.subtitlelang_text),,     ]</label>
 				</control>
 				<control type="image">
 					<left>152</left>

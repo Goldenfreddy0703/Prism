@@ -2,6 +2,7 @@ import re
 
 import xbmcgui
 
+from resources.lib.gui.accent import set_accent_properties
 from resources.lib.modules.globals import g
 from resources.lib.modules.qr_auth import delete_qr_png
 
@@ -23,6 +24,7 @@ class AuthProgressDialog(xbmcgui.WindowXMLDialog):
         self._qr_path = (qr_code or "").replace("\\", "/")
         self.setProperty("texture.white", f"{g.IMAGES_PATH}white.png")
         self.setProperty("settings.color", g.get_user_text_color())
+        set_accent_properties(self)
         self.setProperty("auth.heading", heading or " ")
         self._set_text(text)
         self.setProperty("qr_code", self._qr_path)

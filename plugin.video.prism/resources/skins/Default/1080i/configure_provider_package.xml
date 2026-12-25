@@ -65,7 +65,7 @@
 					<width>320</width>
 					<height>56</height>
 					<texture border="22">rate_panel.png</texture>
-					<colordiffuse>FF3A3216</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.tint)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(profile.catalog.movie.active),True)</visible>
 				</control>
 				<control type="image">
@@ -74,7 +74,7 @@
 					<width>4</width>
 					<height>24</height>
 					<texture>white.png</texture>
-					<colordiffuse>FFFFBF00</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(profile.catalog.movie.active),True) + !Control.HasFocus(6101)</visible>
 				</control>
 				<control type="button" id="6101">
@@ -82,14 +82,14 @@
 					<top>0</top>
 					<width>320</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus/>
 					<label>$ADDON[plugin.video.prism 30833]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>2999</onup>
 					<ondown>6102</ondown>
 					<onleft>2000</onleft>
@@ -114,7 +114,7 @@
 					<width>320</width>
 					<height>56</height>
 					<texture border="22">rate_panel.png</texture>
-					<colordiffuse>FF3A3216</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.tint)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(profile.catalog.tv.active),True)</visible>
 				</control>
 				<control type="image">
@@ -123,7 +123,7 @@
 					<width>4</width>
 					<height>24</height>
 					<texture>white.png</texture>
-					<colordiffuse>FFFFBF00</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(profile.catalog.tv.active),True) + !Control.HasFocus(6102)</visible>
 				</control>
 				<control type="button" id="6102">
@@ -131,14 +131,14 @@
 					<top>0</top>
 					<width>320</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus/>
 					<label>$ADDON[plugin.video.prism 30834]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>6101</onup>
 					<ondown>6103</ondown>
 					<onleft>2000</onleft>
@@ -163,7 +163,7 @@
 					<width>320</width>
 					<height>56</height>
 					<texture border="22">rate_panel.png</texture>
-					<colordiffuse>FF3A3216</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.tint)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(profile.catalog.anime.active),True)</visible>
 				</control>
 				<control type="image">
@@ -172,7 +172,7 @@
 					<width>4</width>
 					<height>24</height>
 					<texture>white.png</texture>
-					<colordiffuse>FFFFBF00</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(profile.catalog.anime.active),True) + !Control.HasFocus(6103)</visible>
 				</control>
 				<control type="button" id="6103">
@@ -180,14 +180,14 @@
 					<top>0</top>
 					<width>320</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus/>
 					<label>$ADDON[plugin.video.prism 30494]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>6102</onup>
 					<ondown>3005</ondown>
 					<onleft>2000</onleft>
@@ -206,14 +206,14 @@
 					<top>0</top>
 					<width>320</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label>$ADDON[plugin.video.prism 30246]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>6103</onup>
 					<ondown>3001</ondown>
 					<onleft>2000</onleft>
@@ -228,14 +228,14 @@
 					<top>0</top>
 					<width>320</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label>$ADDON[plugin.video.prism 30242]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>3005</onup>
 					<ondown>3002</ondown>
 					<onleft>2000</onleft>
@@ -250,14 +250,14 @@
 					<top>0</top>
 					<width>320</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label>$ADDON[plugin.video.prism 30243]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>3001</onup>
 					<ondown>3006</ondown>
 					<onleft>2000</onleft>
@@ -272,14 +272,14 @@
 					<top>0</top>
 					<width>320</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label>$ADDON[plugin.video.prism 30247]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>3002</onup>
 					<ondown>3003</ondown>
 					<onleft>2000</onleft>
@@ -294,14 +294,14 @@
 					<top>0</top>
 					<width>320</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label>$ADDON[plugin.video.prism 30244]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>3006</onup>
 					<ondown>3004</ondown>
 					<onleft>2000</onleft>
@@ -316,14 +316,14 @@
 					<top>0</top>
 					<width>320</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label>$ADDON[plugin.video.prism 30245]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>3003</onup>
 					<ondown>2999</ondown>
 					<onleft>2000</onleft>
@@ -338,14 +338,14 @@
 					<top>0</top>
 					<width>320</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label>$ADDON[plugin.video.prism 30623]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>3004</onup>
 					<ondown>6101</ondown>
 					<onleft>2000</onleft>
@@ -422,7 +422,7 @@
 					<top>25</top>
 					<width>64</width>
 					<height>38</height>
-					<texture>ui_switch_on.png</texture>
+					<texture colordiffuse="$INFO[Window().Property(accent.color)]">ui_switch_on.png</texture>
 					<visible>String.IsEqual(ListItem.Property(status),Enabled)</visible>
 				</control>
 				<control type="image">
@@ -488,7 +488,7 @@
 					<top>25</top>
 					<width>64</width>
 					<height>38</height>
-					<texture>ui_switch_on.png</texture>
+					<texture colordiffuse="$INFO[Window().Property(accent.color)]">ui_switch_on.png</texture>
 					<visible>String.IsEqual(ListItem.Property(status),Enabled)</visible>
 				</control>
 				<control type="image">
@@ -515,7 +515,7 @@
 					<width>676</width>
 					<height>88</height>
 					<texture border="22">ui_ring.png</texture>
-					<colordiffuse>FFFFBF00</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 				</control>
 				<control type="image">
 					<left>20</left>
@@ -563,7 +563,7 @@
 					<top>25</top>
 					<width>64</width>
 					<height>38</height>
-					<texture>ui_switch_on.png</texture>
+					<texture colordiffuse="$INFO[Window().Property(accent.color)]">ui_switch_on.png</texture>
 					<visible>String.IsEqual(ListItem.Property(status),Enabled)</visible>
 				</control>
 				<control type="image">
@@ -629,7 +629,7 @@
 					<top>25</top>
 					<width>64</width>
 					<height>38</height>
-					<texture>ui_switch_on.png</texture>
+					<texture colordiffuse="$INFO[Window().Property(accent.color)]">ui_switch_on.png</texture>
 					<visible>String.IsEqual(ListItem.Property(status),Enabled)</visible>
 				</control>
 				<control type="image">
@@ -695,7 +695,7 @@
 					<top>25</top>
 					<width>64</width>
 					<height>38</height>
-					<texture>ui_switch_on.png</texture>
+					<texture colordiffuse="$INFO[Window().Property(accent.color)]">ui_switch_on.png</texture>
 					<visible>String.IsEqual(ListItem.Property(status),Enabled)</visible>
 				</control>
 				<control type="image">
@@ -722,7 +722,7 @@
 					<width>1400</width>
 					<height>88</height>
 					<texture border="22">ui_ring.png</texture>
-					<colordiffuse>FFFFBF00</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 				</control>
 				<control type="image">
 					<left>20</left>
@@ -770,7 +770,7 @@
 					<top>25</top>
 					<width>64</width>
 					<height>38</height>
-					<texture>ui_switch_on.png</texture>
+					<texture colordiffuse="$INFO[Window().Property(accent.color)]">ui_switch_on.png</texture>
 					<visible>String.IsEqual(ListItem.Property(status),Enabled)</visible>
 				</control>
 				<control type="image">
@@ -796,7 +796,7 @@
 			<showonepage>false</showonepage>
 			<texturesliderbackground colordiffuse="1FFFFFFF">white.png</texturesliderbackground>
 			<texturesliderbar colordiffuse="66FFFFFF">white.png</texturesliderbar>
-			<texturesliderbarfocus colordiffuse="FFFFBF00">white.png</texturesliderbarfocus>
+			<texturesliderbarfocus colordiffuse="$INFO[Window().Property(accent.color)]">white.png</texturesliderbarfocus>
 		</control>
 		<control type="group">
 			<left>1148</left>
@@ -863,7 +863,7 @@
 						<width>248</width>
 						<height>64</height>
 						<font>font12</font>
-						<textcolor>FFFFBF00</textcolor>
+						<textcolor>$INFO[Window().Property(accent.color)]</textcolor>
 						<align>right</align>
 						<aligny>center</aligny>
 						<label>$INFO[ListItem.Property(value)]</label>
@@ -874,7 +874,7 @@
 						<top>14</top>
 						<width>36</width>
 						<height>36</height>
-						<texture>ui_check_on.png</texture>
+						<texture colordiffuse="$INFO[Window().Property(accent.color)]">ui_check_on.png</texture>
 						<visible>String.IsEqual(ListItem.Property(type),bool) + !String.IsEqual(ListItem.Property(hide_value),True) + String.IsEqual(ListItem.Property(value),True)</visible>
 					</control>
 					<control type="image">
@@ -925,7 +925,7 @@
 						<width>248</width>
 						<height>64</height>
 						<font>font12</font>
-						<textcolor>FFFFBF00</textcolor>
+						<textcolor>$INFO[Window().Property(accent.color)]</textcolor>
 						<align>right</align>
 						<aligny>center</aligny>
 						<label>$INFO[ListItem.Property(value)]</label>
@@ -936,7 +936,7 @@
 						<top>14</top>
 						<width>36</width>
 						<height>36</height>
-						<texture>ui_check_on.png</texture>
+						<texture colordiffuse="$INFO[Window().Property(accent.color)]">ui_check_on.png</texture>
 						<visible>String.IsEqual(ListItem.Property(type),bool) + !String.IsEqual(ListItem.Property(hide_value),True) + String.IsEqual(ListItem.Property(value),True)</visible>
 					</control>
 					<control type="image">
@@ -955,7 +955,7 @@
 						<width>652</width>
 						<height>64</height>
 						<texture border="22">rate_panel.png</texture>
-						<colordiffuse>FFFFBF00</colordiffuse>
+						<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 					</control>
 					<control type="label">
 						<left>24</left>
@@ -963,7 +963,7 @@
 						<width>350</width>
 						<height>64</height>
 						<font>font12</font>
-						<textcolor>FF141414</textcolor>
+						<textcolor>$INFO[Window().Property(accent.text)]</textcolor>
 						<align>left</align>
 						<aligny>center</aligny>
 						<scroll>true</scroll>
@@ -976,7 +976,7 @@
 						<width>350</width>
 						<height>64</height>
 						<font>font12</font>
-						<textcolor>FF141414</textcolor>
+						<textcolor>$INFO[Window().Property(accent.text)]</textcolor>
 						<align>left</align>
 						<aligny>center</aligny>
 						<scroll>true</scroll>
@@ -989,7 +989,7 @@
 						<width>248</width>
 						<height>64</height>
 						<font>font12</font>
-						<textcolor>FF141414</textcolor>
+						<textcolor>$INFO[Window().Property(accent.text)]</textcolor>
 						<align>right</align>
 						<aligny>center</aligny>
 						<label>$INFO[ListItem.Property(value)]</label>
@@ -1000,7 +1000,7 @@
 						<top>14</top>
 						<width>36</width>
 						<height>36</height>
-						<texture>ui_check_on.png</texture>
+						<texture colordiffuse="$INFO[Window().Property(accent.color)]">ui_check_on.png</texture>
 						<visible>String.IsEqual(ListItem.Property(type),bool) + !String.IsEqual(ListItem.Property(hide_value),True) + String.IsEqual(ListItem.Property(value),True)</visible>
 					</control>
 					<control type="image">

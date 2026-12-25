@@ -52,14 +52,14 @@
 			<top>36</top>
 			<width>160</width>
 			<height>52</height>
-			<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+			<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 			<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 			<label>$ADDON[plugin.video.prism 30459]</label>
 			<font>font12</font>
 			<align>center</align>
 			<aligny>center</aligny>
 			<textcolor>CCFFFFFF</textcolor>
-			<focusedcolor>FF141414</focusedcolor>
+			<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 			<onup condition="Control.IsVisible(5101)">5101</onup>
 			<onup>5003</onup>
 			<ondown condition="Control.IsVisible(5101)">5101</ondown>
@@ -89,7 +89,7 @@
 				<width>800</width>
 				<height>48</height>
 				<font>font13</font>
-				<textcolor>FFFFBF00</textcolor>
+				<textcolor>$INFO[Window().Property(accent.color)]</textcolor>
 				<align>left</align>
 				<aligny>center</aligny>
 				<label>[B]$ADDON[plugin.video.prism 31230][/B]</label>
@@ -114,7 +114,7 @@
 				<showonepage>false</showonepage>
 				<texturesliderbackground colordiffuse="1FFFFFFF">white.png</texturesliderbackground>
 				<texturesliderbar colordiffuse="66FFFFFF">white.png</texturesliderbar>
-				<texturesliderbarfocus colordiffuse="FFFFBF00">white.png</texturesliderbarfocus>
+				<texturesliderbarfocus colordiffuse="$INFO[Window().Property(accent.color)]">white.png</texturesliderbarfocus>
 				<onup>5003</onup>
 				<ondown>5003</ondown>
 				<onleft condition="Control.IsVisible(5102)">5102</onleft>
@@ -142,7 +142,7 @@
 				<width>800</width>
 				<height>48</height>
 				<font>font13</font>
-				<textcolor>FFFFBF00</textcolor>
+				<textcolor>$INFO[Window().Property(accent.color)]</textcolor>
 				<align>left</align>
 				<aligny>center</aligny>
 				<label>[B]$ADDON[plugin.video.prism 31231][/B]</label>
@@ -167,7 +167,7 @@
 				<showonepage>false</showonepage>
 				<texturesliderbackground colordiffuse="1FFFFFFF">white.png</texturesliderbackground>
 				<texturesliderbar colordiffuse="66FFFFFF">white.png</texturesliderbar>
-				<texturesliderbarfocus colordiffuse="FFFFBF00">white.png</texturesliderbarfocus>
+				<texturesliderbarfocus colordiffuse="$INFO[Window().Property(accent.color)]">white.png</texturesliderbarfocus>
 				<onup>5003</onup>
 				<ondown>5003</ondown>
 				<onleft condition="Control.IsVisible(5101)">5101</onleft>

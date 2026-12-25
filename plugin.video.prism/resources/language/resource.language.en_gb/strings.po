@@ -4857,8 +4857,8 @@ msgstr "No Prism data folder found to export."
 
 #: /resources/settings.xml
 msgctxt "#30907"
-msgid "Restore a Prism backup zip, or a legacy settings.xml file. A pre-import backup zip is saved beside addon_data when replacing existing data."
-msgstr "Restore a Prism backup zip, or a legacy settings.xml file. A pre-import backup zip is saved beside addon_data when replacing existing data."
+msgid "Restore a Prism backup zip, or a legacy settings.xml file. Your current data is first saved as a pre-import backup zip in the addon_data folder."
+msgstr "Restore a Prism backup zip, or a legacy settings.xml file. Your current data is first saved as a pre-import backup zip in the addon_data folder."
 
 #: /resources/settings.xml
 msgctxt "#30908"
@@ -7172,3 +7172,7 @@ msgstr "Opens the window with sample data. Nothing is saved."
 msgctxt "#31532"
 msgid "Opens the real window. Changes you make are saved."
 msgstr "Opens the real window. Changes you make are saved."
+
+msgctxt "#31533"
+msgid "{} file(s) could not be restored. Your previous data is in the pre-import backup zip in the addon_data folder."
+msgstr "{} file(s) could not be restored. Your previous data is in the pre-import backup zip in the addon_data folder."

@@ -12,6 +12,7 @@ import xbmcgui
 import xbmcvfs
 
 from resources.lib.common import tools
+from resources.lib.gui.accent import set_accent_properties
 from resources.lib.modules.globals import g
 
 SUPPORTS_PIL = False
@@ -342,6 +343,7 @@ class ColorPickerWindow(ColorPicker):
         self.header_label = g.get_language_string(30854)
         # Fixed accent for button focus — not tied to the color being picked in the grid.
         self.setProperty("settings.color", "deepskyblue")
+        set_accent_properties(self)
 
     def _apply_initial_preview(self, colorname, colorstring):
         self.setProperty("colorname", colorname)

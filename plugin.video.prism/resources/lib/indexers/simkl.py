@@ -751,14 +751,14 @@ class SimklAPI:
 
         if auth_succeeded:
             xbmcgui.Dialog().ok(g.ADDON_NAME, g.get_language_string(30273))
-            self._sync_simkl_user_data_if_required()
+            self._sync_simkl_user_data()
             return True
 
         xbmcgui.Dialog().ok(g.ADDON_NAME, g.get_language_string(30023))
         return False
 
-    def _sync_simkl_user_data_if_required(self):
-        """Seren auth: clear the previous account, then sync before the home menu is shown."""
+    def _sync_simkl_user_data(self):
+        """After sign-in: clear the previous account's data if the account changed, then sync."""
         import xbmc
 
         from resources.lib.database.session import get_sync_database
@@ -771,7 +771,8 @@ class SimklAPI:
                 database.clear_user_information(True)
             database.flush_activities(False)
             database.set_simkl_user(self.username)
-            xbmc.executebuiltin(f'RunPlugin("{g.BASE_URL}?action=syncSimklActivities&force=true")')
+        # Same account signing back in still needs a sync: changes made while signed out were missed.
+        xbmc.executebuiltin(f'RunPlugin("{g.BASE_URL}?action=syncSimklActivities&force=true")')
 
     def revoke(self):
         token = self.refresh_token or self.access_token

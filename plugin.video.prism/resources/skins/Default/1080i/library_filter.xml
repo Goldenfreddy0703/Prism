@@ -101,7 +101,7 @@
 						<top>17</top>
 						<width>64</width>
 						<height>38</height>
-						<texture>ui_switch_on.png</texture>
+						<texture colordiffuse="$INFO[Window().Property(accent.color)]">ui_switch_on.png</texture>
 						<visible>String.IsEqual(ListItem.Property(enabled),True)</visible>
 					</control>
 					<control type="image">
@@ -138,7 +138,7 @@
 						<top>17</top>
 						<width>64</width>
 						<height>38</height>
-						<texture>ui_switch_on.png</texture>
+						<texture colordiffuse="$INFO[Window().Property(accent.color)]">ui_switch_on.png</texture>
 						<visible>String.IsEqual(ListItem.Property(enabled),True)</visible>
 					</control>
 					<control type="image">
@@ -165,7 +165,7 @@
 						<width>1100</width>
 						<height>72</height>
 						<texture border="22">ui_ring.png</texture>
-						<colordiffuse>FFFFBF00</colordiffuse>
+						<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 					</control>
 					<control type="label">
 						<left>32</left>
@@ -183,7 +183,7 @@
 						<top>17</top>
 						<width>64</width>
 						<height>38</height>
-						<texture>ui_switch_on.png</texture>
+						<texture colordiffuse="$INFO[Window().Property(accent.color)]">ui_switch_on.png</texture>
 						<visible>String.IsEqual(ListItem.Property(enabled),True)</visible>
 					</control>
 					<control type="image">
@@ -210,14 +210,14 @@
 				<top>490</top>
 				<width>190</width>
 				<height>60</height>
-				<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+				<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 				<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 				<label>$ADDON[plugin.video.prism 30459]</label>
 				<font>font12</font>
 				<align>center</align>
 				<aligny>center</aligny>
 				<textcolor>CCFFFFFF</textcolor>
-				<focusedcolor>FF141414</focusedcolor>
+				<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 				<onup>6150</onup>
 				<ondown>6150</ondown>
 			</control>

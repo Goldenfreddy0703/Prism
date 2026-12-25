@@ -66,7 +66,7 @@
 					<width>320</width>
 					<height>56</height>
 					<texture border="22">rate_panel.png</texture>
-					<colordiffuse>FF3A3216</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.tint)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(profile.catalog.movie.active),True)</visible>
 				</control>
 				<control type="image">
@@ -75,7 +75,7 @@
 					<width>4</width>
 					<height>24</height>
 					<texture>white.png</texture>
-					<colordiffuse>FFFFBF00</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(profile.catalog.movie.active),True) + !Control.HasFocus(9201)</visible>
 				</control>
 				<control type="button" id="9201">
@@ -83,14 +83,14 @@
 					<top>0</top>
 					<width>320</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus/>
 					<label>$ADDON[plugin.video.prism 30833]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>9001</onup>
 					<ondown>9202</ondown>
 					<onleft>1000</onleft>
@@ -115,7 +115,7 @@
 					<width>320</width>
 					<height>56</height>
 					<texture border="22">rate_panel.png</texture>
-					<colordiffuse>FF3A3216</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.tint)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(profile.catalog.tv.active),True)</visible>
 				</control>
 				<control type="image">
@@ -124,7 +124,7 @@
 					<width>4</width>
 					<height>24</height>
 					<texture>white.png</texture>
-					<colordiffuse>FFFFBF00</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(profile.catalog.tv.active),True) + !Control.HasFocus(9202)</visible>
 				</control>
 				<control type="button" id="9202">
@@ -132,14 +132,14 @@
 					<top>0</top>
 					<width>320</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus/>
 					<label>$ADDON[plugin.video.prism 30834]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>9201</onup>
 					<ondown>9203</ondown>
 					<onleft>1000</onleft>
@@ -164,7 +164,7 @@
 					<width>320</width>
 					<height>56</height>
 					<texture border="22">rate_panel.png</texture>
-					<colordiffuse>FF3A3216</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.tint)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(profile.catalog.anime.active),True)</visible>
 				</control>
 				<control type="image">
@@ -173,7 +173,7 @@
 					<width>4</width>
 					<height>24</height>
 					<texture>white.png</texture>
-					<colordiffuse>FFFFBF00</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(profile.catalog.anime.active),True) + !Control.HasFocus(9203)</visible>
 				</control>
 				<control type="button" id="9203">
@@ -181,14 +181,14 @@
 					<top>0</top>
 					<width>320</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus/>
 					<label>$ADDON[plugin.video.prism 30494]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>9202</onup>
 					<ondown>9205</ondown>
 					<onleft>1000</onleft>
@@ -208,14 +208,14 @@
 					<top>0</top>
 					<width>320</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label>$ADDON[plugin.video.prism 30942]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>9203</onup>
 					<ondown>9206</ondown>
 					<onleft>1000</onleft>
@@ -231,14 +231,14 @@
 					<top>0</top>
 					<width>320</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label>$ADDON[plugin.video.prism 30943]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>9205</onup>
 					<ondown>9204</ondown>
 					<onleft>1000</onleft>
@@ -253,14 +253,14 @@
 					<top>0</top>
 					<width>320</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label>$ADDON[plugin.video.prism 30835]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>9206</onup>
 					<ondown>9001</ondown>
 					<onleft>1000</onleft>
@@ -275,14 +275,14 @@
 					<top>0</top>
 					<width>320</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label>$ADDON[plugin.video.prism 30459]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>9204</onup>
 					<ondown>9201</ondown>
 					<onleft>1000</onleft>
@@ -309,7 +309,7 @@
 				<width>44</width>
 				<height>44</height>
 				<texture border="22">rate_panel.png</texture>
-				<colordiffuse>FFFFBF00</colordiffuse>
+				<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 			</control>
 			<control type="label">
 				<left>20</left>
@@ -317,7 +317,7 @@
 				<width>44</width>
 				<height>44</height>
 				<font>font12</font>
-				<textcolor>FF141414</textcolor>
+				<textcolor>$INFO[Window().Property(accent.text)]</textcolor>
 				<align>center</align>
 				<aligny>center</aligny>
 				<label>[B]1[/B]</label>
@@ -336,14 +336,14 @@
 				<control type="button" id="1001">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label>[B]$INFO[Window().Property(general.sortmethod.1.label.0)][/B]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>1000</onup>
 					<ondown>2000</ondown>
 					<onleft>9100</onleft>
@@ -355,20 +355,20 @@
 					<height>56</height>
 					<aspectratio>keep</aspectratio>
 					<texture>ui_chevron.png</texture>
-					<colordiffuse>FFFFBF00</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.1.label.0)) + String.IsEmpty(Window().Property(general.sortmethod.1.label.0.last))</visible>
 				</control>
 				<control type="button" id="1002">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.1.label.1)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>1000</onup>
 					<ondown>2000</ondown>
 					<onleft>1001</onleft>
@@ -387,14 +387,14 @@
 				<control type="button" id="1003">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.1.label.2)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>1000</onup>
 					<ondown>2000</ondown>
 					<onleft>1002</onleft>
@@ -413,14 +413,14 @@
 				<control type="button" id="1004">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.1.label.3)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>1000</onup>
 					<ondown>2000</ondown>
 					<onleft>1003</onleft>
@@ -439,14 +439,14 @@
 				<control type="button" id="1005">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.1.label.4)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>1000</onup>
 					<ondown>2000</ondown>
 					<onleft>1004</onleft>
@@ -465,14 +465,14 @@
 				<control type="button" id="1006">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.1.label.5)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>1000</onup>
 					<ondown>2000</ondown>
 					<onleft>1005</onleft>
@@ -492,14 +492,14 @@
 					<top>0</top>
 					<width>64</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label></label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>1111</onup>
 					<ondown>2222</ondown>
 					<onleft>1000</onleft>
@@ -512,7 +512,7 @@
 					<width>36</width>
 					<height>36</height>
 					<texture>sort_ascending.png</texture>
-					<colordiffuse>FF141414</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.text)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(general.sortmethod.1.reverse),True) + Control.HasFocus(1111)</visible>
 				</control>
 				<control type="image">
@@ -530,7 +530,7 @@
 					<width>36</width>
 					<height>36</height>
 					<texture>sort_descending.png</texture>
-					<colordiffuse>FF141414</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.text)]</colordiffuse>
 					<visible>!String.IsEqual(Window().Property(general.sortmethod.1.reverse),True) + Control.HasFocus(1111)</visible>
 				</control>
 				<control type="image">
@@ -564,7 +564,7 @@
 				<width>44</width>
 				<height>44</height>
 				<texture border="22">rate_panel.png</texture>
-				<colordiffuse>FFFFBF00</colordiffuse>
+				<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 			</control>
 			<control type="label">
 				<left>20</left>
@@ -572,7 +572,7 @@
 				<width>44</width>
 				<height>44</height>
 				<font>font12</font>
-				<textcolor>FF141414</textcolor>
+				<textcolor>$INFO[Window().Property(accent.text)]</textcolor>
 				<align>center</align>
 				<aligny>center</aligny>
 				<label>[B]2[/B]</label>
@@ -591,14 +591,14 @@
 				<control type="button" id="2001">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label>[B]$INFO[Window().Property(general.sortmethod.2.label.0)][/B]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>1000</onup>
 					<ondown>3000</ondown>
 					<onleft>9100</onleft>
@@ -611,20 +611,20 @@
 					<height>56</height>
 					<aspectratio>keep</aspectratio>
 					<texture>ui_chevron.png</texture>
-					<colordiffuse>FFFFBF00</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.2.label.0)) + String.IsEmpty(Window().Property(general.sortmethod.2.label.0.last))</visible>
 				</control>
 				<control type="button" id="2002">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.2.label.1)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>1000</onup>
 					<ondown>3000</ondown>
 					<onleft>2001</onleft>
@@ -643,14 +643,14 @@
 				<control type="button" id="2003">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.2.label.2)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>1000</onup>
 					<ondown>3000</ondown>
 					<onleft>2002</onleft>
@@ -669,14 +669,14 @@
 				<control type="button" id="2004">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.2.label.3)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>1000</onup>
 					<ondown>3000</ondown>
 					<onleft>2003</onleft>
@@ -695,14 +695,14 @@
 				<control type="button" id="2005">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.2.label.4)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>1000</onup>
 					<ondown>3000</ondown>
 					<onleft>2004</onleft>
@@ -721,14 +721,14 @@
 				<control type="button" id="2006">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.2.label.5)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>1000</onup>
 					<ondown>3000</ondown>
 					<onleft>2005</onleft>
@@ -748,14 +748,14 @@
 					<top>0</top>
 					<width>64</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label></label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>1111</onup>
 					<ondown>3333</ondown>
 					<onleft>2000</onleft>
@@ -768,7 +768,7 @@
 					<width>36</width>
 					<height>36</height>
 					<texture>sort_ascending.png</texture>
-					<colordiffuse>FF141414</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.text)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(general.sortmethod.2.reverse),True) + Control.HasFocus(2222)</visible>
 				</control>
 				<control type="image">
@@ -786,7 +786,7 @@
 					<width>36</width>
 					<height>36</height>
 					<texture>sort_descending.png</texture>
-					<colordiffuse>FF141414</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.text)]</colordiffuse>
 					<visible>!String.IsEqual(Window().Property(general.sortmethod.2.reverse),True) + Control.HasFocus(2222)</visible>
 				</control>
 				<control type="image">
@@ -820,7 +820,7 @@
 				<width>44</width>
 				<height>44</height>
 				<texture border="22">rate_panel.png</texture>
-				<colordiffuse>FFFFBF00</colordiffuse>
+				<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 			</control>
 			<control type="label">
 				<left>20</left>
@@ -828,7 +828,7 @@
 				<width>44</width>
 				<height>44</height>
 				<font>font12</font>
-				<textcolor>FF141414</textcolor>
+				<textcolor>$INFO[Window().Property(accent.text)]</textcolor>
 				<align>center</align>
 				<aligny>center</aligny>
 				<label>[B]3[/B]</label>
@@ -847,14 +847,14 @@
 				<control type="button" id="3001">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label>[B]$INFO[Window().Property(general.sortmethod.3.label.0)][/B]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>2000</onup>
 					<ondown>4000</ondown>
 					<onleft>9100</onleft>
@@ -867,20 +867,20 @@
 					<height>56</height>
 					<aspectratio>keep</aspectratio>
 					<texture>ui_chevron.png</texture>
-					<colordiffuse>FFFFBF00</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.3.label.0)) + String.IsEmpty(Window().Property(general.sortmethod.3.label.0.last))</visible>
 				</control>
 				<control type="button" id="3002">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.3.label.1)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>2000</onup>
 					<ondown>4000</ondown>
 					<onleft>3001</onleft>
@@ -899,14 +899,14 @@
 				<control type="button" id="3003">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.3.label.2)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>2000</onup>
 					<ondown>4000</ondown>
 					<onleft>3002</onleft>
@@ -925,14 +925,14 @@
 				<control type="button" id="3004">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.3.label.3)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>2000</onup>
 					<ondown>4000</ondown>
 					<onleft>3003</onleft>
@@ -951,14 +951,14 @@
 				<control type="button" id="3005">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.3.label.4)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>2000</onup>
 					<ondown>4000</ondown>
 					<onleft>3004</onleft>
@@ -977,14 +977,14 @@
 				<control type="button" id="3006">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.3.label.5)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>2000</onup>
 					<ondown>4000</ondown>
 					<onleft>3005</onleft>
@@ -1004,14 +1004,14 @@
 					<top>0</top>
 					<width>64</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label></label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>2222</onup>
 					<ondown>4444</ondown>
 					<onleft>3000</onleft>
@@ -1024,7 +1024,7 @@
 					<width>36</width>
 					<height>36</height>
 					<texture>sort_ascending.png</texture>
-					<colordiffuse>FF141414</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.text)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(general.sortmethod.3.reverse),True) + Control.HasFocus(3333)</visible>
 				</control>
 				<control type="image">
@@ -1042,7 +1042,7 @@
 					<width>36</width>
 					<height>36</height>
 					<texture>sort_descending.png</texture>
-					<colordiffuse>FF141414</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.text)]</colordiffuse>
 					<visible>!String.IsEqual(Window().Property(general.sortmethod.3.reverse),True) + Control.HasFocus(3333)</visible>
 				</control>
 				<control type="image">
@@ -1076,7 +1076,7 @@
 				<width>44</width>
 				<height>44</height>
 				<texture border="22">rate_panel.png</texture>
-				<colordiffuse>FFFFBF00</colordiffuse>
+				<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 			</control>
 			<control type="label">
 				<left>20</left>
@@ -1084,7 +1084,7 @@
 				<width>44</width>
 				<height>44</height>
 				<font>font12</font>
-				<textcolor>FF141414</textcolor>
+				<textcolor>$INFO[Window().Property(accent.text)]</textcolor>
 				<align>center</align>
 				<aligny>center</aligny>
 				<label>[B]4[/B]</label>
@@ -1103,14 +1103,14 @@
 				<control type="button" id="4001">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label>[B]$INFO[Window().Property(general.sortmethod.4.label.0)][/B]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>3000</onup>
 					<ondown>5000</ondown>
 					<onleft>9100</onleft>
@@ -1123,20 +1123,20 @@
 					<height>56</height>
 					<aspectratio>keep</aspectratio>
 					<texture>ui_chevron.png</texture>
-					<colordiffuse>FFFFBF00</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.4.label.0)) + String.IsEmpty(Window().Property(general.sortmethod.4.label.0.last))</visible>
 				</control>
 				<control type="button" id="4002">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.4.label.1)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>3000</onup>
 					<ondown>5000</ondown>
 					<onleft>4001</onleft>
@@ -1155,14 +1155,14 @@
 				<control type="button" id="4003">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.4.label.2)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>3000</onup>
 					<ondown>5000</ondown>
 					<onleft>4002</onleft>
@@ -1181,14 +1181,14 @@
 				<control type="button" id="4004">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.4.label.3)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>3000</onup>
 					<ondown>5000</ondown>
 					<onleft>4003</onleft>
@@ -1207,14 +1207,14 @@
 				<control type="button" id="4005">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.4.label.4)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>3000</onup>
 					<ondown>5000</ondown>
 					<onleft>4004</onleft>
@@ -1233,14 +1233,14 @@
 				<control type="button" id="4006">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.4.label.5)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>3000</onup>
 					<ondown>5000</ondown>
 					<onleft>4005</onleft>
@@ -1260,14 +1260,14 @@
 					<top>0</top>
 					<width>64</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label></label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>3333</onup>
 					<ondown>5555</ondown>
 					<onleft>4000</onleft>
@@ -1280,7 +1280,7 @@
 					<width>36</width>
 					<height>36</height>
 					<texture>sort_ascending.png</texture>
-					<colordiffuse>FF141414</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.text)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(general.sortmethod.4.reverse),True) + Control.HasFocus(4444)</visible>
 				</control>
 				<control type="image">
@@ -1298,7 +1298,7 @@
 					<width>36</width>
 					<height>36</height>
 					<texture>sort_descending.png</texture>
-					<colordiffuse>FF141414</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.text)]</colordiffuse>
 					<visible>!String.IsEqual(Window().Property(general.sortmethod.4.reverse),True) + Control.HasFocus(4444)</visible>
 				</control>
 				<control type="image">
@@ -1332,7 +1332,7 @@
 				<width>44</width>
 				<height>44</height>
 				<texture border="22">rate_panel.png</texture>
-				<colordiffuse>FFFFBF00</colordiffuse>
+				<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 			</control>
 			<control type="label">
 				<left>20</left>
@@ -1340,7 +1340,7 @@
 				<width>44</width>
 				<height>44</height>
 				<font>font12</font>
-				<textcolor>FF141414</textcolor>
+				<textcolor>$INFO[Window().Property(accent.text)]</textcolor>
 				<align>center</align>
 				<aligny>center</aligny>
 				<label>[B]5[/B]</label>
@@ -1359,14 +1359,14 @@
 				<control type="button" id="5001">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label>[B]$INFO[Window().Property(general.sortmethod.5.label.0)][/B]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>4000</onup>
 					<ondown>6000</ondown>
 					<onleft>9100</onleft>
@@ -1379,20 +1379,20 @@
 					<height>56</height>
 					<aspectratio>keep</aspectratio>
 					<texture>ui_chevron.png</texture>
-					<colordiffuse>FFFFBF00</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.5.label.0)) + String.IsEmpty(Window().Property(general.sortmethod.5.label.0.last))</visible>
 				</control>
 				<control type="button" id="5002">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.5.label.1)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>4000</onup>
 					<ondown>6000</ondown>
 					<onleft>5001</onleft>
@@ -1411,14 +1411,14 @@
 				<control type="button" id="5003">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.5.label.2)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>4000</onup>
 					<ondown>6000</ondown>
 					<onleft>5002</onleft>
@@ -1437,14 +1437,14 @@
 				<control type="button" id="5004">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.5.label.3)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>4000</onup>
 					<ondown>6000</ondown>
 					<onleft>5003</onleft>
@@ -1463,14 +1463,14 @@
 				<control type="button" id="5005">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.5.label.4)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>4000</onup>
 					<ondown>6000</ondown>
 					<onleft>5004</onleft>
@@ -1489,14 +1489,14 @@
 				<control type="button" id="5006">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.5.label.5)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>4000</onup>
 					<ondown>6000</ondown>
 					<onleft>5005</onleft>
@@ -1516,14 +1516,14 @@
 					<top>0</top>
 					<width>64</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label></label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>4444</onup>
 					<ondown>6666</ondown>
 					<onleft>5000</onleft>
@@ -1536,7 +1536,7 @@
 					<width>36</width>
 					<height>36</height>
 					<texture>sort_ascending.png</texture>
-					<colordiffuse>FF141414</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.text)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(general.sortmethod.5.reverse),True) + Control.HasFocus(5555)</visible>
 				</control>
 				<control type="image">
@@ -1554,7 +1554,7 @@
 					<width>36</width>
 					<height>36</height>
 					<texture>sort_descending.png</texture>
-					<colordiffuse>FF141414</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.text)]</colordiffuse>
 					<visible>!String.IsEqual(Window().Property(general.sortmethod.5.reverse),True) + Control.HasFocus(5555)</visible>
 				</control>
 				<control type="image">
@@ -1588,7 +1588,7 @@
 				<width>44</width>
 				<height>44</height>
 				<texture border="22">rate_panel.png</texture>
-				<colordiffuse>FFFFBF00</colordiffuse>
+				<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 			</control>
 			<control type="label">
 				<left>20</left>
@@ -1596,7 +1596,7 @@
 				<width>44</width>
 				<height>44</height>
 				<font>font12</font>
-				<textcolor>FF141414</textcolor>
+				<textcolor>$INFO[Window().Property(accent.text)]</textcolor>
 				<align>center</align>
 				<aligny>center</aligny>
 				<label>[B]6[/B]</label>
@@ -1615,14 +1615,14 @@
 				<control type="button" id="6001">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label>[B]$INFO[Window().Property(general.sortmethod.6.label.0)][/B]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>5000</onup>
 					<ondown>7000</ondown>
 					<onleft>9100</onleft>
@@ -1635,20 +1635,20 @@
 					<height>56</height>
 					<aspectratio>keep</aspectratio>
 					<texture>ui_chevron.png</texture>
-					<colordiffuse>FFFFBF00</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.6.label.0)) + String.IsEmpty(Window().Property(general.sortmethod.6.label.0.last))</visible>
 				</control>
 				<control type="button" id="6002">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.6.label.1)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>5000</onup>
 					<ondown>7000</ondown>
 					<onleft>6001</onleft>
@@ -1667,14 +1667,14 @@
 				<control type="button" id="6003">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.6.label.2)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>5000</onup>
 					<ondown>7000</ondown>
 					<onleft>6002</onleft>
@@ -1693,14 +1693,14 @@
 				<control type="button" id="6004">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.6.label.3)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>5000</onup>
 					<ondown>7000</ondown>
 					<onleft>6003</onleft>
@@ -1719,14 +1719,14 @@
 				<control type="button" id="6005">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.6.label.4)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>5000</onup>
 					<ondown>7000</ondown>
 					<onleft>6004</onleft>
@@ -1745,14 +1745,14 @@
 				<control type="button" id="6006">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.6.label.5)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>5000</onup>
 					<ondown>7000</ondown>
 					<onleft>6005</onleft>
@@ -1772,14 +1772,14 @@
 					<top>0</top>
 					<width>64</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label></label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>5555</onup>
 					<ondown>7777</ondown>
 					<onleft>6000</onleft>
@@ -1792,7 +1792,7 @@
 					<width>36</width>
 					<height>36</height>
 					<texture>sort_ascending.png</texture>
-					<colordiffuse>FF141414</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.text)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(general.sortmethod.6.reverse),True) + Control.HasFocus(6666)</visible>
 				</control>
 				<control type="image">
@@ -1810,7 +1810,7 @@
 					<width>36</width>
 					<height>36</height>
 					<texture>sort_descending.png</texture>
-					<colordiffuse>FF141414</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.text)]</colordiffuse>
 					<visible>!String.IsEqual(Window().Property(general.sortmethod.6.reverse),True) + Control.HasFocus(6666)</visible>
 				</control>
 				<control type="image">
@@ -1844,7 +1844,7 @@
 				<width>44</width>
 				<height>44</height>
 				<texture border="22">rate_panel.png</texture>
-				<colordiffuse>FFFFBF00</colordiffuse>
+				<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 			</control>
 			<control type="label">
 				<left>20</left>
@@ -1852,7 +1852,7 @@
 				<width>44</width>
 				<height>44</height>
 				<font>font12</font>
-				<textcolor>FF141414</textcolor>
+				<textcolor>$INFO[Window().Property(accent.text)]</textcolor>
 				<align>center</align>
 				<aligny>center</aligny>
 				<label>[B]7[/B]</label>
@@ -1871,14 +1871,14 @@
 				<control type="button" id="7001">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label>[B]$INFO[Window().Property(general.sortmethod.7.label.0)][/B]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>6000</onup>
 					<ondown>8000</ondown>
 					<onleft>9100</onleft>
@@ -1891,20 +1891,20 @@
 					<height>56</height>
 					<aspectratio>keep</aspectratio>
 					<texture>ui_chevron.png</texture>
-					<colordiffuse>FFFFBF00</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.7.label.0)) + String.IsEmpty(Window().Property(general.sortmethod.7.label.0.last))</visible>
 				</control>
 				<control type="button" id="7002">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.7.label.1)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>6000</onup>
 					<ondown>8000</ondown>
 					<onleft>7001</onleft>
@@ -1923,14 +1923,14 @@
 				<control type="button" id="7003">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.7.label.2)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>6000</onup>
 					<ondown>8000</ondown>
 					<onleft>7002</onleft>
@@ -1949,14 +1949,14 @@
 				<control type="button" id="7004">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.7.label.3)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>6000</onup>
 					<ondown>8000</ondown>
 					<onleft>7003</onleft>
@@ -1975,14 +1975,14 @@
 				<control type="button" id="7005">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.7.label.4)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>6000</onup>
 					<ondown>8000</ondown>
 					<onleft>7004</onleft>
@@ -2001,14 +2001,14 @@
 				<control type="button" id="7006">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.7.label.5)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>6000</onup>
 					<ondown>8000</ondown>
 					<onleft>7005</onleft>
@@ -2028,14 +2028,14 @@
 					<top>0</top>
 					<width>64</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label></label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>6666</onup>
 					<ondown>8888</ondown>
 					<onleft>7000</onleft>
@@ -2048,7 +2048,7 @@
 					<width>36</width>
 					<height>36</height>
 					<texture>sort_ascending.png</texture>
-					<colordiffuse>FF141414</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.text)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(general.sortmethod.7.reverse),True) + Control.HasFocus(7777)</visible>
 				</control>
 				<control type="image">
@@ -2066,7 +2066,7 @@
 					<width>36</width>
 					<height>36</height>
 					<texture>sort_descending.png</texture>
-					<colordiffuse>FF141414</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.text)]</colordiffuse>
 					<visible>!String.IsEqual(Window().Property(general.sortmethod.7.reverse),True) + Control.HasFocus(7777)</visible>
 				</control>
 				<control type="image">
@@ -2100,7 +2100,7 @@
 				<width>44</width>
 				<height>44</height>
 				<texture border="22">rate_panel.png</texture>
-				<colordiffuse>FFFFBF00</colordiffuse>
+				<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 			</control>
 			<control type="label">
 				<left>20</left>
@@ -2108,7 +2108,7 @@
 				<width>44</width>
 				<height>44</height>
 				<font>font12</font>
-				<textcolor>FF141414</textcolor>
+				<textcolor>$INFO[Window().Property(accent.text)]</textcolor>
 				<align>center</align>
 				<aligny>center</aligny>
 				<label>[B]8[/B]</label>
@@ -2127,14 +2127,14 @@
 				<control type="button" id="8001">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label>[B]$INFO[Window().Property(general.sortmethod.8.label.0)][/B]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>7000</onup>
 					<ondown>1000</ondown>
 					<onleft>9100</onleft>
@@ -2147,20 +2147,20 @@
 					<height>56</height>
 					<aspectratio>keep</aspectratio>
 					<texture>ui_chevron.png</texture>
-					<colordiffuse>FFFFBF00</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 					<visible>!String.IsEmpty(Window().Property(general.sortmethod.8.label.0)) + String.IsEmpty(Window().Property(general.sortmethod.8.label.0.last))</visible>
 				</control>
 				<control type="button" id="8002">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.8.label.1)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>7000</onup>
 					<ondown>1000</ondown>
 					<onleft>8001</onleft>
@@ -2179,14 +2179,14 @@
 				<control type="button" id="8003">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.8.label.2)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>7000</onup>
 					<ondown>1000</ondown>
 					<onleft>8002</onleft>
@@ -2205,14 +2205,14 @@
 				<control type="button" id="8004">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.8.label.3)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>7000</onup>
 					<ondown>1000</ondown>
 					<onleft>8003</onleft>
@@ -2231,14 +2231,14 @@
 				<control type="button" id="8005">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.8.label.4)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>7000</onup>
 					<ondown>1000</ondown>
 					<onleft>8004</onleft>
@@ -2257,14 +2257,14 @@
 				<control type="button" id="8006">
 					<width min="90" max="300">auto</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF2F363B">rate_panel.png</texturenofocus>
 					<label>$INFO[Window().Property(general.sortmethod.8.label.5)]</label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>7000</onup>
 					<ondown>1000</ondown>
 					<onleft>8005</onleft>
@@ -2284,14 +2284,14 @@
 					<top>0</top>
 					<width>64</width>
 					<height>56</height>
-					<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 					<label></label>
 					<font>font12</font>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>CCFFFFFF</textcolor>
-					<focusedcolor>FF141414</focusedcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onup>7777</onup>
 					<ondown>1111</ondown>
 					<onleft>8000</onleft>
@@ -2304,7 +2304,7 @@
 					<width>36</width>
 					<height>36</height>
 					<texture>sort_ascending.png</texture>
-					<colordiffuse>FF141414</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.text)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(general.sortmethod.8.reverse),True) + Control.HasFocus(8888)</visible>
 				</control>
 				<control type="image">
@@ -2322,7 +2322,7 @@
 					<width>36</width>
 					<height>36</height>
 					<texture>sort_descending.png</texture>
-					<colordiffuse>FF141414</colordiffuse>
+					<colordiffuse>$INFO[Window().Property(accent.text)]</colordiffuse>
 					<visible>!String.IsEqual(Window().Property(general.sortmethod.8.reverse),True) + Control.HasFocus(8888)</visible>
 				</control>
 				<control type="image">
@@ -2368,7 +2368,7 @@
 				<showonepage>false</showonepage>
 				<texturesliderbackground colordiffuse="1FFFFFFF">white.png</texturesliderbackground>
 				<texturesliderbar colordiffuse="66FFFFFF">white.png</texturesliderbar>
-				<texturesliderbarfocus colordiffuse="FFFFBF00">white.png</texturesliderbarfocus>
+				<texturesliderbarfocus colordiffuse="$INFO[Window().Property(accent.color)]">white.png</texturesliderbarfocus>
 				<onup condition="Control.IsVisible(9301)">9301</onup>
 				<ondown condition="Control.IsVisible(9301)">9301</ondown>
 				<onleft>1111</onleft>

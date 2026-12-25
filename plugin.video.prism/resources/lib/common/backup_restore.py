@@ -4,6 +4,7 @@ import contextlib
 import gc
 import json
 import os
+import shutil
 import time
 import zipfile
 from io import BytesIO
@@ -158,8 +159,8 @@ def _write_bytes(path: str, data: bytes) -> bool:
     handle = None
     try:
         handle = xbmcvfs.File(path, "wb")
-        handle.write(data)
-        return True
+        # Kodi reports a full disk or unwritable folder as False, not as an exception.
+        return bool(handle.write(data))
     except OSError:
         g.log_stacktrace()
         return False
@@ -169,40 +170,29 @@ def _write_bytes(path: str, data: bytes) -> bool:
                 handle.close()
 
 
-def _ensure_parent_dir(path: str) -> None:
-    parent = os.path.dirname(_normalize_path(path))
-    if parent:
-        xbmcvfs.mkdirs(_normalize_path(parent))
-
-
 def _overwrite_file(dest: str, data: bytes) -> bool:
+    """Swap a local file in one step: when the write fails or the file is locked, the old one stays intact."""
     dest = _normalize_path(dest)
-    _ensure_parent_dir(dest)
-    if xbmcvfs.exists(dest) and not xbmcvfs.delete(dest):
+    temp = f"{dest}.temp"
+    try:
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        with open(temp, "wb") as handle:
+            handle.write(data)
+        os.replace(temp, dest)
+        return True
+    except OSError as exc:
+        g.log(f"Backup import: could not replace {dest}: {exc}", "warning")
+        with contextlib.suppress(OSError):
+            os.remove(temp)
         return False
-    if not _write_bytes(dest, data):
-        return False
-    return xbmcvfs.exists(dest)
 
 
-def _overwrite_file_from_source(src: str, dest: str) -> bool:
-    src = _normalize_path(src)
-    dest = _normalize_path(dest)
-    _ensure_parent_dir(dest)
-    if xbmcvfs.exists(dest) and not xbmcvfs.delete(dest):
-        return False
-    if xbmcvfs.copy(src, dest):
-        return xbmcvfs.exists(dest)
-    payload = _read_bytes(src)
-    if payload is not None:
-        return _write_bytes(dest, payload) and xbmcvfs.exists(dest)
-    return False
-
-
-def _remove_tree(path: str) -> None:
-    path = _normalize_path(path)
-    if xbmcvfs.exists(path):
-        xbmcvfs.rmdir(path, True)
+def _remove_deferred_restore() -> None:
+    """Drop the queued files, manifest first: a leftover manifest would restore old data on every start."""
+    root = _deferred_restore_path()
+    with contextlib.suppress(FileNotFoundError):
+        os.remove(os.path.join(root, DEFERRED_MANIFEST))
+    shutil.rmtree(root, ignore_errors=True)
 
 
 def _open_zip_archive(path: str) -> zipfile.ZipFile:
@@ -258,29 +248,9 @@ def _resolve_member_dest(userdata: str, member: str) -> str | None:
     return tools.validate_path(target)
 
 
-def _is_prism_settings_payload(head: bytes | str) -> bool:
-    if not isinstance(head, str):
-        try:
-            head = head.decode("utf-8", errors="ignore")
-        except Exception:
-            return False
-    return "<settings" in head and 'id="plugin.video.prism"' in head
-
-
-def _is_prism_settings_file(path: str, *, member_name: str | None = None, archive=None) -> bool:
-    if not path and archive is None:
-        return False
-    try:
-        if archive is not None and member_name:
-            head = archive.read(member_name)[:4096]
-        else:
-            payload = _read_bytes(path)
-            if payload is None:
-                return False
-            head = payload[:4096]
-    except (OSError, KeyError, zipfile.BadZipFile):
-        return False
-    return _is_prism_settings_payload(head)
+def _is_prism_settings_payload(payload: bytes | None) -> bool:
+    """Kodi writes no addon id into a profile settings.xml, so look for a Prism-only setting."""
+    return bool(payload) and b"<settings" in payload and b'id="simkl.auth"' in payload
 
 
 def _is_prism_backup_zip(path: str) -> bool:
@@ -297,7 +267,7 @@ def _is_prism_backup_zip(path: str) -> bool:
                 if fmt == LEGACY_BACKUP_FORMAT and manifest.get("addon_id") == g.ADDON_ID:
                     return True
             if "settings.xml" in names:
-                return _is_prism_settings_file(path, member_name="settings.xml", archive=archive)
+                return _is_prism_settings_payload(archive.read("settings.xml"))
     except (OSError, zipfile.BadZipFile, json.JSONDecodeError, KeyError, ValueError):
         return False
     return False
@@ -379,10 +349,7 @@ def _prompt_restart_after_import() -> None:
 
 
 def _queue_deferred_file(filename: str, data: bytes, deferred_files: list[str]) -> bool:
-    deferred_root = _deferred_restore_path()
-    if not xbmcvfs.exists(deferred_root):
-        xbmcvfs.mkdirs(deferred_root)
-    dest = _vfs_join(deferred_root, filename.replace("/", os.sep))
+    dest = _vfs_join(_deferred_restore_path(), filename.replace("/", os.sep))
     if not _overwrite_file(dest, data):
         return False
     if filename not in deferred_files:
@@ -420,12 +387,10 @@ def apply_deferred_db_restore() -> None:
             dest = os.path.join(userdata, rel.replace("/", os.sep))
             if not xbmcvfs.exists(src):
                 continue
-            try:
-                if _overwrite_file_from_source(src, dest):
-                    applied += 1
-                else:
-                    still_failed.append(rel)
-            except OSError:
+            payload = _read_bytes(src)
+            if payload and _overwrite_file(dest, payload):
+                applied += 1
+            else:
                 still_failed.append(rel)
         if still_failed:
             _write_deferred_manifest(still_failed)
@@ -434,11 +399,47 @@ def apply_deferred_db_restore() -> None:
                 "warning",
             )
         else:
-            _remove_tree(deferred_root)
+            _remove_deferred_restore()
         if applied:
             g.log(f"Backup import: applied {applied} deferred file(s) on startup", "info")
     except (OSError, json.JSONDecodeError, TypeError, ValueError):
         g.log_stacktrace()
+
+
+def _write_backup_zip(dest: str, entries: list[tuple[str, str]]) -> bool:
+    try:
+        buffer = BytesIO()
+        arc_names: list[str] = []
+        with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            for full_path, rel_path in entries:
+                payload = _read_bytes(full_path)
+                if payload is None:
+                    g.log(f"Backup export: could not read {rel_path}", "error")
+                    return False
+                archive.writestr(rel_path, payload)
+                arc_names.append(rel_path)
+            archive.writestr(
+                MANIFEST_NAME,
+                json.dumps(_build_backup_manifest(arc_names), indent=2, sort_keys=True),
+            )
+        if not _write_bytes(dest, buffer.getvalue()):
+            return False
+    except OSError:
+        g.log_stacktrace()
+        return False
+    g.log(f"Backup export: wrote {len(arc_names)} file(s) to {dest}", "info")
+    return True
+
+
+def _save_pre_import_backup(userdata: str) -> bool:
+    """Zip the current data beside the addon_data folder. False means: do not import."""
+    entries = _collect_export_entries(userdata)
+    if not entries:
+        return True
+    stamp = time.strftime("%Y-%m-%d_%H%M%S")
+    return _write_backup_zip(
+        _vfs_join(os.path.dirname(userdata), f"{g.ADDON_ID}-pre-import-{stamp}.zip"), entries
+    )
 
 
 def export_backup() -> None:
@@ -467,60 +468,26 @@ def export_backup() -> None:
         xbmcgui.Dialog().ok(g.ADDON_NAME, g.get_language_string(30906))
         return
 
-    try:
-        buffer = BytesIO()
-        arc_names: list[str] = []
-        with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-            for full_path, rel_path in entries:
-                payload = _read_bytes(full_path)
-                if payload is None:
-                    continue
-                archive.writestr(rel_path, payload)
-                arc_names.append(rel_path)
-            archive.writestr(
-                MANIFEST_NAME,
-                json.dumps(_build_backup_manifest(arc_names), indent=2, sort_keys=True),
-            )
-        if not _write_bytes(dest, buffer.getvalue()):
-            xbmcgui.Dialog().ok(g.ADDON_NAME, g.get_language_string(30898))
-            return
-    except OSError:
-        g.log_stacktrace()
+    if not _write_backup_zip(dest, entries):
         xbmcgui.Dialog().ok(g.ADDON_NAME, g.get_language_string(30898))
         return
-
-    g.log(f"Backup export: wrote {len(arc_names)} file(s) to {dest}", "info")
     xbmcgui.Dialog().ok(g.ADDON_NAME, g.get_language_string(30902).format(dest))
 
 
 def _import_settings_xml(source: str) -> None:
-    if not _is_prism_settings_file(source):
+    payload = _read_bytes(source)
+    if not _is_prism_settings_payload(payload):
         xbmcgui.Dialog().ok(g.ADDON_NAME, g.get_language_string(30893))
         return
 
     if not xbmcgui.Dialog().yesno(g.ADDON_NAME, g.get_language_string(30894)):
         return
 
-    userdata_path = tools.validate_path(g.ADDON_USERDATA_PATH)
-    if not xbmcvfs.exists(userdata_path):
-        xbmcvfs.mkdir(userdata_path)
-
-    backup_path = f"{g.SETTINGS_PATH}.bak"
-    if xbmcvfs.exists(g.SETTINGS_PATH):
-        if xbmcvfs.exists(backup_path):
-            xbmcvfs.delete(backup_path)
-        xbmcvfs.copy(g.SETTINGS_PATH, backup_path)
-
-    if xbmcvfs.exists(g.SETTINGS_PATH):
-        xbmcvfs.delete(g.SETTINGS_PATH)
-
-    if xbmcvfs.copy(source, g.SETTINGS_PATH):
-        xbmcgui.Dialog().ok(g.ADDON_NAME, g.get_language_string(30897))
+    if not _save_pre_import_backup(_userdata_path()) or not _overwrite_file(g.SETTINGS_PATH, payload):
+        xbmcgui.Dialog().ok(g.ADDON_NAME, g.get_language_string(30898))
         return
-
-    if xbmcvfs.exists(backup_path):
-        xbmcvfs.copy(backup_path, g.SETTINGS_PATH)
-    xbmcgui.Dialog().ok(g.ADDON_NAME, g.get_language_string(30898))
+    _reload_settings_after_import()
+    xbmcgui.Dialog().ok(g.ADDON_NAME, g.get_language_string(30897))
 
 
 def _import_backup_zip(source: str) -> None:
@@ -537,8 +504,13 @@ def _import_backup_zip(source: str) -> None:
         xbmcvfs.mkdirs(userdata)
 
     _release_userdata_locks()
+    if not _save_pre_import_backup(userdata):
+        xbmcgui.Dialog().ok(g.ADDON_NAME, g.get_language_string(30898))
+        return
+    _remove_deferred_restore()
 
     restored = 0
+    failed = 0
     deferred_files: list[str] = []
     try:
         with _open_zip_archive(source) as archive:
@@ -562,6 +534,7 @@ def _import_backup_zip(source: str) -> None:
                     g.log(f"Backup import: deferred locked DB file {basename}", "warning")
                     restored += 1
                 else:
+                    failed += 1
                     g.log(f"Backup import: failed to restore {member}", "warning")
     except (OSError, zipfile.BadZipFile, ValueError):
         g.log_stacktrace()
@@ -577,6 +550,8 @@ def _import_backup_zip(source: str) -> None:
 
     g.log(f"Backup import: restored {restored} file(s)", "info")
     _reload_settings_after_import()
+    if failed:
+        xbmcgui.Dialog().ok(g.ADDON_NAME, g.get_language_string(31533).format(failed))
     _prompt_restart_after_import()
 
 

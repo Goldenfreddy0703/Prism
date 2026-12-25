@@ -69,7 +69,7 @@
 			<textcolor>CCFFFFFF</textcolor>
 			<align>center</align>
 			<aligny>center</aligny>
-			<label>[B][COLOR FFFFBF00]S$INFO[Window().Property(item.info.season)] · E$INFO[Window().Property(item.info.episode)][/COLOR][/B]    $INFO[Window().Property(item.info.title)]</label>
+			<label>[B][COLOR $INFO[Window().Property(accent.color)]]S$INFO[Window().Property(item.info.season)] · E$INFO[Window().Property(item.info.episode)][/COLOR][/B]    $INFO[Window().Property(item.info.title)]</label>
 			<visible>!String.IsEmpty(Window().Property(item.info.tvshowtitle)) + !String.IsEmpty(Window().Property(item.info.episode))</visible>
 		</control>
 		<control type="label">
@@ -96,7 +96,7 @@
 				<width>88</width>
 				<height>88</height>
 				<texture>ui_spinner.png</texture>
-				<colordiffuse>FFFFBF00</colordiffuse>
+				<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
 				<animation effect="rotate" start="360" end="0" center="auto" time="1000" loop="true" condition="true">Conditional</animation>
 			</control>
 			<control type="label">
@@ -146,7 +146,7 @@
 				<height>8</height>
 				<texturebg colordiffuse="33FFFFFF">white.png</texturebg>
 				<lefttexture/>
-				<midtexture colordiffuse="FFFFBF00">white.png</midtexture>
+				<midtexture colordiffuse="$INFO[Window().Property(accent.color)]">white.png</midtexture>
 				<righttexture/>
 				<overlaytexture/>
 				<reveal>true</reveal>
@@ -186,7 +186,7 @@
 						<width>200</width>
 						<height>60</height>
 						<font>font45</font>
-						<textcolor>FFFFBF00</textcolor>
+						<textcolor>$INFO[Window().Property(accent.color)]</textcolor>
 						<align>left</align>
 						<aligny>center</aligny>
 						<label>[B]$INFO[Window().Property(totals_4K)][/B]</label>
@@ -383,7 +383,7 @@
 						<width>80</width>
 						<height>36</height>
 						<font>font12</font>
-						<textcolor>FFFFBF00</textcolor>
+						<textcolor>$INFO[Window().Property(accent.color)]</textcolor>
 						<align>right</align>
 						<aligny>center</aligny>
 						<label>[B]$INFO[Window().Property(torrents_total)][/B]</label>
@@ -506,7 +506,7 @@
 						<width>80</width>
 						<height>36</height>
 						<font>font12</font>
-						<textcolor>FFFFBF00</textcolor>
+						<textcolor>$INFO[Window().Property(accent.color)]</textcolor>
 						<align>right</align>
 						<aligny>center</aligny>
 						<label>[B]$INFO[Window().Property(torrentsCached_total)][/B]</label>
@@ -629,7 +629,7 @@
 						<width>80</width>
 						<height>36</height>
 						<font>font12</font>
-						<textcolor>FFFFBF00</textcolor>
+						<textcolor>$INFO[Window().Property(accent.color)]</textcolor>
 						<align>right</align>
 						<aligny>center</aligny>
 						<label>[B]$INFO[Window().Property(hosters_total)][/B]</label>
@@ -752,7 +752,7 @@
 						<width>80</width>
 						<height>36</height>
 						<font>font12</font>
-						<textcolor>FFFFBF00</textcolor>
+						<textcolor>$INFO[Window().Property(accent.color)]</textcolor>
 						<align>right</align>
 						<aligny>center</aligny>
 						<label>[B]$INFO[Window().Property(cloudFiles_total)][/B]</label>
@@ -875,7 +875,7 @@
 						<width>80</width>
 						<height>36</height>
 						<font>font12</font>
-						<textcolor>FFFFBF00</textcolor>
+						<textcolor>$INFO[Window().Property(accent.color)]</textcolor>
 						<align>right</align>
 						<aligny>center</aligny>
 						<label>[B]$INFO[Window().Property(adaptiveSources_total)][/B]</label>
@@ -998,7 +998,7 @@
 						<width>80</width>
 						<height>36</height>
 						<font>font12</font>
-						<textcolor>FFFFBF00</textcolor>
+						<textcolor>$INFO[Window().Property(accent.color)]</textcolor>
 						<align>right</align>
 						<aligny>center</aligny>
 						<label>[B]$INFO[Window().Property(directSources_total)][/B]</label>

@@ -28,14 +28,14 @@
 			<control type="button" id="3001">
 				<width min="110" max="560">auto</width>
 				<height>48</height>
-				<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+				<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 				<texturenofocus border="22" colordiffuse="E6171B1E">rate_panel.png</texturenofocus>
 				<label>[B]$INFO[Window().Property(skip.label)][/B]</label>
 				<font>font12</font>
 				<align>center</align>
 				<aligny>center</aligny>
 				<textcolor>FFFFFFFF</textcolor>
-				<focusedcolor>FF141414</focusedcolor>
+				<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 				<onup>3001</onup>
 				<ondown>3001</ondown>
 				<onleft>3002</onleft>
@@ -45,14 +45,14 @@
 			<control type="button" id="3002">
 				<width min="110" max="560">auto</width>
 				<height>48</height>
-				<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+				<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 				<texturenofocus border="22" colordiffuse="E6171B1E">rate_panel.png</texturenofocus>
 				<label>$ADDON[plugin.video.prism 30459]</label>
 				<font>font12</font>
 				<align>center</align>
 				<aligny>center</aligny>
 				<textcolor>FFFFFFFF</textcolor>
-				<focusedcolor>FF141414</focusedcolor>
+				<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 				<onup>3002</onup>
 				<ondown>3002</ondown>
 				<onleft>3001</onleft>

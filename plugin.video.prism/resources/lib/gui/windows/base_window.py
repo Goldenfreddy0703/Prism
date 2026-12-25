@@ -6,6 +6,7 @@ import xbmcgui
 
 from resources.lib.common import tools
 from resources.lib.database.skinManager import SkinManager
+from resources.lib.gui.accent import set_accent_properties
 from resources.lib.modules.globals import g
 from resources.lib.modules.providers.install_manager import ProviderInstallManager
 
@@ -30,6 +31,7 @@ class BaseWindow(xbmcgui.WindowXMLDialog):
         self.setProperty('prism.logo', g.DEFAULT_LOGO)
         self.setProperty('prism.fanart', g.DEFAULT_FANART)
         self.setProperty('settings.color', g.get_user_text_color())
+        set_accent_properties(self)
         self.setProperty('test.pattern', f"{g.IMAGES_PATH}test_pattern.png")
         self.setProperty('skin.dir', SkinManager().confirm_skin_path(xml_file)[1])
 

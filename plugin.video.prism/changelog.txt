@@ -1,3 +1,20 @@
+Changelog 5.0.98
+
+[NEW] Highlight color — the color you pick in Prism's settings is now used in all Prism Default windows: buttons, selected rows, progress bars and scrollbars. No color picked? It stays Simkl yellow. Themes for a Kodi skin keep using your skin's own color
+
+[IMPROVEMENT] Source select and manual caching — the rows are smaller so more sources fit on the screen, and each quality has its own color (4K, 1080p, 720p, SD)
+
+[BUG] Simkl — signing in again with the same account now syncs your library right away
+
+[BUG] Import Backup — an old database could be put back every time Kodi started, which undid newer changes. It is now restored only once
+
+[BUG] Import Backup — a settings.xml file is no longer refused
+
+[IMPROVEMENT] Import Backup — your current data is first saved as a zip in Kodi's addon_data folder, and a file that can't be restored keeps its old version. These zips and your own backups contain your logins, so don't share them
+
+[BUG] Export Backup — no longer says the backup is saved when it could not be written
+
+
 Changelog 5.0.97
 
 [BUG] Cloud and local files — episodes of another season no longer show up, also when the files don't name a season or one pack holds several seasons (Psycho-Pass, KonoSuba) (#44)

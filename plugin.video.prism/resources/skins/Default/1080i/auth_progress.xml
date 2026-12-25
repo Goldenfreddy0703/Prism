@@ -89,7 +89,7 @@
 				<height>8</height>
 				<texturebg colordiffuse="33FFFFFF">white.png</texturebg>
 				<lefttexture/>
-				<midtexture colordiffuse="FFFFBF00">white.png</midtexture>
+				<midtexture colordiffuse="$INFO[Window().Property(accent.color)]">white.png</midtexture>
 				<righttexture/>
 				<overlaytexture/>
 				<reveal>true</reveal>
@@ -99,14 +99,14 @@
 				<top>730</top>
 				<width>240</width>
 				<height>60</height>
-				<texturefocus border="22" colordiffuse="FFFFBF00">rate_panel.png</texturefocus>
+				<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 				<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 				<label>$ADDON[plugin.video.prism 30070]</label>
 				<font>font12</font>
 				<align>center</align>
 				<aligny>center</aligny>
 				<textcolor>CCFFFFFF</textcolor>
-				<focusedcolor>FF141414</focusedcolor>
+				<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 			</control>
 		</control>
 	</controls>
