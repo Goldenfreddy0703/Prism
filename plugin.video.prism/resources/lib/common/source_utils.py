@@ -530,6 +530,9 @@ def check_episode_title_match(show_titles, release_title, simple_info):
     return False
 
 
+_FOLDER_ORDER = re.compile(r"(^|[/\\])\s*\d{1,3}\.\s+(?=[^/\\]*[/\\])")  # "02. Kizumonogatari/" is not episode 2
+
+
 def build_cloud_match_title(item: dict) -> str:
     """Combine cloud folder/path/filename for matching (TorBox, Offcloud, etc.)."""
     if not isinstance(item, dict):
@@ -538,7 +541,7 @@ def build_cloud_match_title(item: dict) -> str:
     for key in ("folder_name", "name", "path", "release_title", "short_name"):
         value = item.get(key)
         if isinstance(value, str) and value.strip():
-            parts.append(value.strip())
+            parts.append(_FOLDER_ORDER.sub(r"\1", value.strip()))
     return clean_title(" ".join(parts))
 
 
@@ -565,7 +568,7 @@ def build_cloud_path_parts(item: dict) -> list[str]:
         item.get("folder_name"),
     ):
         if isinstance(value, str):
-            segments = [segment.strip() for segment in value.replace("\\", "/").split("/")]
+            segments = [segment.strip() for segment in _FOLDER_ORDER.sub(r"\1", value).replace("\\", "/").split("/")]
             parts.extend(segment for segment in reversed(segments) if segment and segment not in parts)
     return parts
 
@@ -638,6 +641,8 @@ def _filter_anime_pack_files_for_playback(folder_details: list[dict], args: dict
     filtered: list[dict] = []
     for row in folder_details:
         path = row.get("path") if isinstance(row, dict) else ""
+        if not specials_playback and _HALF_EPISODE.search(str(path or "").rsplit("/", 1)[-1]):
+            continue
         if _anime_pack_junk_for_auto_pick(str(path or ""), specials_playback=specials_playback):
             continue
         filtered.append(row)
@@ -1038,6 +1043,10 @@ _SEASON_MARKER = re.compile(r"\b(?:season ?|s)0*(\d{1,2})\b|\b(\d{1,2})(?:st|nd|
 _TITLE_NUMBERS = {"ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, **{str(n): n for n in range(2, 10)}}
 _TITLE_NUMBER_END = re.compile(rf" (?:{'|'.join(_TITLE_NUMBERS)})$")
 _DASH_EPISODE = re.compile(r"\s-\s?(\d{1,4})(?:v\d)?(?=[\s\[(.]|$)", re.IGNORECASE)
+_HALF_EPISODE = re.compile(r"\s-\s?\d{1,4}\.5(?=[\s\[(.]|$)")  # recap "Show - 06.5"
+_PART_WORDS = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+_TITLED_PART = re.compile(rf"(.*[a-z].*) part (\d{{1,2}}|{'|'.join(_PART_WORDS)})$")
+_PART_NUMBER = re.compile(r"\bpart \d{1,2}\b")
 _BARE_EPISODE = re.compile(  # "07 - Title.mkv", "[07] Title.mkv", "Episode 7.mkv"; not "05-06", "720p", "3.5"
     r"\s*\[?(?:e|ep|episode)?[\s.\-]*(\d{1,4})(?:v\d)?(?!-\d|\.\d)(?=[\s\-.\]]|$)", re.IGNORECASE
 )
@@ -1045,6 +1054,11 @@ _EXTRAS_FOLDERS = frozenset(
     ("extra", "extras", "nc", "bonus", "featurettes", "behind the scenes", "deleted scenes", "interviews", "trailers",
      "previews", "sample", "samples", "ost", "specials")
 )
+
+
+_LEADING_TAGS = re.compile(r"^(?:\s*[\[(][^\])]*[\])])+")  # "[Group] "
+_NAME_END = re.compile(r"\s-\s|[\s.]s?\d|^s?\d", re.IGNORECASE)  # the name of a file ends at its number
+_NAMELESS_WORDS = _GENERIC_TITLE_TOKENS | _EXTRAS_FOLDERS | {"episode", "episodes", "disc", "disk", "vol", "volume"}
 
 
 @functools.lru_cache(maxsize=64)
@@ -1064,6 +1078,55 @@ def _season_titles(titles: tuple) -> tuple:
             every.update((name, base))
     every, series = ({name for name in names if len(name) >= 3} for names in (every, series))
     return tuple(sorted(every, key=len, reverse=True)), frozenset(series)
+
+
+def _seasons_in_name(text: str, simple_info: dict) -> set[int]:
+    """Seasons a cleaned name states. "Off & Monster Season - 04" is episode 4 of a show called "... Season"."""
+    for title in map(clean_title, _show_titles_from_simple_info(simple_info)):
+        if title.endswith(" season") and not _SEASON_MARKER.search(title):
+            text = re.sub(rf"(?<![a-z0-9]){re.escape(title)}(?= \d)", " ", text)
+    return {int(a or b) for a, b in _SEASON_MARKER.findall(text)}
+
+
+def _names_another_show(path_parts: list[str], simple_info: dict) -> bool:
+    """
+    True for "Koyomimonogatari/Koyomimonogatari 04.mkv" in a collection whose outer folder also lists the requested
+    show: neither the file nor its nearest named folder is that show.
+    """
+    stem = _LEADING_TAGS.sub("", os.path.splitext(path_parts[0])[0].replace("_", " "))
+    name = clean_title(_NAME_END.split(stem, maxsplit=1)[0])
+    titles = [clean_title(title) for title in _show_titles_from_simple_info(simple_info)]
+
+    def words(text):
+        return {word for word in text.split() if len(word) >= 3 and word not in _NAMELESS_WORDS}
+
+    own_words = words(name)
+    if not own_words or _release_show_title_loose(clean_title(path_parts[0]), simple_info):
+        return False
+    if any(_similar_words(a, b) for title in titles for a in words(title) for b in own_words):
+        return False  # a short form such as "Kaguya - 05"
+    for part in path_parts[1:]:
+        folder = clean_title(_LEADING_TAGS.sub("", part))
+        if words(_SEASON_MARKER.sub(" ", folder)):
+            return not any(_title_in_text(title, folder) for title in titles)
+    return False
+
+
+def _titled_part(title: str) -> tuple[frozenset, int] | None:
+    """Words and number of "Hitagi Crab, Part 1" or "Nadeko Draw, Part One"."""
+    match = _TITLED_PART.match(clean_title(title))
+    if not match:
+        return None
+    number = match.group(2)
+    return frozenset(match.group(1).split()), int(number) if number.isdigit() else _PART_WORDS.index(number) + 1
+
+
+def _other_titled_part(file_name: str, simple_info: dict) -> bool:
+    """True for "02 - Ougi Formula, Part 2.mkv" when the episode is "Sodachi Riddle, Part 1", whatever its number."""
+    pieces = os.path.splitext(file_name)[0].split(" - ")
+    wanted = _titled_part(simple_info.get("episode_title") or "")
+    found = _titled_part(pieces[-1]) if len(pieces) > 1 else None
+    return bool(wanted and found) and (wanted[1] != found[1] or wanted[0].isdisjoint(found[0]))
 
 
 def _bare_episode_number(file_name: str, simple_info: dict) -> int | None:
@@ -1134,7 +1197,7 @@ def _season_conflict(path_parts: list[str], simple_info: dict) -> bool:
     bare_number = _bare_episode_number(path_parts[0], simple_info) is not None
     for index, part in enumerate(path_parts):
         text = _strip_release_number_noise(part)
-        found = {int(a or b) for a, b in _SEASON_MARKER.findall(text)}
+        found = _seasons_in_name(text, simple_info)
         if found:
             return found.isdisjoint(requested)
         title = next((name for name in every if _title_in_text(name, text)), None)
@@ -1247,9 +1310,11 @@ def cloud_loose_episode_match(
             number_title, menu_episode, simple_info
         ):
             return True
-        if menu_episode and _release_matches_anime_pack_episode_token(
-            _without_season_titles(_strip_release_number_noise(number_title), simple_info), menu_episode
-        ):
+        token_title = _without_season_titles(_strip_release_number_noise(number_title), simple_info)
+        without_part = _PART_NUMBER.sub(" ", token_title)  # "03 - Mayoi Snail, Part 1" is episode 3
+        if re.search(r"\d", without_part):
+            token_title = without_part
+        if menu_episode and _release_matches_anime_pack_episode_token(token_title, menu_episode):
             parsed = _parse_anime_pack_episode_index(number_title, simple_info)
             if parsed is not None:
                 return parsed == _menu_episode_int(simple_info)
@@ -1295,9 +1360,14 @@ def cloud_episode_item_matches(
     if (
         simple_info.get("isanime")
         and _menu_season_int(simple_info)
-        and _anime_pack_junk_for_auto_pick(file_title_clean, specials_playback=False)
+        and (
+            _anime_pack_junk_for_auto_pick(file_title_clean, specials_playback=False)  # NCOP, NCED, menus
+            or _HALF_EPISODE.search(path_parts[0])
+            or _other_titled_part(path_parts[0], simple_info)
+            or _names_another_show(path_parts, simple_info)
+        )
     ):
-        return False  # NCOP, NCED, menus
+        return False
     if (
         _menu_season_int(simple_info)
         and not _explicit_season_episode_pairs(path_parts[0])
@@ -1808,6 +1878,11 @@ def get_best_episode_match_cloud(dict_key, dictionary_list, item_information, si
 
     menu_season = _menu_season_int(simple_info)
     if simple_info.get("isanime") and menu_season is not None and menu_season > 0:
+        dictionary_list = [
+            item
+            for item in dictionary_list
+            if not _other_titled_part(str(item.get(dict_key) or "").rsplit("/", 1)[-1], simple_info)
+        ] or dictionary_list
         indexed = _pick_anime_pack_file_by_menu_episode(dict_key, dictionary_list, simple_info)
         if indexed is not None:
             return indexed

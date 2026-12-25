@@ -1,3 +1,14 @@
+Changelog 5.0.99
+
+[BUG] Cloud and local files — a collection with several shows of one series no longer mixes them up: Bakemonogatari only lists its own episodes, not those of Nisemonogatari or the Kizumonogatari films (#44)
+
+[BUG] Cloud and local files — "Part 1" in an episode title and the number in front of a folder ("02. Kizumonogatari") are no longer read as the episode (#44)
+
+[BUG] Anime — shows with a title that ends in "Season" are found again in your cloud, such as "Monogatari Series: Off & Monster Season - 04" (#44)
+
+[BUG] Anime packs — the right file now plays when the pack numbers its episodes differently than Simkl but has the same "Part" titles (Owarimonogatari), and a recap such as 06.5 no longer plays as episode 6
+
+
 Changelog 5.0.98
 
 [NEW] Highlight color — the color you pick in Prism's settings is now used in all Prism Default windows: buttons, selected rows, progress bars and scrollbars. No color picked? It stays Simkl yellow. Themes for a Kodi skin keep using your skin's own color

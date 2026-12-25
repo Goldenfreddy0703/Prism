@@ -241,6 +241,24 @@ def test_cloud_issue_44() -> None:
     assert matches(show("86", [], 1, 4), "86", "86 - 04.mkv")
     assert not matches(show("\u846c\u9001", [], 1, 5), "Bleach", "Bleach - 05.mkv"), "no usable title"
 
+    # Third report: one collection with every Monogatari show, its name lists three of them.
+    pack = "Monogatari Series Collection v2.5 [BDRip 1080p FLAC] | Bakemonogatari Kizumonogatari Nisemonogatari"
+    bake = {n: show("Bakemonogatari", ["Ghostory"], 1, n) for n in (1, 2, 3)}
+    assert matches(bake[3], pack, "01. Bakemonogatari/Bakemonogatari 03 - Mayoi Snail, Part 1.mkv")
+    assert not matches(bake[1], pack, "01. Bakemonogatari/Bakemonogatari 03 - Mayoi Snail, Part 1.mkv"), "Part 1"
+    assert not matches(bake[1], pack, "03. Nisemonogatari/Nisemonogatari 01 - Karen Bee, Part 1.mkv"), "other show"
+    assert not matches(bake[2], pack, "02. Kizumonogatari/Kizumonogatari II - Nekketsu-hen.mkv"), "folder order"
+    off_name = "[MTBB] Monogatari Series Off & Monster Season"
+    for season in (1, 6):
+        off = {n: show("Monogatari Series: Off & Monster Season", ["Monogatari: OMS"], season, n) for n in (4, 6)}
+        assert matches(off[4], "[MTBB] Monogatari Series Off", f"{off_name} - 04 (BD 1080p) [76226CBC].mkv"), "Season - 04"
+        assert not matches(off[6], "", f"{off_name} - 06.5 (BD 1080p) [FF80C81F].mkv"), "recap"
+        assert not matches(off[4], pack, "12. Koyomimonogatari/Koyomimonogatari 04 - Koyomi Water.mkv"), "other show"
+    owari = {**show("Owarimonogatari", [], 1, 2), "episode_title": "Sodachi Riddle, Part 1"}
+    assert matches(owari, pack, "13. Owarimonogatari/Owarimonogatari 03 - Sodachi Riddle, Part 1.mkv"), "title beats number"
+    assert not matches(owari, pack, "13. Owarimonogatari/Owarimonogatari 02 - Ougi Formula, Part 2.mkv")
+    assert matches(show("Kaguya-sama: Love is War", [], 1, 5), "Pack/Kaguya-sama Love is War", "Kaguya - 05.mkv"), "short form"
+
 
 def main() -> None:
     test_cloud_issue_44()
