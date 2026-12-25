@@ -167,6 +167,7 @@ def test_cloud_issue_44() -> None:
             season_regex=source_utils.get_filter_season_pack_fn(info),
             simple_info=info,
             file_title=source_utils.build_cloud_file_title(item),
+            path_parts=source_utils.build_cloud_path_parts(item),
         )
 
     def show(title, aliases, season, episode, anime=True):
@@ -193,9 +194,51 @@ def test_cloud_issue_44() -> None:
     assert matches(mahouka, "", "Mahouka Kokou no Retousei S3 - 01.mkv"), "typos"
     assert not matches(mahouka, "", "Mahouka Koukou no Yuutousei - 01.mkv"), "spin-off"
 
+    # Real files from the second report: checksums, "v2", "S2", extras and one pack with two seasons.
+    psycho_pack = "[SCY] Psycho-Pass (BD 1080p Hi10 FLAC) [Dual-Audio]"
+    first = show("Psycho-Pass", ["PSYCHO-PASS"], 1, 8)
+    assert matches(first, psycho_pack, "[SCY] Psycho-Pass - 08 (BD 1080p Hi10 FLAC) [275F0EDE].mkv")
+    assert not matches(first, psycho_pack, "[SCY] Psycho-Pass - 16 (BD 1080p Hi10 FLAC) [69BF6CD8].mkv"), "checksum"
+    movie = "[SCY] Psycho-Pass - The Movie v2 (BD 1080p Hi10 FLAC) [3E2DF104].mkv"
+    assert not matches(show("Psycho-Pass", [], 1, 2), "", movie), "v2 is not episode 2"
+    assert not matches(psycho, psycho_pack, "[SCY] Psycho-Pass - 05 (BD 1080p Hi10 FLAC) [9371E2E6].mkv"), "season 1"
+
+    kono_pack = "[KH] Kono Subarashii Sekai ni Shukufuku wo! S1+S2+OVAs (BD 1080p) [Dual-Audio]"
+    kono_title = "[KH] Kono Subarashii Sekai ni Shukufuku wo!"
+    kono_one = f"{kono_pack}/{kono_title} S1"
+    kono_two = f"{kono_pack}/{kono_title} S2"
+    for season, own, other in ((1, kono_one, kono_two), (2, kono_two, kono_one)):
+        title = "Kono Subarashii Sekai ni Shukufuku wo!" + (" 2" if season == 2 else "")
+        kono = show(title, [], season, 2)
+        own_name, other_name = (kono_title, f"{kono_title} 2") if season == 1 else (f"{kono_title} 2", kono_title)
+        assert matches(kono, kono_pack, f"{own}/{own_name} - 02 - An Explosion!.mkv")
+        assert not matches(kono, kono_pack, f"{other}/{other_name} - 02 - An Explosion!.mkv"), "other season"
+        for folder, name in ((kono_one, kono_title), (kono_two, f"{kono_title} 2")):
+            assert not matches(kono, kono_pack, f"{folder}/{name} - OVA - Work Of Art!.mkv"), "OVA"
+            assert not matches(kono, kono_pack, f"{folder}/Extras/NC/NCED.mkv"), "extras"
+
+    kef_pack = "[kef] Kaguya-sama ~Love is War~ S2 (BD 1080p HEVC FLAC AAC) [Dual-Audio]"
+    kaguya = {n: show("Kaguya-sama: Love is War Season 2", [], 2, n) for n in (1, 2, 4)}
+    assert matches(kaguya[2], kef_pack, "[kef] Kaguya-sama ~Love is War~ S2 - 02 [223F58F2].mkv")
+    assert not matches(kaguya[2], kef_pack, "[kef] Kaguya-sama ~Love is War~ S2 - 11 [62AEB697].mkv"), "S2 is no episode"
+    assert not matches(kaguya[4], kef_pack, "[kef] Kaguya-sama ~Love is War~ S2 - 07 [4523F2A4].mkv"), "checksum"
+    assert not matches(kaguya[1], kef_pack, "NC/[kef] Kaguya-sama ~Love is War~ S2 - NCED v1.mkv"), "NCED"
+
     office = show("The Office", [], 3, 7, anime=False)
     assert matches(office, "The Office/Season 3", "3x07 Branch Closing.mkv")
     assert not matches(office, "The Office/Season 3", "3x08.mkv")
+
+    # The folders name the show and season, the file only the episode.
+    assert matches(office, "TV/The Office (2005)/Season 3", "07 - Branch Closing.mkv")
+    assert matches(office, "The Office/S03", "Episode 7.mkv")
+    assert not matches(office, "The Office/Season 3", "08 - Chapter 7.mkv")
+    assert not matches(office, "The Office/Season 2", "07.mkv")
+    assert not matches(office, "The Office/Season 3/Featurettes", "07 - Deleted Scenes.mkv")
+    assert not matches(show("Lost", [], 3, 7, anime=False), "Lost in Space/Season 3", "07.mkv")
+    assert matches(psycho, "Psycho-Pass/Season 3", "05 - Rule 3.mkv")
+    assert not matches(psycho, "Psycho-Pass/Season 3", "03 - Rule 5.mkv")
+    assert not matches(psycho, "Psycho-Pass", "05.mkv"), "no season is season 1"
+    assert matches(show("86", [], 1, 4), "86", "86 - 04.mkv")
     assert not matches(show("\u846c\u9001", [], 1, 5), "Bleach", "Bleach - 05.mkv"), "no usable title"
 
 

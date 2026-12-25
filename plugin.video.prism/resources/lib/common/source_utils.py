@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import contextlib
 import functools
+import os
 import re
 import string
 import unicodedata
@@ -26,6 +27,7 @@ exclusions = ["soundtrack", "gesproken"]
 _APOSTROPHE_SUBS = re.compile(r"\\'s|'s|&#039;s| 039 s")
 _SEPARATORS = re.compile(r'[:|/,!?()"[\]\-\\_.{}]|(?<![:|/,!?()"[\]\-\\_.{}\s]dd)\+')
 _WHITESPACE = re.compile(r'\s+')
+_CHECKSUM_TAG = re.compile(r"\[[0-9a-f]{8}\]", re.IGNORECASE)  # "[03DB6B00]" is no episode or resolution
 _SINGLE_QUOTE = re.compile(r"['`]")
 _AMPERSAND = re.compile(r'&#038;|&amp;|&')
 _EPISODE_NUMBERS = re.compile(r'.*((?:s\d+ ?e\d+ )|(?:season ?\d+ ?(?:episode|ep) ?\d+)|(?: \d+ ?x ?\d+ ))')
@@ -44,7 +46,7 @@ def get_quality(release_title):
     :param release_title: sources release title
     :return: stringed resolution
     """
-    release_title = release_title.lower()
+    release_title = _CHECKSUM_TAG.sub(" ", release_title.lower())
 
     if any(q in release_title for q in ["720", "72o"]):
         return "720p"
@@ -554,6 +556,20 @@ def build_cloud_file_title(item: dict) -> str:
     return ""
 
 
+def build_cloud_path_parts(item: dict) -> list[str]:
+    """The uncleaned file name, then its folders from the nearest to the outermost."""
+    parts: list[str] = []
+    for value in (
+        next((v for v in map(item.get, ("name", "release_title", "short_name")) if isinstance(v, str) and v.strip()), ""),
+        item.get("path"),
+        item.get("folder_name"),
+    ):
+        if isinstance(value, str):
+            segments = [segment.strip() for segment in value.replace("\\", "/").split("/")]
+            parts.extend(segment for segment in reversed(segments) if segment and segment not in parts)
+    return parts
+
+
 def build_torrent_match_title(file_item: dict) -> str:
     """Combine torrent file path segments for episode matching inside season packs."""
     if not isinstance(file_item, dict):
@@ -915,7 +931,7 @@ def _release_matches_anime_pack_episode_token(release_title: str, episode: str) 
     ep_fill3 = str(episode).zfill(3)
     for ep_token in (ep_fill3, ep_fill, ep_int):
         if re.search(
-            rf"(?<![0-9]){re.escape(ep_token)}(?![0-9])(?:[\s\.\[\]_\)]|$)",
+            rf"(?<![a-z0-9])(?:e|ep|episode)?{re.escape(ep_token)}(?:\s|$)",
             haystack,
         ):
             return True
@@ -967,16 +983,19 @@ def _release_matches_specials_menu_episode(release_title: str, episode: str) -> 
 _RELEASE_RESOLUTION_NOISE = re.compile(r"\b(?:2160|1440|1080|720|576|480)p\b|\b(?:4|8)k\b", re.IGNORECASE)
 _RELEASE_AUDIO_CHANNEL_NOISE = re.compile(r"\b(?:2 0|5 1|7 1)(?: ?ch)?\b|\b(?:2|6|8)ch\b", re.IGNORECASE)
 _RELEASE_SIZE_NOISE = re.compile(r"\b\d+(?: \d+)? ?(?:gb|mb|kib|mib|gib)\b", re.IGNORECASE)
+_RELEASE_TAG_NOISE = re.compile(r"\b(?=[a-f]*\d)[0-9a-f]{8}\b|(?:\b|(?<=\d))v\d\b")  # checksum; "v2", "05v2"
 _EXPLICIT_SEASON_EPISODE = re.compile(r"s0*(\d{1,2}) ?((?:e0*\d{1,4})+)(?!\d)", re.IGNORECASE)
 _EXPLICIT_X_EPISODE = re.compile(r"(?<!\d)(\d{1,2}) ?x ?(?!26[456])0*(\d{1,4})(?!\d)", re.IGNORECASE)  # not "S2 x265"
 
 
+@functools.lru_cache(maxsize=4096)
 def _strip_release_number_noise(release_title: str) -> str:
     """Drop resolution, audio-channel, and size tags so they are not read as episode numbers."""
     text = clean_title(release_title)
     text = _RELEASE_RESOLUTION_NOISE.sub(" ", text)
     text = _RELEASE_AUDIO_CHANNEL_NOISE.sub(" ", text)
     text = _RELEASE_SIZE_NOISE.sub(" ", text)
+    text = _RELEASE_TAG_NOISE.sub(" ", text)
     return _WHITESPACE.sub(" ", text).strip()
 
 
@@ -1016,16 +1035,125 @@ def _explicit_coordinates_conflict(release_title: str, simple_info: dict) -> boo
 _SEASON_MARKER = re.compile(r"\b(?:season ?|s)0*(\d{1,2})\b|\b(\d{1,2})(?:st|nd|rd|th) season\b")
 
 
-def _season_marker_conflict(file_title: str, full_title: str, simple_info: dict) -> bool:
-    """True when the file (or else its folder) names only other seasons: "Show S1 - 05" for season 3 episode 5."""
+_TITLE_NUMBERS = {"ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, **{str(n): n for n in range(2, 10)}}
+_TITLE_NUMBER_END = re.compile(rf" (?:{'|'.join(_TITLE_NUMBERS)})$")
+_DASH_EPISODE = re.compile(r"\s-\s?(\d{1,4})(?:v\d)?(?=[\s\[(.]|$)", re.IGNORECASE)
+_BARE_EPISODE = re.compile(  # "07 - Title.mkv", "[07] Title.mkv", "Episode 7.mkv"; not "05-06", "720p", "3.5"
+    r"\s*\[?(?:e|ep|episode)?[\s.\-]*(\d{1,4})(?:v\d)?(?!-\d|\.\d)(?=[\s\-.\]]|$)", re.IGNORECASE
+)
+_EXTRAS_FOLDERS = frozenset(
+    ("extra", "extras", "nc", "bonus", "featurettes", "behind the scenes", "deleted scenes", "interviews", "trailers",
+     "previews", "sample", "samples", "ost", "specials")
+)
+
+
+@functools.lru_cache(maxsize=64)
+def _season_titles(titles: tuple) -> tuple:
+    """
+    (all titles, series titles), longest first. A series title is what is left without the season: "Psycho-Pass 3"
+    gives "psycho pass". Alone it stands for season 1.
+    """
+    every, series = set(), set()
+    for title in titles:
+        full = clean_title(title)
+        main = clean_title(_SUBTITLE_SEPARATOR.split(title, maxsplit=1)[0])
+        for name in (full, main):
+            base = _TITLE_NUMBER_END.sub("", _SEASON_MARKER.split(name, maxsplit=1)[0].strip())
+            if base != name or name != full:
+                series.add(base)
+            every.update((name, base))
+    every, series = ({name for name in names if len(name) >= 3} for names in (every, series))
+    return tuple(sorted(every, key=len, reverse=True)), frozenset(series)
+
+
+def _bare_episode_number(file_name: str, simple_info: dict) -> int | None:
+    """The number a file name starts with, when the folder has to name the show. "86 - 04" starts with the title 86."""
+    match = _BARE_EPISODE.match(file_name.replace("_", " "))
+    if not match:
+        return None
+    cleaned = clean_title(os.path.splitext(file_name)[0])
+    if any(cleaned.startswith(f"{clean_title(title)} ") for title in _show_titles_from_simple_info(simple_info)):
+        return None
+    return int(match.group(1))
+
+
+def _file_episode_number(file_name: str, simple_info: dict) -> int | None:
+    """Episode number of "07 - Title.mkv" or "Show - 07.mkv"."""
+    number = _bare_episode_number(file_name, simple_info)
+    if number is None:
+        dash = _DASH_EPISODE.search(file_name.replace("_", " "))
+        number = int(dash.group(1)) if dash else None
+    return number
+
+
+def _names_only_the_show(part: str, simple_info: dict) -> bool:
+    """"The Office", "The Office (2005)" or "The Office S03", but not "Lost in Space" for the show Lost."""
+    text = clean_title(part)
+    countries = simple_info.get("country") or ()
+    countries = {countries.lower()} if isinstance(countries, str) else {str(c).lower() for c in countries}
+    for title in map(clean_title, _show_titles_from_simple_info(simple_info)):
+        if text == title:
+            return True
+        if text.startswith(f"{title} "):
+            following = text[len(title) :].split()[0]
+            if re.match(r"\d|s\d", following) or following in {"season", "complete", "series", *countries}:
+                return True
+    return False
+
+
+def _folder_episode_match(path_parts: list[str], simple_info: dict) -> bool | None:
+    """
+    "The Office/Season 3/07 - Branch Closing.mkv": the folders name the show and the season, the file only the episode.
+    None when the names do not say enough. Anime has its own rules in cloud_loose_episode_match().
+    """
+    season, episode = _menu_season_int(simple_info), _menu_episode_int(simple_info)
+    if not season or episode is None or _explicit_season_episode_pairs(path_parts[0]):
+        return None
+    number = _file_episode_number(path_parts[0], simple_info)
+    if number is None or not any(_names_only_the_show(part, simple_info) for part in path_parts):
+        return None
+    for part in path_parts[1:]:
+        found = {int(a or b) for a, b in _SEASON_MARKER.findall(clean_title(part))}
+        if found:
+            return found == {season} and number == episode
+    return None
+
+
+def _season_conflict(path_parts: list[str], simple_info: dict) -> bool:
+    """
+    True when the file belongs to another season. The file name decides, then its nearest folder: a pack "S1+S2" has
+    a folder per season. "Psycho-Pass - 05" or "Psycho-Pass/05" without any season is season 1.
+    """
     if not simple_info.get("isanime") or not _menu_season_int(simple_info):
         return False
-    for text in (file_title, full_title):
+    requested = {season for season, _episode in _requested_season_episode_pairs(simple_info)}
+    if not requested or _explicit_season_episode_pairs(path_parts[0]):  # S02E05 was compared already
+        return False
+    every, series = _season_titles(tuple(_show_titles_from_simple_info(simple_info)))
+    plain_title = False
+    bare_number = _bare_episode_number(path_parts[0], simple_info) is not None
+    for index, part in enumerate(path_parts):
+        text = _strip_release_number_noise(part)
         found = {int(a or b) for a, b in _SEASON_MARKER.findall(text)}
         if found:
-            requested = {season for season, _episode in _requested_season_episode_pairs(simple_info)}
-            return bool(requested) and found.isdisjoint(requested)
-    return False
+            return found.isdisjoint(requested)
+        title = next((name for name in every if _title_in_text(name, text)), None)
+        if title is None:
+            continue
+        numbers = re.search(rf"(?<![a-z0-9]){re.escape(title)} (?:({'|'.join(_TITLE_NUMBERS)}) )?\d{{1,4}}\b", text)
+        if numbers and numbers.group(1):  # "Psycho-Pass 2 - 05"
+            return _TITLE_NUMBERS[numbers.group(1)] not in requested
+        if title not in series and 1 not in requested:  # for season 1 a folder can still say "S2"
+            return False
+        plain_title = plain_title or bool(numbers if index == 0 else bare_number)
+    return plain_title and 1 not in requested
+
+
+def _without_season_titles(text: str, simple_info: dict) -> str:
+    """Drop the show titles and seasons, so "Show 2 - OVA" has no episode 2."""
+    for title in _season_titles(tuple(_show_titles_from_simple_info(simple_info)))[0]:
+        text = re.sub(rf"(?<![a-z0-9]){re.escape(title)}(?![a-z0-9])", " ", text)
+    return _SEASON_MARKER.sub(" ", text)
 
 
 def _release_matches_absolute_episode(release_title: str, absolute_number: str) -> bool:
@@ -1072,11 +1200,13 @@ def _anime_cloud_coordinate_sets(simple_info: dict) -> list[tuple[str, str, str]
     return candidates
 
 
-def cloud_loose_episode_match(release_title: str, simple_info: dict, file_title: str | None = None) -> bool:
+def cloud_loose_episode_match(
+    release_title: str, simple_info: dict, file_title: str | None = None, file_name: str = ""
+) -> bool:
     """
     Loose episode matching for cloud files when release-group prefixes break anchored regex.
     release_title may include folders and identifies the show. The episode number is read from file_title when that
-    has one: "Season 1" or "01-12" in a folder name is not an episode.
+    has one: "Season 1" or "01-12" in a folder name is not an episode. file_name is the uncleaned file name.
     """
     if _explicit_coordinates_conflict(release_title, simple_info):
         return False
@@ -1091,6 +1221,9 @@ def cloud_loose_episode_match(release_title: str, simple_info: dict, file_title:
         for _label, season, episode in _anime_cloud_coordinate_sets(simple_info):
             if _release_matches_season_episode(release_title, season, episode):
                 return True
+        number = _file_episode_number(file_name, simple_info)
+        if number is not None and _menu_season_int(simple_info):
+            return number == _menu_episode_int(simple_info)
         number_title = _strip_release_number_noise(file_title or "")
         if not re.search(r"\d", number_title):
             number_title = release_title
@@ -1114,7 +1247,9 @@ def cloud_loose_episode_match(release_title: str, simple_info: dict, file_title:
             number_title, menu_episode, simple_info
         ):
             return True
-        if menu_episode and _release_matches_anime_pack_episode_token(number_title, menu_episode):
+        if menu_episode and _release_matches_anime_pack_episode_token(
+            _without_season_titles(_strip_release_number_noise(number_title), simple_info), menu_episode
+        ):
             parsed = _parse_anime_pack_episode_index(number_title, simple_info)
             if parsed is not None:
                 return parsed == _menu_episode_int(simple_info)
@@ -1147,14 +1282,32 @@ def cloud_episode_item_matches(
     season_regex,
     simple_info: dict,
     file_title: str | None = None,
+    path_parts: list[str] | None = None,
 ) -> bool:
-    """Return True when a cloud file path matches the requested episode."""
+    """Return True when a cloud file path matches the requested episode. path_parts: build_cloud_path_parts()."""
     if _explicit_coordinates_conflict(file_title or release_title, simple_info):
         return False
     match_title = clean_title(release_title)
     file_title_clean = clean_title(file_title) if file_title else match_title
-    if _season_marker_conflict(file_title_clean, match_title, simple_info):
+    path_parts = path_parts or [file_title_clean, match_title]
+    if _season_conflict(path_parts, simple_info):
         return False
+    if (
+        simple_info.get("isanime")
+        and _menu_season_int(simple_info)
+        and _anime_pack_junk_for_auto_pick(file_title_clean, specials_playback=False)
+    ):
+        return False  # NCOP, NCED, menus
+    if (
+        _menu_season_int(simple_info)
+        and not _explicit_season_episode_pairs(path_parts[0])
+        and any(clean_title(part) in _EXTRAS_FOLDERS for part in path_parts[1:3])
+    ):
+        return False
+    if not simple_info.get("isanime"):
+        folder_match = _folder_episode_match(path_parts, simple_info)
+        if folder_match is not None:
+            return folder_match
 
     if episode_regex(match_title) or episode_regex(file_title_clean):
         return True
@@ -1162,9 +1315,11 @@ def cloud_episode_item_matches(
     # Nor on a single video: "Show S2 - 05.mkv" is not the whole season.
     if f".{file_title_clean.rsplit(' ', 1)[-1]}" not in g.common_video_extensions and season_regex(file_title_clean):
         return True
-    if cloud_loose_episode_match(match_title, simple_info, file_title_clean):
+    if cloud_loose_episode_match(match_title, simple_info, file_title_clean, path_parts[0]):
         return True
-    if file_title_clean != match_title and cloud_loose_episode_match(file_title_clean, simple_info):
+    if file_title_clean != match_title and cloud_loose_episode_match(
+        file_title_clean, simple_info, file_name=path_parts[0]
+    ):
         return True
     return False
 

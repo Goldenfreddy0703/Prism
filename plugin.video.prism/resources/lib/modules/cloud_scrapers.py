@@ -11,6 +11,7 @@ from resources.lib.indexers.apibase import ApiBase
 from resources.lib.modules.globals import g
 
 _GROUP_TAG = re.compile(r"^(?:\s*\[[^\]]*\])+\s*")  # "[SubsPlease] Title"
+_SD_TAG = re.compile(r"(?<!\d)(?:480|540|576)[pi]?(?!\d)|dvd", re.IGNORECASE)
 
 
 class CloudScraper(ApiBase):
@@ -125,6 +126,7 @@ class CloudScraper(ApiBase):
                     season_regex=self.season_regex,
                     simple_info=self.simple_info,
                     file_title=source_utils.build_cloud_file_title(item),
+                    path_parts=source_utils.build_cloud_path_parts(item),
                 ):
                     sources.append(item)
 
@@ -161,9 +163,13 @@ class CloudScraper(ApiBase):
 
     def _finalise_identified_items(self, items):
         for item in items:
+            quality = source_utils.get_quality(item['release_title'])
+            if quality == "SD" and not _SD_TAG.search(item['release_title']):
+                # Files in a pack often leave the resolution to the folder name.
+                quality = source_utils.get_quality(" ".join(source_utils.build_cloud_path_parts(item)[1:]))
             item.update(
                 {
-                    "quality": source_utils.get_quality(item['release_title']),
+                    "quality": quality,
                     "language": self.language,
                     "provider": self.provider_name,
                     "type": "cloud",
@@ -193,6 +199,7 @@ class CloudScraper(ApiBase):
                 season_regex=self.season_regex,
                 simple_info=self.simple_info,
                 file_title=source_utils.build_cloud_file_title(item),
+                path_parts=source_utils.build_cloud_path_parts(item),
             )
 
         else:

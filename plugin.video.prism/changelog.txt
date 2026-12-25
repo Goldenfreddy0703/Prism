@@ -1,3 +1,14 @@
+Changelog 5.0.97
+
+[BUG] Cloud and local files — episodes of another season no longer show up, also when the files don't name a season or one pack holds several seasons (Psycho-Pass, KonoSuba) (#44)
+
+[BUG] Cloud and local files — numbers in checksums, "v2" and "S2" are no longer read as the episode, and creditless openings, endings and OVAs stay out of the normal episodes (#44)
+
+[BUG] Cloud files — the quality is read from the folder when the file name doesn't have it, instead of showing SD (#44)
+
+[IMPROVEMENT] Cloud and local files — folders now help to find your files: "The Office/Season 3/07 - Branch Closing.mkv" is found, for TV shows and anime. Folders with extras are skipped
+
+
 Changelog 5.0.96
 
 [NEW] New look — every Prism window is redesigned in a clean Simkl style: loading screen, source select, next up, skip buttons, sorting, filters, languages, sign in and more. Next up and the skip buttons are smaller and cover less of the video

@@ -275,6 +275,7 @@ class LocalFileScraper(CloudScraper):
             season_regex=self.season_regex,
             simple_info=self.simple_info,
             file_title=source_utils.build_cloud_file_title(item),
+            path_parts=source_utils.build_cloud_path_parts(item),
         )
 
     def _matches_local_movie(self, item):
