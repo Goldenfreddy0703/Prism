@@ -898,20 +898,31 @@ class SimklAPI:
         """Fetch one custom list and its items (beta, read-only; PRO/VIP for real items)."""
         return self.get_json(f"/lists/{int(list_id)}", **params)
 
+    def _post_library_change(self, path: str, payload: dict):
+        """POST a watched mark, list change or rating.
+
+        Signed out, the library lives on the device only: answer like a successful Simkl write,
+        so callers go on to their local database write.
+        """
+        if not self.is_authenticated():
+            counts = {"movies": 1, "shows": 1, "episodes": 1}
+            return {"added": dict(counts), "deleted": dict(counts)}
+        return self.post_json(path, payload)
+
     def add_to_history(self, payload: dict):
-        return self.post_json("/sync/history", payload)
+        return self._post_library_change("/sync/history", payload)
 
     def remove_from_history(self, payload: dict):
-        return self.post_json("/sync/history/remove", payload)
+        return self._post_library_change("/sync/history/remove", payload)
 
     def add_to_list(self, payload: dict):
-        return self.post_json("/sync/add-to-list", payload)
+        return self._post_library_change("/sync/add-to-list", payload)
 
     def add_ratings(self, payload: dict):
-        return self.post_json("/sync/ratings", payload)
+        return self._post_library_change("/sync/ratings", payload)
 
     def remove_ratings(self, payload: dict):
-        return self.post_json("/sync/ratings/remove", payload)
+        return self._post_library_change("/sync/ratings/remove", payload)
 
     def scrobble_start(self, payload: dict):
         return self.post("/scrobble/start", json_data=payload)
@@ -936,6 +947,8 @@ class SimklAPI:
         return self.delete(f"/sync/playback/{playback_id}")
 
     def get_playback(self, media_type: str | None = None, date_from: str | None = None, **params):
+        if not self.is_authenticated():
+            return None
         if media_type:
             segment = PLAYBACK_PATH_TYPES.get(media_type, media_type)
             url = f"/sync/playback/{segment}"

@@ -233,6 +233,67 @@ def apply_local_library_status(
     return True
 
 
+def _forget_show_watch_date(db, show_id: int) -> None:
+    db.patch_stored_info(
+        "shows", show_id, drop=("last_watched_at",), columns={"last_watched_at": None}, create=False
+    )
+
+
+def drop_local_status_after_unwatch(item_or_info: dict) -> None:
+    """Take a title nobody has watched any part of off Watching / Completed.
+
+    Only for signed-out users: Simkl moves the title itself and the next sync brings that back.
+    """
+    from resources.lib.simkl.statuses import current_simkl_status
+
+    info = _library_info(item_or_info)
+    row_id = library_row_id(info)
+    if row_id is None:
+        return
+    catalog = library_catalog(info)
+    db = _library_db(catalog)
+    if db.simkl_api.is_authenticated():
+        return
+    query = (
+        "SELECT 1 FROM movies WHERE simkl_id=? AND watched > 0"
+        if catalog == "movie"
+        else "SELECT 1 FROM episodes WHERE simkl_show_id=? AND watched > 0 LIMIT 1"
+    )
+    if db.fetchone(query, (int(row_id),)):
+        return
+    if catalog != "movie":  # Recently Watched lists shows by this date
+        _forget_show_watch_date(db, int(row_id))
+    if current_simkl_status({**info, "simkl_status": None}) in ("watching", "completed"):
+        apply_local_library_status(item_or_info, None)
+
+
+def remove_local_library_item(item_or_info: dict) -> None:
+    """Forget list status, watched marks, rating and resume points of a movie or whole show."""
+    info = _library_info(item_or_info)
+    row_id = library_row_id(info)
+    apply_local_library_status(item_or_info, None)
+    if row_id is None:
+        return
+    catalog = library_catalog(info)
+    db = _library_db(catalog)
+    row_id = int(row_id)
+    db.set_user_rating(row_id, catalog, None)
+    if catalog == "movie":
+        db.mark_movie_unwatched(row_id)
+        db.remove_bookmark(row_id)
+        return
+    db.mark_show_watched(row_id, 0)
+    _forget_show_watch_date(db, row_id)
+    db.execute_sql(
+        [
+            "UPDATE episodes SET watched=0, last_watched_at=NULL WHERE simkl_show_id=?",
+            "DELETE FROM bookmarks WHERE type='episode' AND simkl_id IN "
+            "(SELECT simkl_id FROM episodes WHERE simkl_show_id=?)",
+        ],
+        (row_id,),
+    )
+
+
 def apply_local_status_after_watch(item_or_info: dict, *, queue_sync: bool = False) -> bool:
     status = resolve_status_after_watch(item_or_info)
     return apply_local_library_status(

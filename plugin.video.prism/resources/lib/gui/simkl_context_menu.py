@@ -10,6 +10,7 @@ from resources.lib.database.session import get_sync_database
 from resources.lib.simkl.library_status import (
     apply_local_library_status,
     _library_info,
+    remove_local_library_item,
 )
 from resources.lib.simkl.watch_toggle import (
     apply_mark_unwatched,
@@ -318,7 +319,10 @@ class SimklContextMenu:
             g.notification(f"{g.ADDON_NAME}: {g.get_language_string(30286)}", g.get_language_string(30287))
             return
 
-        self._persist_simkl_status(item_information, None)
+        if self.simkl_api.is_authenticated():
+            self._persist_simkl_status(item_information, None)
+        else:  # no sync will clear the rest later
+            remove_local_library_item(item_information)
         self._finish_library_action(item_information)
         g.notification(f"{g.ADDON_NAME}: {g.get_language_string(30286)}", g.get_language_string(30755))
 
@@ -327,9 +331,6 @@ class SimklContextMenu:
         progress = self.simkl_api.get_playback(media_type) or []
         if isinstance(progress, dict):
             progress = progress.get("movies") or progress.get("episodes") or []
-
-        if not progress:
-            return
 
         target_id = item_information["simkl_id"]
         for entry in progress:
@@ -343,8 +344,6 @@ class SimklContextMenu:
                 playback_id = entry.get("id")
             if simkl_id and int(simkl_id) == int(target_id) and playback_id:
                 self.simkl_api.delete_playback(playback_id)
-
-        from resources.lib.database.simkl_sync.bookmark import SimklSyncDatabase
 
         get_sync_database().remove_bookmark(item_information["simkl_id"])
         g.container_refresh()

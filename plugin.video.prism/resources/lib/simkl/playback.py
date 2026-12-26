@@ -71,6 +71,9 @@ def sync_movie_playbacks(db) -> int:
     """Pull GET /sync/playback/movies into the local bookmarks table."""
     from resources.lib.simkl.library import simkl_entry_to_sync_dict
 
+    if not db.simkl_api.is_authenticated():
+        return 0
+
     raw = db.simkl_api.get_playback("movies")
     if raw is None:
         g.log("Simkl playback fetch failed for movies, keeping existing bookmarks", "warning")
@@ -116,6 +119,9 @@ def sync_movie_playbacks(db) -> int:
 def sync_episode_playbacks(db) -> int:
     """Pull GET /sync/playback/episodes into the local bookmarks table."""
     from resources.lib.simkl.library import simkl_entry_to_sync_dict
+
+    if not db.simkl_api.is_authenticated():
+        return 0
 
     raw = db.simkl_api.get_playback("episodes")
     if raw is None:

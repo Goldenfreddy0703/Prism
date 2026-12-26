@@ -4147,42 +4147,42 @@ msgstr "View anime and episodes based on your Simkl information"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#30740"
-msgid "Movies you plan to watch on Simkl"
+msgid "Movies you plan to watch"
 msgstr "Movies you plan to watch on Simkl"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#30741"
-msgid "Movies you have completed on Simkl"
+msgid "Movies you have completed"
 msgstr "Movies you have completed on Simkl"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#30742"
-msgid "Movies you dropped on Simkl"
+msgid "Movies you dropped"
 msgstr "Movies you dropped on Simkl"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#30743"
-msgid "TV shows you are currently watching on Simkl"
+msgid "TV shows you are currently watching"
 msgstr "TV shows you are currently watching on Simkl"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#30744"
-msgid "TV shows you plan to watch on Simkl"
+msgid "TV shows you plan to watch"
 msgstr "TV shows you plan to watch on Simkl"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#30745"
-msgid "TV shows on hold on Simkl"
+msgid "TV shows on hold"
 msgstr "TV shows on hold on Simkl"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#30746"
-msgid "TV shows you completed on Simkl"
+msgid "TV shows you completed"
 msgstr "TV shows you completed on Simkl"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#30747"
-msgid "TV shows you dropped on Simkl"
+msgid "TV shows you dropped"
 msgstr "TV shows you dropped on Simkl"
 
 #: /resources/lib/simkl/library_menus.py
@@ -4233,7 +4233,7 @@ msgstr "Remove from Library"
 
 #: /resources/lib/gui/simkl_context_menu.py
 msgctxt "#30755"
-msgid "Item removed from your Simkl library"
+msgid "Item removed from your library"
 msgstr "Item removed from your Simkl library"
 
 #: /resources/lib/gui/simkl_context_menu.py
@@ -4243,12 +4243,12 @@ msgstr "No other list statuses are available for this item"
 
 #: /resources/lib/gui/simkl_context_menu.py
 msgctxt "#30757"
-msgid "Rate on Simkl"
+msgid "Rate"
 msgstr "Rate on Simkl"
 
 #: /resources/lib/gui/simkl_context_menu.py
 msgctxt "#30758"
-msgid "Clear Simkl Rating"
+msgid "Clear Rating"
 msgstr "Clear Simkl Rating"
 
 #: /resources/lib/gui/simkl_context_menu.py
@@ -4258,12 +4258,12 @@ msgstr "current: {}"
 
 #: /resources/lib/gui/simkl_context_menu.py
 msgctxt "#31490"
-msgid "Rated {} out of 10 on Simkl"
+msgid "Rated {} out of 10"
 msgstr "Rated {} out of 10 on Simkl"
 
 #: /resources/lib/gui/simkl_context_menu.py
 msgctxt "#30761"
-msgid "Simkl rating cleared"
+msgid "Rating cleared"
 msgstr "Simkl rating cleared"
 
 #: /resources/lib/gui/simkl_context_menu.py
@@ -5402,27 +5402,27 @@ msgstr "Scrape Offcloud Cloud"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#31035"
-msgid "Anime you are currently watching on Simkl"
+msgid "Anime you are currently watching"
 msgstr "Anime you are currently watching on Simkl"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#31036"
-msgid "Anime you plan to watch on Simkl"
+msgid "Anime you plan to watch"
 msgstr "Anime you plan to watch on Simkl"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#31037"
-msgid "Anime on hold on Simkl"
+msgid "Anime on hold"
 msgstr "Anime on hold on Simkl"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#31038"
-msgid "Anime you completed on Simkl"
+msgid "Anime you completed"
 msgstr "Anime you completed on Simkl"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#31039"
-msgid "Anime you dropped on Simkl"
+msgid "Anime you dropped"
 msgstr "Anime you dropped on Simkl"
 
 #: /resources/lib/discover/renderer.py
@@ -6994,7 +6994,7 @@ msgid "Ask for a rating when finished"
 msgstr "Ask for a rating when finished"
 
 msgctxt "#31478"
-msgid "Opens the Simkl star rating when you finish a movie, or the last episode of a show or anime. Titles you already rated are skipped."
+msgid "Opens the star rating when you finish a movie, or the last episode of a show or anime. Titles you already rated are skipped."
 msgstr "Opens the Simkl star rating when you finish a movie, or the last episode of a show or anime. Titles you already rated are skipped."
 
 msgctxt "#31479"

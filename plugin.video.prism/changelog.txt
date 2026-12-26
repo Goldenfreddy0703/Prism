@@ -1,3 +1,12 @@
+Changelog 5.1.2
+
+[NEW] No Simkl account needed for watched marks — when you are not signed in, Mark as Watched, lists, ratings and resume points are now saved on your device instead of failing with an error (#46)
+
+[BUG] Episode and season lists — going back puts you on the episode you played instead of the first one, and on the next unwatched episode when you finished it. A new list no longer jumps when nothing is watched yet (#46)
+
+[IMPROVEMENT] Rate When Finished also works without a Simkl account
+
+
 Changelog 5.1.1
 
 [NEW] Sorting — you can now sort sources by Seeders. Pick it in the Sorting Configuration; the more seeders, the higher the source, and the arrow reverses it (#45)

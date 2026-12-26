@@ -596,8 +596,7 @@ class GlobalVariables:
         self.REQUEST_PARAMS = None
         self.FROM_WIDGET = False
         self.PAGE = 1
-        self.smart_scroll_index = None
-        self.smart_scroll_trailing_extra = 0
+        self.smart_scroll_unwatched = None
 
     def __del__(self):
         self.deinit()
@@ -1988,32 +1987,12 @@ class GlobalVariables:
         xbmc.executebuiltin(f"Container.SetViewMode({view_type})")
         xbmc.sleep(150)
 
-    @staticmethod
-    def _smart_scroll_kodi_focus_index(
-        base_index: int,
-        *,
-        all_items: int,
-        total_items: int,
-        trailing_extra: int = 0,
-        content_type: str | None = None,
-    ) -> int:
-        """Map a 0-based row index to Kodi's container index.
-
-        Kodi often prepends a parent (``..``) row, so ``NumAllItems`` exceeds
-        ``NumItems`` by one. That difference is the only offset.
-        """
-        del content_type
-        try:
-            trailing_extra = max(0, int(trailing_extra or 0))
-        except (TypeError, ValueError):
-            trailing_extra = 0
-        leading_extra = max(0, all_items - total_items - trailing_extra)
-        return base_index + leading_extra
-
     def _smart_scroll(self, content_type: str) -> None:
-        """Scroll episode/season lists to the next unwatched item (Otaku-style)."""
+        """Focus the next unwatched episode/season on a fresh list (see modules/smart_scroll)."""
         import xbmc
         import xbmcgui
+
+        from resources.lib.modules.smart_scroll import fresh_list_row
 
         if not self.is_addon_visible():
             return
@@ -2035,34 +2014,21 @@ class GlobalVariables:
             try:
                 total_items = int(xbmc.getInfoLabel("Container.NumItems"))
                 all_items = int(xbmc.getInfoLabel("Container.NumAllItems"))
+                current = int(xbmc.getInfoLabel("Container.CurrentItem"))
             except (TypeError, ValueError):
                 xbmc.sleep(80)
                 continue
             if all_items <= 0:
                 xbmc.sleep(80)
                 continue
-            if self.smart_scroll_index is None:
-                self.smart_scroll_trailing_extra = 0
+            unwatched, self.smart_scroll_unwatched = self.smart_scroll_unwatched, None
+            # NumAllItems counts the ``..`` row, NumItems and CurrentItem do not.
+            leading = max(0, all_items - total_items)
+            row = fresh_list_row(unwatched or [], current=current, has_parent=leading > 0)
+            if row is None or row + leading >= all_items:
                 return
-            base_index = self.smart_scroll_index
-            target_index = self._smart_scroll_kodi_focus_index(
-                base_index,
-                all_items=all_items,
-                total_items=total_items,
-                trailing_extra=self.smart_scroll_trailing_extra,
-                content_type=content_type,
-            )
-            if not (0 <= target_index < all_items):
-                self.smart_scroll_index = None
-                self.smart_scroll_trailing_extra = 0
-                return
-            xbmc.executebuiltin("Action(firstpage)")
-            xbmc.sleep(50)
-            # Fixed lists treat the position as an offset from the current scroll.
             # absolute selects the container row itself (parent row included).
-            xbmc.executebuiltin(f"Control.SetFocus({active_id}, {target_index}, absolute)")
-            self.smart_scroll_index = None
-            self.smart_scroll_trailing_extra = 0
+            xbmc.executebuiltin(f"Control.SetFocus({active_id}, {row + leading}, absolute)")
             return
 
     def set_view_type(self, content_type):

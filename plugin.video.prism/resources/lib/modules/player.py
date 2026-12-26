@@ -510,6 +510,14 @@ class PrismPlayer(xbmc.Player):
         _clear_player_dialogs_claim(self.simkl_id)
         self._finalize_playback_progress()
         self._handle_bookmark()
+        if self.mediatype == "episode" and g.get_bool_setting("general.smart.scroll.enable", True):
+            from resources.lib.modules.smart_scroll import focus_after_playback
+
+            tools.run_threaded(
+                focus_after_playback,
+                self.simkl_id,
+                finished=self.watched_percentage >= self.playCountMinimumPercent,
+            )
         self._simkl_stop_watching()
         self._simkl_mark_playing_item_watched()
         if self.ask_rating and not g.abort_requested():
@@ -727,7 +735,7 @@ class PrismPlayer(xbmc.Player):
         from resources.lib.simkl.library_status import apply_local_status_after_watch
         from resources.lib.simkl.ratings import should_ask, stored_status_and_rating
 
-        ask_setting = self.simkl_enabled and g.get_bool_setting("simkl.rateWhenFinished")
+        ask_setting = g.get_bool_setting("simkl.rateWhenFinished")
         status_before = stored_status_and_rating(self.item_information)[0] if ask_setting else None
         apply_local_status_after_watch(self.item_information)
         if ask_setting:  # The dialog itself opens in _end_playback; this can run mid-video.

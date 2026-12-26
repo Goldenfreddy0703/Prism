@@ -10,6 +10,7 @@ from resources.lib.simkl.library_status import (
     _library_info,
     apply_local_library_status,
     apply_local_status_after_watch,
+    drop_local_status_after_unwatch,
 )
 from resources.lib.simkl.payloads import info_to_history_payload
 from resources.lib.simkl.statuses import resolved_watched_status_from_response
@@ -466,6 +467,7 @@ def apply_mark_unwatched(
         prior_status = current_simkl_status(info)
         if prior_status == "completed":
             apply_local_library_status(item_information, "watching")
+    drop_local_status_after_unwatch(item_information)
     refresh_show_hub, refresh_season_menu = _deferred_refresh_flags_after_edit(
         item_information,
         mediatype,

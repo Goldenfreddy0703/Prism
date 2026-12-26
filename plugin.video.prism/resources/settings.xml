@@ -1411,11 +1411,6 @@
 				<setting id="simkl.rateWhenFinished" type="boolean" label="31477" help="31478">
 					<level>0</level>
 					<default>false</default>
-					<dependencies>
-						<dependency type="visible">
-							<condition operator="!is" setting="simkl.username"/>
-						</dependency>
-					</dependencies>
 					<control type="toggle"/>
 				</setting>
 				<setting id="simkl.revokeSimkl" type="action" label="30133" help="">

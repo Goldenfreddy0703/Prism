@@ -70,8 +70,9 @@ class ListBuilder:
         return bool(item.get("play_count") or info.get("playcount"))
 
     @staticmethod
-    def _first_unwatched_episode_index(media_list) -> int | None:
-        """0-based list index of the next episode to watch (unwatched or in-progress)."""
+    def _unwatched_rows(media_list) -> list[int]:
+        """0-based list indexes of the episodes (or seasons, already stamped) without a watched mark."""
+        unwatched = []
         for idx, row in enumerate(media_list or []):
             if not isinstance(row, dict):
                 continue
@@ -84,13 +85,8 @@ class ListBuilder:
                     continue
             except (TypeError, ValueError):
                 pass
-            return idx
-        return None
-
-    @classmethod
-    def _first_incomplete_season_index(cls, media_list) -> int | None:
-        """0-based index of the first season without a completion mark (rows already stamped)."""
-        return cls._first_unwatched_episode_index(media_list)
+            unwatched.append(idx)
+        return unwatched
 
     def season_list_builder(self, show_id, media_list=None, **params):
         """
@@ -148,7 +144,7 @@ class ListBuilder:
                     info = {}
                     row["info"] = info
                 info.setdefault("simkl_status", show_status)
-        g.smart_scroll_index = self._first_incomplete_season_index(rows)
+        g.smart_scroll_unwatched = self._unwatched_rows(rows)
         prior_menu_params = getattr(self, "_active_menu_params", None)
         self._active_menu_params = params
         try:
@@ -223,7 +219,7 @@ class ListBuilder:
         else:
             rows = media_list
 
-        g.smart_scroll_index = self._first_unwatched_episode_index(rows)
+        g.smart_scroll_unwatched = self._unwatched_rows(rows)
         self._specials_menu = specials_menu
         prior_menu_params = getattr(self, "_active_menu_params", None)
         self._active_menu_params = params
@@ -269,7 +265,7 @@ class ListBuilder:
                     catalog,
                     paint_profile=paint_profile,
                 )
-        g.smart_scroll_index = self._first_unwatched_episode_index(rows)
+        g.smart_scroll_unwatched = self._unwatched_rows(rows)
         return self._common_menu_builder(
             rows,
             g.CONTENT_EPISODE,
@@ -1195,7 +1191,6 @@ class ListBuilder:
                         menu_item=g.create_icon_dict("next", base_path=g.ICONS_PATH),
                         **page_params,
                     )
-                g.smart_scroll_trailing_extra = 1 if page_params else 0
                 use_cache = menu_cache if menu_cache is not None else g.kodi_menu_caching_enabled()
                 g.close_directory(content_type, sort=sort, cache=use_cache)
                 if page_params:
