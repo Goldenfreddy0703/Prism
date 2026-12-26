@@ -41,13 +41,13 @@ def bridge_enabled() -> bool:
     return g.get_bool_setting("general.kodiWatchedBridge", True)
 
 
-def publish_bridge_property() -> None:
-    """context.prism shows folder Mark as watched only while this home property is set."""
-    prop = "prism.kodiWatchedBridge"
-    if bridge_enabled():
-        xbmc.executebuiltin(f"SetProperty({prop},true,home)")
-    else:
-        xbmc.executebuiltin(f"ClearProperty({prop},home)")
+def publish_context_menu_properties() -> None:
+    """Home properties context.prism reads: folder Mark as watched, and Simkl or Watchlist Manager."""
+    for prop, on in (
+        ("prism.kodiWatchedBridge", bridge_enabled()),
+        ("prism.localWatchlist", not g.get_setting("simkl.auth")),
+    ):
+        xbmc.executebuiltin(f"SetProperty({prop},true,home)" if on else f"ClearProperty({prop},home)")
 
 
 def set_prism_playback_active(active: bool) -> None:

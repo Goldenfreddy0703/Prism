@@ -7,9 +7,10 @@ from contextlib import nullcontext
 from types import SimpleNamespace
 from unittest import mock
 
+from resources.lib.discover.catalog_store import catalog_record_to_sync_item
 from resources.lib.gui.simkl_context_menu import SimklContextMenu
 from resources.lib.indexers.simkl import SimklAPI
-from resources.lib.simkl import library_status, ratings, watch_toggle
+from resources.lib.simkl import library_status, ratings, statuses, watch_toggle
 
 WRITES = {
     "add_to_history": "/sync/history",
@@ -52,6 +53,47 @@ def test_signed_in_still_reports_a_rejected_write() -> None:
     for name, path in WRITES.items():
         assert getattr(client, name)({"x": 1}) is None
         client.post_json.assert_called_with(path, {"x": 1})
+
+
+def test_list_change_notifies_before_the_refresh() -> None:
+    """The refresh blocks until the user is on Home, so a later notification looks lost."""
+    calls = []
+    menu = object.__new__(SimklContextMenu)
+    menu._library_status = menu._remote_state = None
+    menu.__dict__["simkl_api"] = mock.Mock(is_authenticated=lambda: False, remove_from_history=lambda p: {"deleted": {"movies": 1}})
+    item = {"simkl_id": 1, "mediatype": "movie", "info": {"simkl_id": 1, "mediatype": "movie"}}
+    module = "resources.lib.gui.simkl_context_menu."
+    with mock.patch(module + "g") as fake_g, mock.patch(
+        module + "finish_library_action", side_effect=lambda *a, **k: calls.append("refresh")
+    ), mock.patch(module + "xbmcgui") as gui, mock.patch(module + "apply_local_library_status"), mock.patch(
+        module + "remove_local_library_item"
+    ), mock.patch(module + "manager_title"), mock.patch(module + "info_to_list_payload"), mock.patch(
+        module + "info_to_history_payload"
+    ), mock.patch(module + "status_options_for_info", return_value=[("plantowatch", 1)]), mock.patch(
+        module + "resolved_list_status_from_response", return_value="plantowatch"
+    ):
+        fake_g.notification.side_effect = lambda *a: calls.append("notify")
+        gui.Dialog().select.return_value = 0
+        menu._add_to_library(item)
+        menu._remove_from_library(item)
+    assert calls == ["notify", "refresh"] * 2
+
+
+def test_unwatched_show_is_not_in_the_library() -> None:
+    show = {"mediatype": "tvshow", "unwatched_episodes": 8}
+    with mock.patch("resources.lib.simkl.statuses.current_simkl_status", return_value=None):
+        assert not statuses.in_simkl_library(show)
+        assert statuses.in_simkl_library({**show, "watched_episodes": 1})
+
+
+def test_discover_copy_does_not_restore_library_fields() -> None:
+    """The copy outlives a removal, and is written back into movies/shows."""
+    old = {"simkl_status": "plantowatch", "user_rating": 8, "last_watched_at": "2026-01-01"}
+    base = {"simkl_id": 1, "info": {"title": "x", **old}, "simkl_object": {"info": dict(old)}, **old}
+    item = catalog_record_to_sync_item("tv", {"base_json": base, "library_json": {**old, "playcount": 1}})
+    assert item["info"]["title"] == "x"
+    for part in (item, item["info"], item["simkl_object"]["info"]):
+        assert not set(old) & set(part)
 
 
 class FakeDb:
@@ -117,5 +159,8 @@ def test_unwatching_the_last_part_leaves_the_list() -> None:
 if __name__ == "__main__":
     test_signed_out_never_contacts_simkl()
     test_signed_in_still_reports_a_rejected_write()
+    test_list_change_notifies_before_the_refresh()
+    test_unwatched_show_is_not_in_the_library()
+    test_discover_copy_does_not_restore_library_fields()
     test_unwatching_the_last_part_leaves_the_list()
     print("ok")

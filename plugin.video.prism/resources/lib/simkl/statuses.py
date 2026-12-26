@@ -142,9 +142,7 @@ def in_simkl_library(item: dict[str, Any]) -> bool:
     except (TypeError, ValueError):
         pass
     mediatype = (info.get("mediatype") or "").lower()
-    if mediatype in ("tvshow", "season") and item.get("unwatched_episodes") is not None:
-        return True
-    return False
+    return mediatype in ("tvshow", "season") and int(item.get("watched_episodes") or 0) > 0
 
 
 def current_simkl_status(info: dict[str, Any]) -> str | None:

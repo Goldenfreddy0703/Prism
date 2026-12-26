@@ -11,6 +11,7 @@ from resources.lib.simkl.library_status import (
     apply_local_library_status,
     apply_local_status_after_watch,
     drop_local_status_after_unwatch,
+    manager_title,
 )
 from resources.lib.simkl.payloads import info_to_history_payload
 from resources.lib.simkl.statuses import resolved_watched_status_from_response
@@ -274,10 +275,7 @@ def _busy_spinner(enabled: bool):
 
 
 def _notify(string_id: int) -> None:
-    g.notification(
-        f"{g.ADDON_NAME}: {g.get_language_string(30286)}",
-        g.get_language_string(string_id),
-    )
+    g.notification(manager_title(), g.get_language_string(string_id))
 
 
 def _write_mark_watched(item_information: dict, info: dict, mediatype: str, *, silent: bool):

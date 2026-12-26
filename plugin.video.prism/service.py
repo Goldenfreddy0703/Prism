@@ -152,9 +152,9 @@ try:
     _run_plugin("longLifeServiceManager")
 
     try:
-        from resources.lib.simkl.kodi_watched_bridge import publish_bridge_property
+        from resources.lib.simkl.kodi_watched_bridge import publish_context_menu_properties
 
-        publish_bridge_property()
+        publish_context_menu_properties()
     except Exception:
         g.log_stacktrace()
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import sqlite3
 import sys
 import tempfile
 from pathlib import Path
@@ -55,7 +56,35 @@ def test_deferred_restore_runs_once() -> None:
             assert db.read_bytes() == b"newer"
 
 
+def test_database_is_locked_while_it_is_copied() -> None:
+    from resources.lib.common import backup_restore as br
+
+    with tempfile.TemporaryDirectory() as root:
+        path = os.path.join(root, "simklSync.db")
+        writer = sqlite3.connect(path, timeout=0)
+        writer.execute("CREATE TABLE t(x)")
+        writer.commit()
+
+        def read(p):
+            try:
+                writer.execute("INSERT INTO t VALUES (1)")
+            except sqlite3.OperationalError:
+                return Path(p).read_bytes()
+            raise AssertionError("the database could be changed during the copy")
+
+        with mock.patch.object(br, "_read_bytes", read):
+            assert br._read_db_bytes(path).startswith(b"SQLite format 3")
+        writer.execute("INSERT INTO t VALUES (1)")  # free again afterwards
+        writer.close()
+
+        broken = Path(root, "broken.db")
+        broken.write_bytes(b"not a database" * 100)
+        with mock.patch.object(br, "_read_bytes", lambda p: Path(p).read_bytes()):
+            assert br._read_db_bytes(str(broken)) == broken.read_bytes()
+
+
 if __name__ == "__main__":
     test_settings_marker()
     test_deferred_restore_runs_once()
+    test_database_is_locked_while_it_is_copied()
     print("ok")

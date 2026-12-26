@@ -5,6 +5,7 @@ import gc
 import json
 import os
 import shutil
+import sqlite3
 import time
 import zipfile
 from io import BytesIO
@@ -152,6 +153,23 @@ def _read_bytes(path: str) -> bytes | None:
         if handle is not None:
             with contextlib.suppress(Exception):
                 handle.close()
+
+
+def _read_db_bytes(path: str) -> bytes | None:
+    """Read a database while nothing can write to it: a copy taken mid-write is damaged."""
+    connection = None
+    try:
+        connection = sqlite3.connect(path, timeout=30, isolation_level=None)
+        connection.execute("BEGIN IMMEDIATE")
+        return _read_bytes(path)
+    except sqlite3.OperationalError:
+        g.log_stacktrace()
+        return None
+    except sqlite3.DatabaseError:  # already damaged: it must not block restoring a good backup over it
+        return _read_bytes(path)
+    finally:
+        if connection is not None:
+            connection.close()
 
 
 def _write_bytes(path: str, data: bytes) -> bool:
@@ -412,7 +430,7 @@ def _write_backup_zip(dest: str, entries: list[tuple[str, str]]) -> bool:
         arc_names: list[str] = []
         with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
             for full_path, rel_path in entries:
-                payload = _read_bytes(full_path)
+                payload = (_read_db_bytes if rel_path in DB_FILENAMES else _read_bytes)(full_path)
                 if payload is None:
                     g.log(f"Backup export: could not read {rel_path}", "error")
                     return False

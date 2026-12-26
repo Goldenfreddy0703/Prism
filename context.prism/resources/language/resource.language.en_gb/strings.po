@@ -55,6 +55,16 @@ msgctxt "#30008"
 msgid "Simkl Manager"
 msgstr "Simkl Manager"
 
+#: addon.xml
+msgctxt "#30012"
+msgid "Watchlist Manager"
+msgstr "Watchlist Manager"
+
+#: /resources/settings.xml
+msgctxt "#30013"
+msgid "Simkl / Watchlist Manager"
+msgstr "Simkl / Watchlist Manager"
+
 #: /resources/settings.xml:5
 msgctxt "#30009"
 msgid "General"

@@ -44,6 +44,9 @@ _LIBRARY_INFO_KEYS = frozenset(
     }
 )
 
+# Owned by movies/shows. A copy from here would bring back a removed list status or cleared rating.
+_SYNC_DB_ONLY_KEYS = ("simkl_status", "user_rating", "last_watched_at")
+
 _RAM_ITEMS: dict[tuple[str, int], dict[str, Any]] = {}
 _MIGRATED = False
 _OBSOLETE_DROPPED = False
@@ -384,6 +387,9 @@ def catalog_record_to_sync_item(catalog: str, record: dict[str, Any]) -> dict[st
     library = _decode(record.get("library_json"))
     if isinstance(library, dict):
         info.update({k: v for k, v in library.items() if v is not None})
+    for key in _SYNC_DB_ONLY_KEYS:
+        info.pop(key, None)
+        item.pop(key, None)
     info = sanitize_list_info(info, catalog=item.get("catalog") or catalog)
     if info:
         item["info"] = info

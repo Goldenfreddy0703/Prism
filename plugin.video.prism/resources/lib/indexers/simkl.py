@@ -143,6 +143,9 @@ class SimklAPI:
         self.username = None
         self.user_id = None
         self.scope = None
+        from resources.lib.simkl.kodi_watched_bridge import publish_context_menu_properties
+
+        publish_context_menu_properties()
 
     def _build_headers(
         self,
@@ -580,6 +583,9 @@ class SimklAPI:
                 g.log(f"Simkl token missing media:write scope: {scope}", "warning")
 
         g.set_setting(SIMKL_AUTH_VERSION_SETTING, SIMKL_AUTH_VERSION)
+        from resources.lib.simkl.kodi_watched_bridge import publish_context_menu_properties
+
+        publish_context_menu_properties()
 
     def _apply_user_settings(self) -> None:
         settings_response = self.post("/users/settings", json_data={})

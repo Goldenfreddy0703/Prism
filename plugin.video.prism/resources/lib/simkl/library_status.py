@@ -7,6 +7,11 @@ from resources.lib.modules.globals import g
 from resources.lib.simkl.statuses import library_catalog, library_hub_catalog, library_row_id
 
 
+def manager_title() -> str:
+    """Heading of the manager and its notifications: Simkl's name only while signed in."""
+    return f"{g.ADDON_NAME}: {g.get_language_string(30286 if g.get_setting('simkl.auth') else 31539)}"
+
+
 def _library_db(catalog: str):
     """Return the session sync DB with movie/show watch helpers."""
     from resources.lib.database.session import get_sync_database
@@ -282,7 +287,13 @@ def remove_local_library_item(item_or_info: dict) -> None:
         db.mark_movie_unwatched(row_id)
         db.remove_bookmark(row_id)
         return
-    db.mark_show_watched(row_id, 0)
+    # Marking a show downloads all its episodes, so only do it when there is something to unmark.
+    if db.fetchone(
+        "SELECT 1 FROM shows WHERE simkl_id=? AND (watched_episodes > 0 OR EXISTS "
+        "(SELECT 1 FROM episodes WHERE simkl_show_id=shows.simkl_id AND watched > 0))",
+        (row_id,),
+    ):
+        db.mark_show_watched(row_id, 0)
     _forget_show_watch_date(db, row_id)
     db.execute_sql(
         [

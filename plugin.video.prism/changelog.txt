@@ -1,3 +1,18 @@
+Changelog 5.2.1
+
+[NEW] Watchlist Manager — without a Simkl account, the Simkl Manager and its notifications are now called Watchlist Manager. Once you sign in to Simkl, they use the Simkl name again. Needs context.prism 4.0.7, which Kodi installs automatically
+
+[BUG] Lists — the notification after adding, moving or removing a title now shows right away, instead of only after you go back to the Home screen
+
+[BUG] Remove from Library — a removed title no longer returns to its list, and a cleared rating no longer comes back
+
+[BUG] Remove from Library — no longer shown for shows that are not in your library while signed out
+
+[IMPROVEMENT] Remove from Library — much faster for long shows you have not started, because their episodes are no longer downloaded first
+
+[BUG] Export Backup — a backup made while Prism is saving something can no longer come out damaged
+
+
 Changelog 5.2.0
 
 [NEW] Local watchlist — My Movies, My Shows and My Anime now work without a Simkl account: Continue Watching, all lists, Next Up, history and ratings are kept on your device (#46)

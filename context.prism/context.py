@@ -36,7 +36,7 @@ def context(argv):
         from resources.lib.action.plugin import FindRelations
 
         FindRelations().execute()
-    elif arg == "simklManager":
+    elif arg in ("simklManager", "watchlistManager"):
         from resources.lib.action.plugin import SimklManager
 
         SimklManager().execute()

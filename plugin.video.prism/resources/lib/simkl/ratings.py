@@ -4,7 +4,7 @@ from __future__ import annotations
 import xbmc
 
 from resources.lib.modules.globals import g
-from resources.lib.simkl.library_status import _library_info, apply_local_library_status
+from resources.lib.simkl.library_status import _library_info, apply_local_library_status, manager_title
 from resources.lib.simkl.payloads import (
     info_to_history_payload,
     info_to_ratings_payload,
@@ -117,4 +117,4 @@ def _finish(info: dict, message: str) -> None:
 
 
 def _notify(message: str) -> None:
-    g.notification(f"{g.ADDON_NAME}: {g.get_language_string(30286)}", message)
+    g.notification(manager_title(), message)

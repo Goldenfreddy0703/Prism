@@ -7106,8 +7106,8 @@ msgid "Could not load the calendar. Please try again later."
 msgstr "Could not load the calendar. Please try again later."
 
 msgctxt "#31516"
-msgid "OK: open    Menu: Simkl options"
-msgstr "OK: open    Menu: Simkl options"
+msgid "OK: open    Menu: watchlist options"
+msgstr "OK: open    Menu: watchlist options"
 
 msgctxt "#31517"
 msgid "Test Background Window"
@@ -7196,3 +7196,7 @@ msgstr "Could not send your watchlist to Simkl. It is still on this device and P
 msgctxt "#31538"
 msgid "Your watchlist was sent to Simkl"
 msgstr "Your watchlist was sent to Simkl"
+
+msgctxt "#31539"
+msgid "Watchlist manager"
+msgstr "Watchlist manager"

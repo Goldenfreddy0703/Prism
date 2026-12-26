@@ -33,9 +33,9 @@ class PrismMonitor(xbmc.Monitor):
 
         warm_settings_dict()
         try:
-            from resources.lib.simkl.kodi_watched_bridge import publish_bridge_property
+            from resources.lib.simkl.kodi_watched_bridge import publish_context_menu_properties
 
-            publish_bridge_property()
+            publish_context_menu_properties()
         except Exception:
             g.log_stacktrace()
         ui_settings_changed = before_ui != {k: g.get_setting(k) for k in _UI_REFRESH_SETTING_KEYS}

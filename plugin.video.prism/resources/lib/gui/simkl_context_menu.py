@@ -10,6 +10,7 @@ from resources.lib.database.session import get_sync_database
 from resources.lib.simkl.library_status import (
     apply_local_library_status,
     _library_info,
+    manager_title,
     remove_local_library_item,
 )
 from resources.lib.simkl.watch_toggle import (
@@ -63,7 +64,7 @@ class SimklContextMenu:
         self._handle_progress_option(item_type, simkl_id)
 
         selection = xbmcgui.Dialog().select(
-            f"{g.ADDON_NAME}: {g.get_language_string(30286)}",
+            manager_title(),
             self.dialog_list,
         )
         if selection == -1:
@@ -207,17 +208,8 @@ class SimklContextMenu:
         refreshed = g.refresh_visible_container()
         if not refreshed:
             g.container_refresh()
+        g.notification(manager_title(), g.get_language_string(30283 if ok else 30287))
         g.trigger_widget_refresh(if_playing=False)
-        if ok:
-            g.notification(
-                f"{g.ADDON_NAME}: {g.get_language_string(30286)}",
-                g.get_language_string(30283),
-            )
-        else:
-            g.notification(
-                f"{g.ADDON_NAME}: {g.get_language_string(30286)}",
-                g.get_language_string(30287),
-            )
 
     @staticmethod
     def _history_success(response, key: str) -> bool:
@@ -277,7 +269,7 @@ class SimklContextMenu:
         )
         if not options:
             g.notification(
-                f"{g.ADDON_NAME}: {g.get_language_string(30286)}",
+                manager_title(),
                 g.get_language_string(30756),
             )
             return
@@ -293,16 +285,17 @@ class SimklContextMenu:
         payload = info_to_list_payload(item_information, status, force_show=True)
         response = self.simkl_api.add_to_list(payload)
         if response is None:
-            g.notification(f"{g.ADDON_NAME}: {g.get_language_string(30286)}", g.get_language_string(30287))
+            g.notification(manager_title(), g.get_language_string(30287))
             return
 
         resolved = resolved_list_status_from_response(response, requested=status)
         apply_local_library_status(item_information, resolved)
-        self._finish_library_action(item_information)
+        # Before the refresh: its widget part waits until the user is back on Home.
         g.notification(
-            f"{g.ADDON_NAME}: {g.get_language_string(30286)}",
+            manager_title(),
             g.get_language_string(30294).format(status_label(resolved)),
         )
+        self._finish_library_action(item_information)
 
     def _remove_from_library(self, item_information):
         payload = info_to_history_payload(item_information, force_show=True)
@@ -316,15 +309,15 @@ class SimklContextMenu:
                 or self._remove_success(response, "episodes")
             )
         if not ok:
-            g.notification(f"{g.ADDON_NAME}: {g.get_language_string(30286)}", g.get_language_string(30287))
+            g.notification(manager_title(), g.get_language_string(30287))
             return
 
         if self.simkl_api.is_authenticated():
             self._persist_simkl_status(item_information, None)
         else:  # no sync will clear the rest later
             remove_local_library_item(item_information)
+        g.notification(manager_title(), g.get_language_string(30755))
         self._finish_library_action(item_information)
-        g.notification(f"{g.ADDON_NAME}: {g.get_language_string(30286)}", g.get_language_string(30755))
 
     def _remove_playback_history(self, item_information):
         media_type = "episode" if item_information["mediatype"] != "movie" else "movie"

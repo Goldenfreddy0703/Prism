@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="context.prism" version="4.0.6" name="Prism - Global Context Menu Items" provider-name="Nixgates">
+<addon id="context.prism" version="4.0.7" name="Prism - Global Context Menu Items" provider-name="Nixgates">
 	<requires>
 		<import addon="xbmc.addon" version="17.9.910" />
 		<import addon="xbmc.python" version="3.0.0" />
@@ -48,9 +48,15 @@
 				<label>$ADDON[context.prism 30011]</label>
 				<visible>String.IsEmpty(Window(home).Property(context.prism.findRelations)) + String.StartsWith(ListItem.path,plugin://plugin.video.prism/)+String.IsEqual(ListItem.dbtype,tvshow)</visible>
 			</item>
+			<!-- One entry, two names: the Prism service sets prism.localWatchlist while no Simkl account is signed in.
+			     The args differ because Kodi drops a second entry with the same library and args. -->
 			<item library="context.py" args="simklManager">
 				<label>$ADDON[context.prism 30008]</label>
-				<visible>String.IsEmpty(Window(home).Property(context.prism.simklManager)) + String.StartsWith(ListItem.path,plugin://plugin.video.prism/)+[String.IsEqual(ListItem.dbtype,episode)|String.IsEqual(ListItem.dbtype,tvshow)|String.IsEqual(ListItem.dbtype,season)|String.IsEqual(ListItem.dbtype,movie)]</visible>
+				<visible>String.IsEmpty(Window(home).Property(context.prism.simklManager)) + String.IsEmpty(Window(home).Property(prism.localWatchlist)) + String.StartsWith(ListItem.path,plugin://plugin.video.prism/)+[String.IsEqual(ListItem.dbtype,episode)|String.IsEqual(ListItem.dbtype,tvshow)|String.IsEqual(ListItem.dbtype,season)|String.IsEqual(ListItem.dbtype,movie)]</visible>
+			</item>
+			<item library="context.py" args="watchlistManager">
+				<label>$ADDON[context.prism 30012]</label>
+				<visible>String.IsEmpty(Window(home).Property(context.prism.simklManager)) + !String.IsEmpty(Window(home).Property(prism.localWatchlist)) + String.StartsWith(ListItem.path,plugin://plugin.video.prism/)+[String.IsEqual(ListItem.dbtype,episode)|String.IsEqual(ListItem.dbtype,tvshow)|String.IsEqual(ListItem.dbtype,season)|String.IsEqual(ListItem.dbtype,movie)]</visible>
 			</item>
 		</menu>
 	</extension>
