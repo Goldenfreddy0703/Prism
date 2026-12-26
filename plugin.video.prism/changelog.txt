@@ -1,3 +1,12 @@
+Changelog 5.2.2
+
+[IMPROVEMENT] Source select and View Uncached — every source is on a solid dark card again, like in 5.0.96, so the text is easy to read over any artwork (#47)
+
+[NEW] Source select, View Uncached and Resolver — the resolution is now a large coloured label: 4K gold, 1080p teal, 720p blue and SD grey
+
+[IMPROVEMENT] Next Up, Skip Outro and Still Watching — the 5.0.96 look with the buttons in a row is back. The popups are now at the top left, so they no longer cover subtitles at the bottom (#47)
+
+
 Changelog 5.2.1
 
 [NEW] Watchlist Manager — without a Simkl account, the Simkl Manager and its notifications are now called Watchlist Manager. Once you sign in to Simkl, they use the Simkl name again. Needs context.prism 4.0.7, which Kodi installs automatically

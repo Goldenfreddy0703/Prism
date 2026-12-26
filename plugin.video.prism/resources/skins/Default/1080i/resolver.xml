@@ -124,89 +124,52 @@
 					<texture border="22">rate_panel.png</texture>
 					<colordiffuse>F2171B1E</colordiffuse>
 				</control>
-				<control type="label">
-					<left>28</left>
-					<top>0</top>
-					<width>140</width>
-					<height>150</height>
-					<font>font37</font>
-					<textcolor>FFF2B93B</textcolor>
-					<align>center</align>
-					<aligny>center</aligny>
-					<label>[B]$INFO[Window().Property(source_resolution)][/B]</label>
-					<visible>String.IsEqual(Window().Property(source_resolution),4K)</visible>
-				</control>
 				<control type="image">
 					<left>28</left>
-					<top>43</top>
+					<top>27</top>
 					<width>140</width>
-					<height>64</height>
-					<texture border="20">p_frame.png</texture>
+					<height>96</height>
+					<texture border="14">p_pill.png</texture>
 					<colordiffuse>FFF2B93B</colordiffuse>
 					<visible>String.IsEqual(Window().Property(source_resolution),4K)</visible>
 				</control>
-				<control type="label">
-					<left>28</left>
-					<top>0</top>
-					<width>140</width>
-					<height>150</height>
-					<font>font37</font>
-					<textcolor>FF45C4B0</textcolor>
-					<align>center</align>
-					<aligny>center</aligny>
-					<label>[B]$INFO[Window().Property(source_resolution)][/B]</label>
-					<visible>String.IsEqual(Window().Property(source_resolution),1080p)</visible>
-				</control>
 				<control type="image">
 					<left>28</left>
-					<top>43</top>
+					<top>27</top>
 					<width>140</width>
-					<height>64</height>
-					<texture border="20">p_frame.png</texture>
+					<height>96</height>
+					<texture border="14">p_pill.png</texture>
 					<colordiffuse>FF45C4B0</colordiffuse>
 					<visible>String.IsEqual(Window().Property(source_resolution),1080p)</visible>
 				</control>
-				<control type="label">
-					<left>28</left>
-					<top>0</top>
-					<width>140</width>
-					<height>150</height>
-					<font>font37</font>
-					<textcolor>FF7FB2E5</textcolor>
-					<align>center</align>
-					<aligny>center</aligny>
-					<label>[B]$INFO[Window().Property(source_resolution)][/B]</label>
-					<visible>String.IsEqual(Window().Property(source_resolution),720p)</visible>
-				</control>
 				<control type="image">
 					<left>28</left>
-					<top>43</top>
+					<top>27</top>
 					<width>140</width>
-					<height>64</height>
-					<texture border="20">p_frame.png</texture>
+					<height>96</height>
+					<texture border="14">p_pill.png</texture>
 					<colordiffuse>FF7FB2E5</colordiffuse>
 					<visible>String.IsEqual(Window().Property(source_resolution),720p)</visible>
 				</control>
+				<control type="image">
+					<left>28</left>
+					<top>27</top>
+					<width>140</width>
+					<height>96</height>
+					<texture border="14">p_pill.png</texture>
+					<colordiffuse>FFA3A9AF</colordiffuse>
+					<visible>String.IsEqual(Window().Property(source_resolution),SD)</visible>
+				</control>
 				<control type="label">
 					<left>28</left>
-					<top>0</top>
+					<top>27</top>
 					<width>140</width>
-					<height>150</height>
+					<height>96</height>
 					<font>font37</font>
-					<textcolor>FFA3A9AF</textcolor>
+					<textcolor>FF141414</textcolor>
 					<align>center</align>
 					<aligny>center</aligny>
 					<label>[B]$INFO[Window().Property(source_resolution)][/B]</label>
-					<visible>String.IsEqual(Window().Property(source_resolution),SD)</visible>
-				</control>
-				<control type="image">
-					<left>28</left>
-					<top>43</top>
-					<width>140</width>
-					<height>64</height>
-					<texture border="20">p_frame.png</texture>
-					<colordiffuse>FFA3A9AF</colordiffuse>
-					<visible>String.IsEqual(Window().Property(source_resolution),SD)</visible>
 				</control>
 				<control type="group">
 					<left>200</left>

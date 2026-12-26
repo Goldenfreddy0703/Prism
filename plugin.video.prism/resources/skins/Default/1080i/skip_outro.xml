@@ -12,84 +12,84 @@
 	</coordinates>
 	<controls>
 		<control type="group">
-			<left>1432</left>
-			<top>638</top>
-			<width>440</width>
-			<height>394</height>
+			<left>48</left>
+			<top>84</top>
+			<width>750</width>
+			<height>210</height>
 			<animation type="WindowOpen">
 				<effect type="fade" start="0" end="100" time="300"/>
-				<effect type="slide" start="60,0" end="0,0" time="350" tween="cubic" easing="out"/>
+				<effect type="slide" start="0,-40" end="0,0" time="350" tween="cubic" easing="out"/>
 			</animation>
 			<animation type="WindowClose">
 				<effect type="fade" start="100" end="0" time="150"/>
-				<effect type="slide" start="0,0" end="30,0" time="150"/>
+				<effect type="slide" start="0,0" end="0,-20" time="150"/>
 			</animation>
 			<control type="image">
 				<left>0</left>
 				<top>0</top>
-				<width>440</width>
-				<height>394</height>
-				<texture border="18">p_box.png</texture>
-				<colordiffuse>FF171B1E</colordiffuse>
+				<width>750</width>
+				<height>210</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>FF2A2F33</colordiffuse>
 			</control>
 			<control type="image">
-				<left>14</left>
-				<top>14</top>
-				<width>412</width>
-				<height>144</height>
-				<aspectratio>scale</aspectratio>
-				<texture background="true">$INFO[Window().Property(item.art.thumb)]</texture>
-				<fadetime>300</fadetime>
-				<visible>!String.IsEmpty(Window().Property(item.art.thumb))</visible>
+				<left>2</left>
+				<top>2</top>
+				<width>746</width>
+				<height>206</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>F70C0F11</colordiffuse>
 			</control>
 			<control type="image">
-				<left>14</left>
-				<top>14</top>
-				<width>412</width>
-				<height>144</height>
+				<left>16</left>
+				<top>16</top>
+				<width>192</width>
+				<height>108</height>
+				<texture border="22">rate_panel.png</texture>
+				<colordiffuse>FF22272B</colordiffuse>
+			</control>
+			<control type="image">
+				<left>16</left>
+				<top>16</top>
+				<width>192</width>
+				<height>108</height>
 				<aspectratio>scale</aspectratio>
 				<texture background="true">$INFO[Window().Property(item.art.landscape)]</texture>
 				<fadetime>300</fadetime>
-				<visible>String.IsEmpty(Window().Property(item.art.thumb)) + !String.IsEmpty(Window().Property(item.art.landscape))</visible>
+				<visible>!String.IsEmpty(Window().Property(item.art.landscape))</visible>
 			</control>
 			<control type="image">
-				<left>14</left>
-				<top>14</top>
-				<width>412</width>
-				<height>144</height>
+				<left>16</left>
+				<top>16</top>
+				<width>192</width>
+				<height>108</height>
 				<aspectratio>scale</aspectratio>
 				<texture background="true">$INFO[Window().Property(item.art.fanart)]</texture>
 				<fadetime>300</fadetime>
-				<visible>String.IsEmpty(Window().Property(item.art.thumb)) + String.IsEmpty(Window().Property(item.art.landscape)) + !String.IsEmpty(Window().Property(item.art.fanart))</visible>
+				<visible>String.IsEmpty(Window().Property(item.art.landscape)) + !String.IsEmpty(Window().Property(item.art.fanart))</visible>
 			</control>
 			<control type="image">
-				<left>14</left>
-				<top>14</top>
-				<width>412</width>
-				<height>144</height>
-				<texture>p_white.png</texture>
-				<colordiffuse>80000000</colordiffuse>
+				<left>16</left>
+				<top>16</top>
+				<width>192</width>
+				<height>108</height>
+				<aspectratio>scale</aspectratio>
+				<texture background="true">$INFO[Window().Property(item.art.thumb)]</texture>
+				<fadetime>300</fadetime>
+				<visible>String.IsEmpty(Window().Property(item.art.landscape)) + String.IsEmpty(Window().Property(item.art.fanart)) + !String.IsEmpty(Window().Property(item.art.thumb))</visible>
 			</control>
 			<control type="image">
-				<left>14</left>
-				<top>14</top>
-				<width>412</width>
-				<height>144</height>
-				<texture>p_fade_bottom.png</texture>
-				<colordiffuse>E6000000</colordiffuse>
-			</control>
-			<control type="image">
-				<left>14</left>
-				<top>14</top>
-				<width>412</width>
-				<height>144</height>
+				<left>16</left>
+				<top>16</top>
+				<width>192</width>
+				<height>108</height>
 				<texture border="22">ui_corners.png</texture>
-				<colordiffuse>FF171B1E</colordiffuse>
+				<colordiffuse>FF0C0F11</colordiffuse>
 			</control>
 			<control type="label">
-				<left>32</left>
-				<top>26</top>
-				<width>376</width>
+				<left>226</left>
+				<top>14</top>
+				<width>424</width>
 				<height>34</height>
 				<font>font10</font>
 				<textcolor>CCFFFFFF</textcolor>
@@ -99,9 +99,9 @@
 				<visible>!Integer.IsGreater(Player.TimeRemaining,59)</visible>
 			</control>
 			<control type="label">
-				<left>32</left>
-				<top>26</top>
-				<width>376</width>
+				<left>226</left>
+				<top>14</top>
+				<width>424</width>
 				<height>34</height>
 				<font>font10</font>
 				<textcolor>$INFO[Window().Property(accent.color)]</textcolor>
@@ -110,12 +110,33 @@
 				<label>$ADDON[plugin.video.prism 30210]</label>
 				<visible>Integer.IsGreater(Player.TimeRemaining,59)</visible>
 			</control>
+			<control type="image">
+				<left>662</left>
+				<top>20</top>
+				<width>22</width>
+				<height>22</height>
+				<texture>p_star.png</texture>
+				<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
+				<visible>!String.IsEmpty(Window().Property(item.info.rating))</visible>
+			</control>
 			<control type="label">
-				<left>32</left>
-				<top>68</top>
-				<width>376</width>
+				<left>688</left>
+				<top>16</top>
+				<width>46</width>
+				<height>30</height>
+				<font>font10</font>
+				<textcolor>FFFFFFFF</textcolor>
+				<align>left</align>
+				<aligny>center</aligny>
+				<label>[B]$INFO[Window().Property(item.info.rating)][/B]</label>
+				<visible>!String.IsEmpty(Window().Property(item.info.rating))</visible>
+			</control>
+			<control type="label">
+				<left>226</left>
+				<top>46</top>
+				<width>508</width>
 				<height>46</height>
-				<font>font37</font>
+				<font>font13</font>
 				<textcolor>FFFFFFFF</textcolor>
 				<align>left</align>
 				<aligny>center</aligny>
@@ -123,9 +144,9 @@
 				<label>[B]$INFO[Window().Property(item.info.title)][/B]</label>
 			</control>
 			<control type="label">
-				<left>32</left>
-				<top>114</top>
-				<width>376</width>
+				<left>226</left>
+				<top>92</top>
+				<width>508</width>
 				<height>34</height>
 				<font>font10</font>
 				<textcolor>CCFFFFFF</textcolor>
@@ -135,9 +156,9 @@
 				<visible>!String.IsEmpty(Window().Property(item.info.tvshowtitle))</visible>
 			</control>
 			<control type="progress" id="3014">
-				<left>14</left>
-				<top>164</top>
-				<width>412</width>
+				<left>16</left>
+				<top>136</top>
+				<width>718</width>
 				<height>4</height>
 				<texturebg colordiffuse="1CFFFFFF">p_white.png</texturebg>
 				<lefttexture/>
@@ -147,18 +168,18 @@
 				<reveal>true</reveal>
 			</control>
 			<control type="button" id="3001">
-				<left>14</left>
-				<top>176</top>
-				<width>412</width>
-				<height>48</height>
-				<texturefocus border="14" colordiffuse="$INFO[Window().Property(accent.color)]">p_pill.png</texturefocus>
-				<texturenofocus/>
+				<left>16</left>
+				<top>150</top>
+				<width>172</width>
+				<height>44</height>
+				<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
+				<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 				<label>$ADDON[plugin.video.prism 30555]</label>
-				<font>font12</font>
-				<align>left</align>
+				<font>font10</font>
+				<align>center</align>
 				<aligny>center</aligny>
-				<textoffsetx>24</textoffsetx>
-				<textcolor>CCFFFFFF</textcolor>
+				<textoffsetx>0</textoffsetx>
+				<textcolor>FFFFFFFF</textcolor>
 				<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 				<onup>3003</onup>
 				<ondown>3004</ondown>
@@ -166,18 +187,18 @@
 				<onright>3004</onright>
 			</control>
 			<control type="button" id="3004">
-				<left>14</left>
-				<top>228</top>
-				<width>412</width>
-				<height>48</height>
-				<texturefocus border="14" colordiffuse="$INFO[Window().Property(accent.color)]">p_pill.png</texturefocus>
-				<texturenofocus/>
+				<left>198</left>
+				<top>150</top>
+				<width>172</width>
+				<height>44</height>
+				<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
+				<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 				<label>$ADDON[plugin.video.prism 30822]</label>
-				<font>font12</font>
-				<align>left</align>
+				<font>font10</font>
+				<align>center</align>
 				<aligny>center</aligny>
-				<textoffsetx>24</textoffsetx>
-				<textcolor>CCFFFFFF</textcolor>
+				<textoffsetx>0</textoffsetx>
+				<textcolor>FFFFFFFF</textcolor>
 				<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 				<onup>3001</onup>
 				<ondown>3002</ondown>
@@ -185,18 +206,18 @@
 				<onright>3002</onright>
 			</control>
 			<control type="button" id="3002">
-				<left>14</left>
-				<top>280</top>
-				<width>412</width>
-				<height>48</height>
-				<texturefocus border="14" colordiffuse="$INFO[Window().Property(accent.color)]">p_pill.png</texturefocus>
-				<texturenofocus/>
+				<left>380</left>
+				<top>150</top>
+				<width>172</width>
+				<height>44</height>
+				<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
+				<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 				<label>$ADDON[plugin.video.prism 30820]</label>
-				<font>font12</font>
-				<align>left</align>
+				<font>font10</font>
+				<align>center</align>
 				<aligny>center</aligny>
-				<textoffsetx>24</textoffsetx>
-				<textcolor>CCFFFFFF</textcolor>
+				<textoffsetx>0</textoffsetx>
+				<textcolor>FFFFFFFF</textcolor>
 				<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 				<onup>3004</onup>
 				<ondown>3003</ondown>
@@ -204,18 +225,18 @@
 				<onright>3003</onright>
 			</control>
 			<control type="button" id="3003">
-				<left>14</left>
-				<top>332</top>
-				<width>412</width>
-				<height>48</height>
-				<texturefocus border="14" colordiffuse="$INFO[Window().Property(accent.color)]">p_pill.png</texturefocus>
-				<texturenofocus/>
+				<left>562</left>
+				<top>150</top>
+				<width>172</width>
+				<height>44</height>
+				<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
+				<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
 				<label>$ADDON[plugin.video.prism 30821]</label>
-				<font>font12</font>
-				<align>left</align>
+				<font>font10</font>
+				<align>center</align>
 				<aligny>center</aligny>
-				<textoffsetx>24</textoffsetx>
-				<textcolor>CCFFFFFF</textcolor>
+				<textoffsetx>0</textoffsetx>
+				<textcolor>FFFFFFFF</textcolor>
 				<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 				<onup>3002</onup>
 				<ondown>3001</ondown>
