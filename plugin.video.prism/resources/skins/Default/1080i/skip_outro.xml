@@ -13,7 +13,7 @@
 	<controls>
 		<control type="group">
 			<left>48</left>
-			<top>84</top>
+			<top>48</top>
 			<width>750</width>
 			<height>210</height>
 			<animation type="WindowOpen">
@@ -24,6 +24,7 @@
 				<effect type="fade" start="100" end="0" time="150"/>
 				<effect type="slide" start="0,0" end="0,-20" time="150"/>
 			</animation>
+			<animation effect="slide" end="0,36" time="200" tween="cubic" easing="out" condition="Window.IsVisible(seekbar)">Conditional</animation>
 			<control type="image">
 				<left>0</left>
 				<top>0</top>
