@@ -22,6 +22,13 @@ GENRE_SORT_SETTING_KEYS = {
 SIMKL_GENRE_MAX_PAGE = 20
 
 
+def close_empty_library_list(string_id: int = 31534) -> None:
+    """Say the list is empty and stay where the user is. Widgets load on their own, so they stay silent."""
+    if not g.FROM_WIDGET:
+        g.notification(g.ADDON_NAME, g.get_language_string(string_id), time=4000)
+    g.cancel_directory()
+
+
 def paginate_simkl_lists() -> bool:
     return g.get_bool_setting("general.paginatesimkllists")
 

@@ -58,7 +58,6 @@ class Menus:
         DiscoverRenderer.show_discover_menu("movie")
 
     @staticmethod
-    @simkl_auth_guard
     def my_movies():
         from resources.lib.simkl.library_menus import my_movies_hub
 
@@ -74,7 +73,6 @@ class Menus:
     def movie_trending_recent(self):
         browse.render_discover_endpoint("movie", "trending")
 
-    @simkl_auth_guard
     def on_deck_movies(self):
         from resources.lib.simkl.library_menus import render_continue_watching
 
@@ -201,7 +199,6 @@ class Menus:
 
         render_multi_genre_list("movie", args, self.page_limit, self.list_builder)
 
-    @simkl_auth_guard
     def my_watched_movies(self):
         from resources.lib.simkl.library_menus import render_recently_watched_movies
 

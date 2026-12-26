@@ -2040,13 +2040,13 @@ msgstr ""
 
 #: /resources/lib/gui/homeMenu.py:23
 msgctxt "#30366"
-msgid "View movies based on your Simkl information"
-msgstr "View movies based on your Simkl information"
+msgid "Movies you are watching, plan to watch, completed or dropped"
+msgstr "Movies you are watching, plan to watch, completed or dropped"
 
 #: /resources/lib/gui/homeMenu.py:29
 msgctxt "#30367"
-msgid "View shows and episodes based on your Simkl information"
-msgstr "View shows and episodes based on your Simkl information"
+msgid "Shows you are watching, plan to watch, completed or dropped"
+msgstr "Shows you are watching, plan to watch, completed or dropped"
 
 #: /resources/lib/gui/homeMenu.py:36
 msgctxt "#30368"
@@ -4142,48 +4142,48 @@ msgstr "My Anime"
 
 #: /resources/lib/gui/homeMenu.py
 msgctxt "#30738"
-msgid "View anime and episodes based on your Simkl information"
-msgstr "View anime and episodes based on your Simkl information"
+msgid "Anime you are watching, plan to watch, completed or dropped"
+msgstr "Anime you are watching, plan to watch, completed or dropped"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#30740"
 msgid "Movies you plan to watch"
-msgstr "Movies you plan to watch on Simkl"
+msgstr "Movies you plan to watch"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#30741"
 msgid "Movies you have completed"
-msgstr "Movies you have completed on Simkl"
+msgstr "Movies you have completed"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#30742"
 msgid "Movies you dropped"
-msgstr "Movies you dropped on Simkl"
+msgstr "Movies you dropped"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#30743"
 msgid "TV shows you are currently watching"
-msgstr "TV shows you are currently watching on Simkl"
+msgstr "TV shows you are currently watching"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#30744"
 msgid "TV shows you plan to watch"
-msgstr "TV shows you plan to watch on Simkl"
+msgstr "TV shows you plan to watch"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#30745"
 msgid "TV shows on hold"
-msgstr "TV shows on hold on Simkl"
+msgstr "TV shows on hold"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#30746"
 msgid "TV shows you completed"
-msgstr "TV shows you completed on Simkl"
+msgstr "TV shows you completed"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#30747"
 msgid "TV shows you dropped"
-msgstr "TV shows you dropped on Simkl"
+msgstr "TV shows you dropped"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#30748"
@@ -4234,7 +4234,7 @@ msgstr "Remove from Library"
 #: /resources/lib/gui/simkl_context_menu.py
 msgctxt "#30755"
 msgid "Item removed from your library"
-msgstr "Item removed from your Simkl library"
+msgstr "Item removed from your library"
 
 #: /resources/lib/gui/simkl_context_menu.py
 msgctxt "#30756"
@@ -4244,12 +4244,12 @@ msgstr "No other list statuses are available for this item"
 #: /resources/lib/gui/simkl_context_menu.py
 msgctxt "#30757"
 msgid "Rate"
-msgstr "Rate on Simkl"
+msgstr "Rate"
 
 #: /resources/lib/gui/simkl_context_menu.py
 msgctxt "#30758"
 msgid "Clear Rating"
-msgstr "Clear Simkl Rating"
+msgstr "Clear Rating"
 
 #: /resources/lib/gui/simkl_context_menu.py
 msgctxt "#30759"
@@ -4259,12 +4259,12 @@ msgstr "current: {}"
 #: /resources/lib/gui/simkl_context_menu.py
 msgctxt "#31490"
 msgid "Rated {} out of 10"
-msgstr "Rated {} out of 10 on Simkl"
+msgstr "Rated {} out of 10"
 
 #: /resources/lib/gui/simkl_context_menu.py
 msgctxt "#30761"
 msgid "Rating cleared"
-msgstr "Simkl rating cleared"
+msgstr "Rating cleared"
 
 #: /resources/lib/gui/simkl_context_menu.py
 msgctxt "#30762"
@@ -5403,27 +5403,27 @@ msgstr "Scrape Offcloud Cloud"
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#31035"
 msgid "Anime you are currently watching"
-msgstr "Anime you are currently watching on Simkl"
+msgstr "Anime you are currently watching"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#31036"
 msgid "Anime you plan to watch"
-msgstr "Anime you plan to watch on Simkl"
+msgstr "Anime you plan to watch"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#31037"
 msgid "Anime on hold"
-msgstr "Anime on hold on Simkl"
+msgstr "Anime on hold"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#31038"
 msgid "Anime you completed"
-msgstr "Anime you completed on Simkl"
+msgstr "Anime you completed"
 
 #: /resources/lib/simkl/library_menus.py
 msgctxt "#31039"
 msgid "Anime you dropped"
-msgstr "Anime you dropped on Simkl"
+msgstr "Anime you dropped"
 
 #: /resources/lib/discover/renderer.py
 #: /resources/lib/gui/homeMenu.py
@@ -6995,7 +6995,7 @@ msgstr "Ask for a rating when finished"
 
 msgctxt "#31478"
 msgid "Opens the star rating when you finish a movie, or the last episode of a show or anime. Titles you already rated are skipped."
-msgstr "Opens the Simkl star rating when you finish a movie, or the last episode of a show or anime. Titles you already rated are skipped."
+msgstr "Opens the star rating when you finish a movie, or the last episode of a show or anime. Titles you already rated are skipped."
 
 msgctxt "#31479"
 msgid "Not now"
@@ -7176,3 +7176,23 @@ msgstr "Opens the real window. Changes you make are saved."
 msgctxt "#31533"
 msgid "{} file(s) could not be restored. Your previous data is in the pre-import backup zip in the addon_data folder."
 msgstr "{} file(s) could not be restored. Your previous data is in the pre-import backup zip in the addon_data folder."
+
+msgctxt "#31534"
+msgid "There is nothing in this list yet"
+msgstr "There is nothing in this list yet"
+
+msgctxt "#31535"
+msgid "You have a watchlist on this device. Send it to Simkl?[CR][CR]If you choose No, your Simkl lists may replace it."
+msgstr "You have a watchlist on this device. Send it to Simkl?[CR][CR]If you choose No, your Simkl lists may replace it."
+
+msgctxt "#31536"
+msgid "Sending your watchlist to Simkl"
+msgstr "Sending your watchlist to Simkl"
+
+msgctxt "#31537"
+msgid "Could not send your watchlist to Simkl. It is still on this device and Prism will try again."
+msgstr "Could not send your watchlist to Simkl. It is still on this device and Prism will try again."
+
+msgctxt "#31538"
+msgid "Your watchlist was sent to Simkl"
+msgstr "Your watchlist was sent to Simkl"

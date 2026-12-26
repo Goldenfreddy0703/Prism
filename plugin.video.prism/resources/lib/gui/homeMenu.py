@@ -4,7 +4,7 @@ from resources.lib.modules.globals import g
 
 class Menus:
     @staticmethod
-    def home(*, write_kodi_cache: bool = False):
+    def home():
         from resources.lib.simkl.playback_history import add_watch_history_home_item
 
         g.add_directory_item(
@@ -26,29 +26,24 @@ class Menus:
             menu_item=g.create_icon_dict("anime", g.ICONS_PATH),
         )
         add_watch_history_home_item()
-        signed_in = bool(g.get_setting('simkl.auth'))
-        from resources.lib.simkl.menu_parent_refresh import note_home_menu_built
-
-        note_home_menu_built(signed_in=signed_in)
-        if signed_in:
-            g.add_directory_item(
-                g.get_language_string(30001),
-                action='myMovies',
-                description=g.get_language_string(30366),
-                menu_item=g.create_icon_dict("movies_simkl", g.ICONS_PATH),
-            )
-            g.add_directory_item(
-                g.get_language_string(30003),
-                action='myShows',
-                description=g.get_language_string(30367),
-                menu_item=g.create_icon_dict("shows_simkl", g.ICONS_PATH),
-            )
-            g.add_directory_item(
-                g.get_language_string(30737),
-                action='myAnime',
-                description=g.get_language_string(30738),
-                menu_item=g.create_icon_dict("anime_simkl", g.ICONS_PATH),
-            )
+        g.add_directory_item(
+            g.get_language_string(30001),
+            action='myMovies',
+            description=g.get_language_string(30366),
+            menu_item=g.create_icon_dict("movies_simkl", g.ICONS_PATH),
+        )
+        g.add_directory_item(
+            g.get_language_string(30003),
+            action='myShows',
+            description=g.get_language_string(30367),
+            menu_item=g.create_icon_dict("shows_simkl", g.ICONS_PATH),
+        )
+        g.add_directory_item(
+            g.get_language_string(30737),
+            action='myAnime',
+            description=g.get_language_string(30738),
+            menu_item=g.create_icon_dict("anime_simkl", g.ICONS_PATH),
+        )
         if g.my_files_available():
             g.add_directory_item(
                 g.get_language_string(30173),
@@ -68,10 +63,7 @@ class Menus:
             description=g.get_language_string(30370),
             menu_item=g.create_icon_dict("tools", g.ICONS_PATH),
         )
-        if write_kodi_cache:
-            g.close_directory(g.CONTENT_MENU, cache=True)
-        else:
-            g.close_directory(g.CONTENT_MENU)
+        g.close_directory(g.CONTENT_MENU)
 
     @staticmethod
     def search_menu():

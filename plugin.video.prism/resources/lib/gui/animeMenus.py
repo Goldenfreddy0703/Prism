@@ -1,7 +1,6 @@
 """Anime browse menus — discover, search, genres, and library (mirrors movie/tv menu layout)."""
 from functools import cached_property
 
-from resources.lib.indexers import simkl_auth_guard
 from resources.lib.modules.globals import g
 from resources.lib.simkl import browse
 
@@ -124,19 +123,16 @@ class Menus:
         return g.REQUEST_PARAMS.get("catalog", default)
 
     @staticmethod
-    @simkl_auth_guard
     def my_anime():
         from resources.lib.simkl.library_menus import my_anime_hub
 
         my_anime_hub()
 
-    @simkl_auth_guard
     def on_deck(self):
         from resources.lib.simkl.library_menus import render_continue_watching
 
         render_continue_watching(self._library_catalog())
 
-    @simkl_auth_guard
     def on_deck_anime(self):
         self.on_deck()
 

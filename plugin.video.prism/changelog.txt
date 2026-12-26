@@ -1,3 +1,14 @@
+Changelog 5.2.0
+
+[NEW] Local watchlist — My Movies, My Shows and My Anime now work without a Simkl account: Continue Watching, all lists, Next Up, history and ratings are kept on your device (#46)
+
+[NEW] Signing in later — Prism asks if you want to send the watchlist on your device to Simkl. Titles already in your Simkl account keep their list and rating there, and nothing on your device is replaced until Simkl has received it
+
+[IMPROVEMENT] Empty library lists now say that there is nothing in them yet, instead of doing nothing
+
+[IMPROVEMENT] The main menu no longer reloads after a Simkl sync
+
+
 Changelog 5.1.2
 
 [NEW] No Simkl account needed for watched marks — when you are not signed in, Mark as Watched, lists, ratings and resume points are now saved on your device instead of failing with an error (#46)

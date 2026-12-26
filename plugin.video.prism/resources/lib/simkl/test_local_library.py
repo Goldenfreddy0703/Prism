@@ -31,7 +31,11 @@ def api(token):
 
 def test_signed_out_never_contacts_simkl() -> None:
     client = api(None)
-    replies = {name: getattr(client, name)({}) for name in WRITES}
+    with mock.patch("resources.lib.database.session.get_sync_database"), mock.patch(
+        "resources.lib.simkl.local_history.note_change"
+    ) as note:
+        replies = {name: getattr(client, name)({}) for name in WRITES}
+    assert note.call_count == len(WRITES)  # offered to Simkl if the user signs in later
     assert client.get_playback("movies") is None
     assert not client.post_json.called and not client.get_json.called
     # Every caller has to read these replies as success, or it skips its local write.

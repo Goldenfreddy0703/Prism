@@ -1,9 +1,9 @@
 """Simkl My Library hub menus — flat status lists for movies, TV, and anime."""
 from __future__ import annotations
 
-from resources.lib.indexers import simkl_auth_guard
 from resources.lib.modules.globals import g
 from resources.lib.simkl.menu_helpers import (
+    close_empty_library_list,
     library_list_page,
     paginate_simkl_lists,
 )
@@ -102,7 +102,6 @@ def _add_show_library_rows(catalog: str) -> None:
         _add_library_item(label_id, action, _show_pack_icon(icon_stem, catalog), desc_id, catalog=catalog)
 
 
-@simkl_auth_guard
 def my_movies_hub() -> None:
     _add_library_item(30731, "libraryOnDeck", "movies_progress", _ON_DECK_DESCRIPTIONS["movie"], catalog="movie")
     for status, label_id, icon, desc_id in _MOVIE_STATUSES:
@@ -111,7 +110,6 @@ def my_movies_hub() -> None:
     g.close_directory(g.CONTENT_MENU)
 
 
-@simkl_auth_guard
 def my_shows_hub() -> None:
     _add_library_item(30731, "libraryOnDeck", "shows_progress", _ON_DECK_DESCRIPTIONS["tv"], catalog="tv")
     for status, label_id, icon, desc_id in _show_status_items("tv"):
@@ -120,7 +118,6 @@ def my_shows_hub() -> None:
     g.close_directory(g.CONTENT_MENU)
 
 
-@simkl_auth_guard
 def my_anime_hub() -> None:
     _add_library_item(30731, "libraryOnDeck", "anime_progress", _ON_DECK_DESCRIPTIONS["anime"], catalog="anime")
     for status, label_id, icon, desc_id in _show_status_items("anime"):
@@ -162,7 +159,7 @@ def _render_library_browse_page(
     from resources.lib.meta.list_pipeline import _page_list_id, get_list_store
 
     if not items:
-        g.cancel_directory()
+        close_empty_library_list()
         return
 
     store = get_list_store("library")
@@ -172,7 +169,7 @@ def _render_library_browse_page(
         page_items = items
         no_paging = bool(list_kwargs.get("no_paging", True))
     if not page_items:
-        g.cancel_directory()
+        close_empty_library_list()
         return
 
     if remember_full_list and paginate_items:
@@ -228,7 +225,7 @@ def render_status_list(catalog: str, status: str) -> None:
     refs = load_library_status_refs(catalog, status)
     refs_ms = int((time.time() - started) * 1000)
     if not refs:
-        g.cancel_directory()
+        close_empty_library_list()
         return
 
     page_refs, no_paging = library_list_page(refs)
@@ -241,7 +238,7 @@ def render_status_list(catalog: str, status: str) -> None:
         "debug",
     )
     if not page_items:
-        g.cancel_directory()
+        close_empty_library_list()
         return
 
     list_kwargs = library_status_list_kwargs(
@@ -325,7 +322,7 @@ def render_recently_watched_shows(catalog: str) -> None:
     page_ms = int((time.time() - started) * 1000)
 
     if not rows:
-        g.cancel_directory()
+        close_empty_library_list()
         return
 
     items = rows_to_sync_items(rows, catalog) or rows
@@ -370,6 +367,10 @@ def render_watched_episodes(catalog: str) -> None:
         if refreshed:
             store.forget_items(catalog, list_id)
             items = db.get_watched_episodes(1, catalog=catalog) or []
+
+    if not items:
+        close_empty_library_list()
+        return
 
     render_catalog_episodes(
         catalog,
@@ -426,6 +427,10 @@ def render_next_up(catalog: str) -> None:
         episodes = episodes[:page_limit]
     has_next = bool(paging and page * page_limit < total)
 
+    if not episodes:
+        close_empty_library_list()
+        return
+
     render_catalog_episodes(
         catalog,
         episodes,
@@ -457,7 +462,7 @@ def render_recently_watched_movies() -> None:
             row.setdefault("catalog", "movie")
 
     if not rows:
-        g.cancel_directory()
+        close_empty_library_list()
         return
 
     items = rows_to_sync_items(rows, "movie") or rows

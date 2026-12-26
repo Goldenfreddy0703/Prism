@@ -732,6 +732,14 @@ class PrismPlayer(xbmc.Player):
             movie_db = get_sync_database()
             movie_db.mark_movie_watched(self.simkl_id)
             movie_db.stamp_local_playback(self.simkl_id, self.mediatype)
+        if not self.simkl_enabled:
+            from resources.lib.database.session import get_sync_database
+            from resources.lib.simkl.ids import show_id_from_info
+            from resources.lib.simkl.local_history import note_title
+
+            is_movie = self.mediatype == "movie"
+            title_id = self.simkl_id if is_movie else show_id_from_info(self.item_information["info"])
+            note_title(get_sync_database(), is_movie=is_movie, simkl_id=title_id)
         from resources.lib.simkl.library_status import apply_local_status_after_watch
         from resources.lib.simkl.ratings import should_ask, stored_status_and_rating
 

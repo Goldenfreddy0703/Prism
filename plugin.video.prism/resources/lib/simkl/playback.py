@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from resources.lib.indexers import simkl_auth_guard
 from resources.lib.modules.globals import g
 
 CATALOG_MOVIE = "movie"
@@ -236,11 +235,11 @@ def list_continue_watching(catalog: str, page: int | None = None, *, resync_if_e
 
 def notify_empty_continue_watching() -> None:
     """Tell the user Continue Watching has nothing to show, then close the folder."""
-    g.notification(g.ADDON_NAME, g.get_language_string(31128), time=4000)
-    g.cancel_directory()
+    from resources.lib.simkl.menu_helpers import close_empty_library_list
+
+    close_empty_library_list(31128)
 
 
-@simkl_auth_guard
 def render_continue_watching_menu(catalog: str) -> None:
     """Render Continue Watching for movie, tv, or anime."""
     from resources.lib.database.session import get_sync_database

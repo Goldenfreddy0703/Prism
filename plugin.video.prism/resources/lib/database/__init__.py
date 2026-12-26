@@ -130,6 +130,10 @@ class Database:
     # window-property GlobalLock and ran a schema write transaction (DebridCache: ~4x per provider).
     _verified: set = set()
 
+    def _only_copy(self) -> bool:
+        """True when this file holds user data that exists nowhere else, so a new layout must not wipe it."""
+        return False
+
     def _integrity_check_db(self):
         db_file_checksum = tools.md5_hash(self._database_layout)
         key = (self._db_file, db_file_checksum)
@@ -153,6 +157,10 @@ class Database:
                     if not md5_exists:
                         g.write_all_text(md5_path, db_file_checksum)
                         return
+                if db_exists and self._only_copy():
+                    self.ensure_schema()
+                    g.write_all_text(md5_path, db_file_checksum)
+                    return
                 g.log(f"Integrity checked failed - {self._db_file} - {db_file_checksum} - rebuilding db")
                 self.rebuild_database()
                 g.write_all_text(md5_path, db_file_checksum)

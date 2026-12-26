@@ -8,6 +8,7 @@ from functools import cached_property, wraps
 from typing import Any
 from urllib import parse
 
+import xbmc
 import xbmcgui
 
 from resources.lib.common import tools
@@ -729,6 +730,8 @@ class SimklAPI:
                     }
                 )
                 if isinstance(token_payload, dict) and token_payload.get("access_token"):
+                    # No sync until the user has decided about the watchlist on this device.
+                    g.set_runtime_setting("simkl.signing_in", True)
                     self._save_token_response(token_payload)
                     self._apply_user_settings()
                     if not self.username:
@@ -750,29 +753,33 @@ class SimklAPI:
             progress.close()
 
         if auth_succeeded:
-            xbmcgui.Dialog().ok(g.ADDON_NAME, g.get_language_string(30273))
-            self._sync_simkl_user_data()
+            try:
+                xbmcgui.Dialog().ok(g.ADDON_NAME, g.get_language_string(30273))
+                self._sync_simkl_user_data()
+            finally:
+                g.clear_runtime_setting("simkl.signing_in")
+            # Same account signing back in still needs a sync: changes made while signed out were missed.
+            xbmc.executebuiltin(f'RunPlugin("{g.BASE_URL}?action=syncSimklActivities&force=true")')
             return True
 
         xbmcgui.Dialog().ok(g.ADDON_NAME, g.get_language_string(30023))
         return False
 
     def _sync_simkl_user_data(self):
-        """After sign-in: clear the previous account's data if the account changed, then sync."""
-        import xbmc
-
+        """After sign-in: clear another account's data, or offer to send what this device has."""
         from resources.lib.database.session import get_sync_database
+        from resources.lib.simkl.local_history import offer_upload
 
         database = get_sync_database()
         database.refresh_activities()
         current = (database.activities or {}).get("simkl_username")
+        if current and current != self.username:
+            database.clear_user_information(True)
+        else:
+            offer_upload(database, everything=not current)
         if current != self.username:
-            if current:
-                database.clear_user_information(True)
             database.flush_activities(False)
             database.set_simkl_user(self.username)
-        # Same account signing back in still needs a sync: changes made while signed out were missed.
-        xbmc.executebuiltin(f'RunPlugin("{g.BASE_URL}?action=syncSimklActivities&force=true")')
 
     def revoke(self):
         token = self.refresh_token or self.access_token
@@ -898,28 +905,32 @@ class SimklAPI:
         """Fetch one custom list and its items (beta, read-only; PRO/VIP for real items)."""
         return self.get_json(f"/lists/{int(list_id)}", **params)
 
-    def _post_library_change(self, path: str, payload: dict):
+    def _post_library_change(self, path: str, payload: dict, **params):
         """POST a watched mark, list change or rating.
 
         Signed out, the library lives on the device only: answer like a successful Simkl write,
         so callers go on to their local database write.
         """
         if not self.is_authenticated():
+            from resources.lib.database.session import get_sync_database
+            from resources.lib.simkl.local_history import note_change
+
+            note_change(get_sync_database(), payload)
             counts = {"movies": 1, "shows": 1, "episodes": 1}
             return {"added": dict(counts), "deleted": dict(counts)}
-        return self.post_json(path, payload)
+        return self.post_json(path, payload, **params)
 
-    def add_to_history(self, payload: dict):
-        return self._post_library_change("/sync/history", payload)
+    def add_to_history(self, payload: dict, **params):
+        return self._post_library_change("/sync/history", payload, **params)
 
     def remove_from_history(self, payload: dict):
         return self._post_library_change("/sync/history/remove", payload)
 
-    def add_to_list(self, payload: dict):
-        return self._post_library_change("/sync/add-to-list", payload)
+    def add_to_list(self, payload: dict, **params):
+        return self._post_library_change("/sync/add-to-list", payload, **params)
 
-    def add_ratings(self, payload: dict):
-        return self._post_library_change("/sync/ratings", payload)
+    def add_ratings(self, payload: dict, **params):
+        return self._post_library_change("/sync/ratings", payload, **params)
 
     def remove_ratings(self, payload: dict):
         return self._post_library_change("/sync/ratings/remove", payload)

@@ -304,6 +304,10 @@ class SimklSyncDatabase(Database):
         self.hide_watched = g.get_bool_setting("general.hideWatched")
         self.page_limit = g.get_int_setting("item.limit")
         self._pending_list_enrichment = None
+        self.keep_local_bookmarks = False  # set for the sync that follows a local_history upload
+
+    def _only_copy(self) -> bool:
+        return not g.get_setting("simkl.auth")  # signed out: no Simkl sync can bring the library back
 
     def rebuild_database(self):
         from resources.lib.database.session import set_simkl_database_rebuilding
@@ -318,7 +322,9 @@ class SimklSyncDatabase(Database):
         """Tables created outside the declarative schema (discover catalog, library cache)."""
         from resources.lib.discover.catalog_store import ensure_catalog_tables
         from resources.lib.simkl.library_cache import ensure_library_cache_tables
+        from resources.lib.simkl.local_history import ensure_table
 
+        ensure_table(self)
         ensure_catalog_tables(self)
         ensure_library_cache_tables(self)
 
@@ -1349,8 +1355,13 @@ class SimklSyncDatabase(Database):
         return refresh_show_episode_watch_state(self, int(simkl_show_id), force=force)
 
     def replace_playback_bookmarks(self, bookmark_type: str, rows: list[tuple]) -> None:
-        """Replace synced Simkl playback sessions for movie or episode type."""
-        self.execute_sql("DELETE FROM bookmarks WHERE type=?", (bookmark_type,))
+        """Replace synced Simkl playback sessions for movie or episode type.
+
+        The first sync adds to the resume points on this device instead: Simkl never had those.
+        """
+        first_sync = str((self.activities or {}).get("all_activities")) == self.base_date
+        if not (first_sync or self.keep_local_bookmarks):
+            self.execute_sql("DELETE FROM bookmarks WHERE type=?", (bookmark_type,))
         if not rows:
             return
         self.execute_sql(
@@ -1514,6 +1525,7 @@ class SimklSyncDatabase(Database):
             [
                 "DELETE from bookmarks WHERE TRUE",
                 "DELETE from hidden WHERE TRUE",
+                "DELETE from local_changes WHERE TRUE",
             ]
         )
         self.execute_sql(
@@ -1569,7 +1581,11 @@ class SimklSyncDatabase(Database):
 
         from resources.lib.database.session import reset_sync_database
         from resources.lib.modules.cache_maintenance import invalidate_all_menu_caches
+        from resources.lib.simkl.local_history import send_pending
 
+        if not send_pending(self):
+            g.notification(self.notification_prefix, g.get_language_string(31537), time=6000)
+            return
         self.rebuild_database()
         invalidate_all_menu_caches(include_api_cache=False)
         # Rebuild recreates tables from declarative schema; clear the session migration

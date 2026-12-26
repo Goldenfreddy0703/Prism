@@ -14,13 +14,6 @@ from resources.lib.modules.timeLogger import stopwatch
 from resources.lib.simkl.library import _unwrap_sync_items, simkl_entry_to_sync_dict, sync_entry_media_blob
 
 
-def _mark_home_menu_refresh_after_sync() -> None:
-    """Queue a one-time main-menu reload for the next time that folder is opened."""
-    from resources.lib.simkl.menu_parent_refresh import mark_home_menu_refresh_after_sync
-
-    mark_home_menu_refresh_after_sync()
-
-
 def should_defer_simkl_activities_sync(*, force: bool = False) -> bool:
     """Return True when background activity sync should wait (same gating as calendar prefetch)."""
     if force:
@@ -106,8 +99,21 @@ class SimklSyncDatabase(shows.SimklSyncDatabase):
             update_time = str(self._get_datetime_now())
 
             if not simkl_auth:
-                g.log("SimklSync: No Simkl auth present, no sync will occur", "warning")
+                # The watchlist lives on this device only, but episodes still air.
+                self._update_all_shows_statisics()
+                self._update_all_season_statistics()
                 return
+            if g.get_bool_runtime_setting("simkl.signing_in"):
+                return
+
+            from resources.lib.simkl.local_history import send_pending
+
+            # Reading the account first could overwrite what the user chose to send.
+            if not send_pending(self):
+                g.log("SimklSync: watchlist on this device not sent yet, no sync will occur", "warning")
+                if not silent:
+                    g.notification(self.notification_prefix, g.get_language_string(31537), time=6000)
+                return True
 
             self.refresh_activities()
             remote_activities = self.fetch_remote_activities(silent, force=force)
@@ -180,7 +186,6 @@ class SimklSyncDatabase(shows.SimklSyncDatabase):
             xbmc.executebuiltin(
                 'RunPlugin("plugin://plugin.video.prism/?action=widgetRefresh&playing=False")'
             )
-            _mark_home_menu_refresh_after_sync()
 
     def _do_sync_activities(self, remote_activities):
         self._remote_activities = remote_activities

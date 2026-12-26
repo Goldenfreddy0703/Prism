@@ -52,13 +52,11 @@ class Menus:
     # MENUS
     ######################################################
 
-    @simkl_auth_guard
     def on_deck(self):
         from resources.lib.simkl.library_menus import render_continue_watching
 
         render_continue_watching(self._library_catalog())
 
-    @simkl_auth_guard
     def on_deck_shows(self):
         self.on_deck()
 
@@ -97,7 +95,6 @@ class Menus:
         DiscoverRenderer.show_discover_menu("tv")
 
     @staticmethod
-    @simkl_auth_guard
     def my_shows():
         from resources.lib.simkl.library_menus import my_shows_hub
 
