@@ -186,7 +186,7 @@
 						<width>200</width>
 						<height>60</height>
 						<font>font45</font>
-						<textcolor>$INFO[Window().Property(accent.color)]</textcolor>
+						<textcolor>FFF2B93B</textcolor>
 						<align>left</align>
 						<aligny>center</aligny>
 						<label>[B]$INFO[Window().Property(totals_4K)][/B]</label>
@@ -233,7 +233,7 @@
 						<width>200</width>
 						<height>60</height>
 						<font>font45</font>
-						<textcolor>FFFFFFFF</textcolor>
+						<textcolor>FF45C4B0</textcolor>
 						<align>left</align>
 						<aligny>center</aligny>
 						<label>[B]$INFO[Window().Property(totals_1080p)][/B]</label>
@@ -280,7 +280,7 @@
 						<width>200</width>
 						<height>60</height>
 						<font>font45</font>
-						<textcolor>FFFFFFFF</textcolor>
+						<textcolor>FF7FB2E5</textcolor>
 						<align>left</align>
 						<aligny>center</aligny>
 						<label>[B]$INFO[Window().Property(totals_720p)][/B]</label>
@@ -327,7 +327,7 @@
 						<width>200</width>
 						<height>60</height>
 						<font>font45</font>
-						<textcolor>FFFFFFFF</textcolor>
+						<textcolor>FFA3A9AF</textcolor>
 						<align>left</align>
 						<aligny>center</aligny>
 						<label>[B]$INFO[Window().Property(totals_SD)][/B]</label>

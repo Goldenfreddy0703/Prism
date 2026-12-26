@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Sign in with a QR code (gui/windows/auth_progress.py). 3003 time left.
-     Colours: Simkl brand kit (orange FFBF00, ink 141414, canvas 0C0F11), shared with release_calendar.xml. -->
+<!-- Built by scripts/themes (skins/prism.py). Sign in with a QR code (gui/windows/auth_progress.py). 3003 time left. -->
 <window>
 	<defaultcontrol always="true">4001</defaultcontrol>
 	<coordinates>
@@ -15,96 +14,228 @@
 			<top>0</top>
 			<width>1920</width>
 			<height>1080</height>
-			<texture>white.png</texture>
-			<colordiffuse>CC000000</colordiffuse>
+			<texture>p_white.png</texture>
+			<colordiffuse>F50C0F11</colordiffuse>
 			<animation effect="fade" start="0" end="100" time="250">WindowOpen</animation>
 			<animation effect="fade" start="100" end="0" time="150">WindowClose</animation>
 		</control>
 		<control type="group">
-			<left>480</left>
-			<top>130</top>
-			<width>960</width>
-			<height>820</height>
-			<animation effect="fade" start="0" end="100" time="250">WindowOpen</animation>
-			<animation effect="fade" start="100" end="0" time="150">WindowClose</animation>
+			<left>370</left>
+			<top>260</top>
+			<width>1180</width>
+			<height>560</height>
+			<animation type="WindowOpen">
+				<effect type="fade" start="0" end="100" time="300"/>
+				<effect type="slide" start="0,-40" end="0,0" time="350" tween="cubic" easing="out"/>
+			</animation>
+			<animation type="WindowClose">
+				<effect type="fade" start="100" end="0" time="150"/>
+				<effect type="slide" start="0,0" end="0,-20" time="150"/>
+			</animation>
 			<control type="image">
 				<left>0</left>
 				<top>0</top>
-				<width>960</width>
-				<height>820</height>
-				<texture border="22">rate_panel.png</texture>
-				<colordiffuse>FF2A2F33</colordiffuse>
-			</control>
-			<control type="image">
-				<left>2</left>
-				<top>2</top>
-				<width>956</width>
-				<height>816</height>
-				<texture border="22">rate_panel.png</texture>
-				<colordiffuse>FF0C0F11</colordiffuse>
+				<width>1180</width>
+				<height>560</height>
+				<texture border="18">p_box.png</texture>
+				<colordiffuse>FF171B1E</colordiffuse>
 			</control>
 			<control type="label" id="3002">
-				<left>48</left>
-				<top>32</top>
-				<width>864</width>
-				<height>56</height>
+				<left>44</left>
+				<top>28</top>
+				<width>1092</width>
+				<height>60</height>
 				<font>font37</font>
 				<textcolor>FFFFFFFF</textcolor>
-				<align>center</align>
+				<align>left</align>
 				<aligny>center</aligny>
 				<label>[B]$INFO[Window().Property(auth.heading)][/B]</label>
 			</control>
 			<control type="image">
-				<left>260</left>
-				<top>108</top>
-				<width>440</width>
-				<height>440</height>
-				<texture border="22">rate_panel.png</texture>
+				<left>44</left>
+				<top>100</top>
+				<width>1092</width>
+				<height>1</height>
+				<texture>p_white.png</texture>
+				<colordiffuse>1CFFFFFF</colordiffuse>
+			</control>
+			<control type="image">
+				<left>44</left>
+				<top>128</top>
+				<width>424</width>
+				<height>392</height>
+				<texture border="18">p_box.png</texture>
 				<colordiffuse>FFFFFFFF</colordiffuse>
 			</control>
 			<control type="image">
-				<left>280</left>
-				<top>128</top>
-				<width>400</width>
-				<height>400</height>
+				<left>60</left>
+				<top>136</top>
+				<width>392</width>
+				<height>376</height>
 				<aspectratio>keep</aspectratio>
 				<texture>$INFO[Window().Property(qr_code)]</texture>
 			</control>
-			<control type="label" id="3005">
-				<left>48</left>
-				<top>566</top>
-				<width>864</width>
-				<height>110</height>
-				<font>font13</font>
-				<textcolor>CCFFFFFF</textcolor>
+			<control type="group">
+				<left>520</left>
+				<top>128</top>
+				<width>616</width>
+				<height>36</height>
+				<visible>!String.IsEmpty(Window().Property(auth.link))</visible>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>p_ring.png</texture>
+					<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
+				</control>
+				<control type="label">
+					<left>0</left>
+					<top>0</top>
+					<width>36</width>
+					<height>36</height>
+					<font>font10</font>
+					<textcolor>FFFFFFFF</textcolor>
+					<align>center</align>
+					<aligny>center</aligny>
+					<label>[B]$NUMBER[1][/B]</label>
+				</control>
+				<control type="label">
+					<left>50</left>
+					<top>0</top>
+					<width>566</width>
+					<height>36</height>
+					<font>font10</font>
+					<textcolor>CCFFFFFF</textcolor>
+					<align>left</align>
+					<aligny>center</aligny>
+					<label>$INFO[Window().Property(auth.link_label)]</label>
+				</control>
+			</control>
+			<control type="label">
+				<left>570</left>
+				<top>166</top>
+				<width>566</width>
+				<height>48</height>
+				<font>font37</font>
+				<textcolor>FFFFFFFF</textcolor>
+				<align>left</align>
+				<aligny>center</aligny>
+				<scroll>true</scroll>
+				<label>[B]$INFO[Window().Property(auth.link)][/B]</label>
+				<visible>!String.IsEmpty(Window().Property(auth.link))</visible>
+			</control>
+			<control type="group">
+				<left>520</left>
+				<top>236</top>
+				<width>616</width>
+				<height>36</height>
+				<visible>!String.IsEmpty(Window().Property(auth.code))</visible>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>36</width>
+					<height>36</height>
+					<texture>p_ring.png</texture>
+					<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
+				</control>
+				<control type="label">
+					<left>0</left>
+					<top>0</top>
+					<width>36</width>
+					<height>36</height>
+					<font>font10</font>
+					<textcolor>FFFFFFFF</textcolor>
+					<align>center</align>
+					<aligny>center</aligny>
+					<label>[B]$NUMBER[2][/B]</label>
+				</control>
+				<control type="label">
+					<left>50</left>
+					<top>0</top>
+					<width>566</width>
+					<height>36</height>
+					<font>font10</font>
+					<textcolor>CCFFFFFF</textcolor>
+					<align>left</align>
+					<aligny>center</aligny>
+					<label>$INFO[Window().Property(auth.code_label)]</label>
+				</control>
+			</control>
+			<control type="group">
+				<left>570</left>
+				<top>282</top>
+				<width>566</width>
+				<height>96</height>
+				<animation effect="fade" start="100" end="65" time="1200" tween="sine" easing="inout" pulse="true" condition="true">Conditional</animation>
+				<visible>!String.IsEmpty(Window().Property(auth.code))</visible>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>566</width>
+					<height>96</height>
+					<texture border="18">p_box.png</texture>
+					<colordiffuse>FF22272B</colordiffuse>
+				</control>
+				<control type="label">
+					<left>16</left>
+					<top>0</top>
+					<width>534</width>
+					<height>96</height>
+					<font>font37</font>
+					<textcolor>FFFFFFFF</textcolor>
+					<align>center</align>
+					<aligny>center</aligny>
+					<label>[B]$INFO[Window().Property(auth.code)][/B]</label>
+				</control>
+			</control>
+			<control type="label">
+				<left>570</left>
+				<top>384</top>
+				<width>566</width>
+				<height>34</height>
+				<font>font10</font>
+				<textcolor>99FFFFFF</textcolor>
 				<align>center</align>
 				<aligny>center</aligny>
+				<scroll>true</scroll>
+				<label>$INFO[Window().Property(auth.note)]</label>
+			</control>
+			<control type="label" id="3005">
+				<left>520</left>
+				<top>128</top>
+				<width>616</width>
+				<height>250</height>
+				<font>font12</font>
+				<textcolor>FFFFFFFF</textcolor>
 				<wrapmultiline>true</wrapmultiline>
 				<label>$INFO[Window().Property(auth.text)]</label>
+				<visible>String.IsEmpty(Window().Property(auth.link))</visible>
 			</control>
 			<control type="progress" id="3003">
-				<left>180</left>
-				<top>696</top>
-				<width>600</width>
-				<height>8</height>
-				<texturebg colordiffuse="33FFFFFF">white.png</texturebg>
+				<left>520</left>
+				<top>436</top>
+				<width>616</width>
+				<height>6</height>
+				<texturebg colordiffuse="1CFFFFFF">p_white.png</texturebg>
 				<lefttexture/>
-				<midtexture colordiffuse="$INFO[Window().Property(accent.color)]">white.png</midtexture>
+				<midtexture colordiffuse="$INFO[Window().Property(accent.color)]">p_white.png</midtexture>
 				<righttexture/>
 				<overlaytexture/>
 				<reveal>true</reveal>
 			</control>
 			<control type="button" id="4001">
-				<left>360</left>
-				<top>730</top>
+				<left>896</left>
+				<top>460</top>
 				<width>240</width>
 				<height>60</height>
-				<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
-				<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
+				<texturefocus border="14" colordiffuse="$INFO[Window().Property(accent.color)]">p_pill.png</texturefocus>
+				<texturenofocus border="14" colordiffuse="FF22272B">p_pill.png</texturenofocus>
 				<label>$ADDON[plugin.video.prism 30070]</label>
 				<font>font12</font>
 				<align>center</align>
 				<aligny>center</aligny>
+				<textoffsetx>0</textoffsetx>
 				<textcolor>CCFFFFFF</textcolor>
 				<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 			</control>

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Watchlist and Next Up sorting (gui/windows/library_select.py). 6150 rows, 9200-9203 tabs.
-     Colours: Simkl brand kit (orange FFBF00, ink 141414, canvas 0C0F11), shared with release_calendar.xml. -->
+<!-- Built by scripts/themes (skins/prism.py). Watchlist and Next Up sorting (gui/windows/library_select.py). 6150 rows, 9200-9203 tabs. -->
 <window>
 	<defaultcontrol always="true">6150</defaultcontrol>
 	<coordinates>
@@ -15,464 +14,572 @@
 			<top>0</top>
 			<width>1920</width>
 			<height>1080</height>
-			<texture>white.png</texture>
+			<texture>p_white.png</texture>
 			<colordiffuse>FF0C0F11</colordiffuse>
+			<animation effect="fade" start="0" end="100" time="250">WindowOpen</animation>
+			<animation effect="fade" start="100" end="0" time="150">WindowClose</animation>
 		</control>
-		<control type="image">
+		<control type="group">
+			<left>0</left>
+			<top>0</top>
+			<width>340</width>
+			<height>1080</height>
+			<animation type="WindowOpen">
+				<effect type="fade" start="0" end="100" time="300"/>
+				<effect type="slide" start="-340,0" end="0,0" time="350" tween="cubic" easing="out"/>
+			</animation>
+			<animation type="WindowClose">
+				<effect type="fade" start="100" end="0" time="150"/>
+				<effect type="slide" start="0,0" end="-170,0" time="150"/>
+			</animation>
+			<control type="image">
+				<left>0</left>
+				<top>0</top>
+				<width>340</width>
+				<height>1080</height>
+				<texture>p_white.png</texture>
+				<colordiffuse>FF121517</colordiffuse>
+			</control>
+			<control type="image">
+				<left>339</left>
+				<top>0</top>
+				<width>1</width>
+				<height>1080</height>
+				<texture>p_white.png</texture>
+				<colordiffuse>1CFFFFFF</colordiffuse>
+			</control>
+			<control type="image">
+				<left>40</left>
+				<top>70</top>
+				<width>72</width>
+				<height>72</height>
+				<aspectratio>keep</aspectratio>
+				<texture>$INFO[Window().Property(prism.logo)]</texture>
+			</control>
+			<control type="grouplist" id="9100">
+				<left>0</left>
+				<top>200</top>
+				<width>340</width>
+				<height>840</height>
+				<orientation>vertical</orientation>
+				<itemgap>4</itemgap>
+				<usecontrolcoords>true</usecontrolcoords>
+				<control type="group">
+					<width>340</width>
+					<height>76</height>
+					<control type="image">
+						<left>0</left>
+						<top>0</top>
+						<width>340</width>
+						<height>76</height>
+						<texture>p_fade_left.png</texture>
+						<colordiffuse>26FFFFFF</colordiffuse>
+						<visible>String.IsEqual(Window().Property(library.global.active),True) + !Control.HasFocus(9200)</visible>
+					</control>
+					<control type="image">
+						<left>0</left>
+						<top>8</top>
+						<width>5</width>
+						<height>60</height>
+						<texture>p_white.png</texture>
+						<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
+						<visible>String.IsEqual(Window().Property(library.global.active),True) + !Control.HasFocus(9200)</visible>
+					</control>
+					<control type="group">
+						<left>0</left>
+						<top>0</top>
+						<width>340</width>
+						<height>76</height>
+						<animation effect="zoom" start="0,100" end="100,100" center="0,0" time="260" tween="cubic" easing="out">Visible</animation>
+						<control type="image">
+							<left>0</left>
+							<top>0</top>
+							<width>340</width>
+							<height>76</height>
+							<texture>p_white.png</texture>
+							<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
+							<visible>Control.HasFocus(9200)</visible>
+						</control>
+					</control>
+					<control type="button" id="9200">
+						<left>0</left>
+						<top>0</top>
+						<width>340</width>
+						<height>76</height>
+						<texturefocus/>
+						<texturenofocus/>
+						<label>$ADDON[plugin.video.prism 31044]</label>
+						<font>font12</font>
+						<align>left</align>
+						<aligny>center</aligny>
+						<textoffsetx>40</textoffsetx>
+						<textcolor>FFFFFFFF</textcolor>
+						<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
+						<onup>9001</onup>
+						<ondown>9201</ondown>
+						<onleft>6150</onleft>
+						<onright>6150</onright>
+					</control>
+				</control>
+				<control type="group">
+					<width>340</width>
+					<height>76</height>
+					<control type="image">
+						<left>0</left>
+						<top>0</top>
+						<width>340</width>
+						<height>76</height>
+						<texture>p_fade_left.png</texture>
+						<colordiffuse>26FFFFFF</colordiffuse>
+						<visible>String.IsEqual(Window().Property(profile.catalog.movie.active),True) + !Control.HasFocus(9201)</visible>
+					</control>
+					<control type="image">
+						<left>0</left>
+						<top>8</top>
+						<width>5</width>
+						<height>60</height>
+						<texture>p_white.png</texture>
+						<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
+						<visible>String.IsEqual(Window().Property(profile.catalog.movie.active),True) + !Control.HasFocus(9201)</visible>
+					</control>
+					<control type="group">
+						<left>0</left>
+						<top>0</top>
+						<width>340</width>
+						<height>76</height>
+						<animation effect="zoom" start="0,100" end="100,100" center="0,0" time="260" tween="cubic" easing="out">Visible</animation>
+						<control type="image">
+							<left>0</left>
+							<top>0</top>
+							<width>340</width>
+							<height>76</height>
+							<texture>p_white.png</texture>
+							<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
+							<visible>Control.HasFocus(9201)</visible>
+						</control>
+					</control>
+					<control type="button" id="9201">
+						<left>0</left>
+						<top>0</top>
+						<width>340</width>
+						<height>76</height>
+						<texturefocus/>
+						<texturenofocus/>
+						<label>$ADDON[plugin.video.prism 30833]</label>
+						<font>font12</font>
+						<align>left</align>
+						<aligny>center</aligny>
+						<textoffsetx>40</textoffsetx>
+						<textcolor>FFFFFFFF</textcolor>
+						<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
+						<onup>9200</onup>
+						<ondown>9202</ondown>
+						<onleft>6150</onleft>
+						<onright>6150</onright>
+					</control>
+				</control>
+				<control type="group">
+					<width>340</width>
+					<height>76</height>
+					<control type="image">
+						<left>0</left>
+						<top>0</top>
+						<width>340</width>
+						<height>76</height>
+						<texture>p_fade_left.png</texture>
+						<colordiffuse>26FFFFFF</colordiffuse>
+						<visible>String.IsEqual(Window().Property(profile.catalog.tv.active),True) + !Control.HasFocus(9202)</visible>
+					</control>
+					<control type="image">
+						<left>0</left>
+						<top>8</top>
+						<width>5</width>
+						<height>60</height>
+						<texture>p_white.png</texture>
+						<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
+						<visible>String.IsEqual(Window().Property(profile.catalog.tv.active),True) + !Control.HasFocus(9202)</visible>
+					</control>
+					<control type="group">
+						<left>0</left>
+						<top>0</top>
+						<width>340</width>
+						<height>76</height>
+						<animation effect="zoom" start="0,100" end="100,100" center="0,0" time="260" tween="cubic" easing="out">Visible</animation>
+						<control type="image">
+							<left>0</left>
+							<top>0</top>
+							<width>340</width>
+							<height>76</height>
+							<texture>p_white.png</texture>
+							<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
+							<visible>Control.HasFocus(9202)</visible>
+						</control>
+					</control>
+					<control type="button" id="9202">
+						<left>0</left>
+						<top>0</top>
+						<width>340</width>
+						<height>76</height>
+						<texturefocus/>
+						<texturenofocus/>
+						<label>$ADDON[plugin.video.prism 30834]</label>
+						<font>font12</font>
+						<align>left</align>
+						<aligny>center</aligny>
+						<textoffsetx>40</textoffsetx>
+						<textcolor>FFFFFFFF</textcolor>
+						<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
+						<onup>9201</onup>
+						<ondown>9203</ondown>
+						<onleft>6150</onleft>
+						<onright>6150</onright>
+					</control>
+				</control>
+				<control type="group">
+					<width>340</width>
+					<height>76</height>
+					<control type="image">
+						<left>0</left>
+						<top>0</top>
+						<width>340</width>
+						<height>76</height>
+						<texture>p_fade_left.png</texture>
+						<colordiffuse>26FFFFFF</colordiffuse>
+						<visible>String.IsEqual(Window().Property(profile.catalog.anime.active),True) + !Control.HasFocus(9203)</visible>
+					</control>
+					<control type="image">
+						<left>0</left>
+						<top>8</top>
+						<width>5</width>
+						<height>60</height>
+						<texture>p_white.png</texture>
+						<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
+						<visible>String.IsEqual(Window().Property(profile.catalog.anime.active),True) + !Control.HasFocus(9203)</visible>
+					</control>
+					<control type="group">
+						<left>0</left>
+						<top>0</top>
+						<width>340</width>
+						<height>76</height>
+						<animation effect="zoom" start="0,100" end="100,100" center="0,0" time="260" tween="cubic" easing="out">Visible</animation>
+						<control type="image">
+							<left>0</left>
+							<top>0</top>
+							<width>340</width>
+							<height>76</height>
+							<texture>p_white.png</texture>
+							<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
+							<visible>Control.HasFocus(9203)</visible>
+						</control>
+					</control>
+					<control type="button" id="9203">
+						<left>0</left>
+						<top>0</top>
+						<width>340</width>
+						<height>76</height>
+						<texturefocus/>
+						<texturenofocus/>
+						<label>$ADDON[plugin.video.prism 30494]</label>
+						<font>font12</font>
+						<align>left</align>
+						<aligny>center</aligny>
+						<textoffsetx>40</textoffsetx>
+						<textcolor>FFFFFFFF</textcolor>
+						<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
+						<onup>9202</onup>
+						<ondown>9204</ondown>
+						<onleft>6150</onleft>
+						<onright>6150</onright>
+					</control>
+				</control>
+				<control type="group">
+					<width>340</width>
+					<height>4</height>
+				</control>
+				<control type="group">
+					<width>340</width>
+					<height>76</height>
+					<control type="group">
+						<left>0</left>
+						<top>0</top>
+						<width>340</width>
+						<height>76</height>
+						<animation effect="zoom" start="0,100" end="100,100" center="0,0" time="260" tween="cubic" easing="out">Visible</animation>
+						<control type="image">
+							<left>0</left>
+							<top>0</top>
+							<width>340</width>
+							<height>76</height>
+							<texture>p_white.png</texture>
+							<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
+							<visible>Control.HasFocus(9204)</visible>
+						</control>
+					</control>
+					<control type="button" id="9204">
+						<left>0</left>
+						<top>0</top>
+						<width>340</width>
+						<height>76</height>
+						<texturefocus/>
+						<texturenofocus/>
+						<label>$ADDON[plugin.video.prism 30835]</label>
+						<font>font12</font>
+						<align>left</align>
+						<aligny>center</aligny>
+						<textoffsetx>40</textoffsetx>
+						<textcolor>CCFFFFFF</textcolor>
+						<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
+						<onup>9203</onup>
+						<ondown>9001</ondown>
+						<onleft>6150</onleft>
+						<onright>6150</onright>
+					</control>
+				</control>
+				<control type="group">
+					<width>340</width>
+					<height>76</height>
+					<control type="group">
+						<left>0</left>
+						<top>0</top>
+						<width>340</width>
+						<height>76</height>
+						<animation effect="zoom" start="0,100" end="100,100" center="0,0" time="260" tween="cubic" easing="out">Visible</animation>
+						<control type="image">
+							<left>0</left>
+							<top>0</top>
+							<width>340</width>
+							<height>76</height>
+							<texture>p_white.png</texture>
+							<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
+							<visible>Control.HasFocus(9001)</visible>
+						</control>
+					</control>
+					<control type="button" id="9001">
+						<left>0</left>
+						<top>0</top>
+						<width>340</width>
+						<height>76</height>
+						<texturefocus/>
+						<texturenofocus/>
+						<label>$ADDON[plugin.video.prism 30459]</label>
+						<font>font12</font>
+						<align>left</align>
+						<aligny>center</aligny>
+						<textoffsetx>40</textoffsetx>
+						<textcolor>CCFFFFFF</textcolor>
+						<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
+						<onup>9204</onup>
+						<ondown>9200</ondown>
+						<onleft>6150</onleft>
+						<onright>6150</onright>
+					</control>
+				</control>
+			</control>
+		</control>
+		<control type="group">
 			<left>0</left>
 			<top>0</top>
 			<width>1920</width>
 			<height>1080</height>
-			<aspectratio>scale</aspectratio>
-			<texture background="true">$INFO[Window().Property(prism.fanart)]</texture>
-			<colordiffuse>0CFFFFFF</colordiffuse>
-			<fadetime>300</fadetime>
-		</control>
-		<control type="label">
-			<left>80</left>
-			<top>36</top>
-			<width>1500</width>
-			<height>52</height>
-			<font>font37</font>
-			<textcolor>FFFFFFFF</textcolor>
-			<align>left</align>
-			<aligny>center</aligny>
-			<scroll>true</scroll>
-			<label>[B]$ADDON[plugin.video.prism 31042][/B]</label>
-		</control>
-		<control type="grouplist" id="9100">
-			<left>80</left>
-			<top>124</top>
-			<width>320</width>
-			<height>900</height>
-			<orientation>vertical</orientation>
-			<itemgap>8</itemgap>
-			<usecontrolcoords>true</usecontrolcoords>
-			<control type="group">
-				<width>320</width>
-				<height>56</height>
-				<control type="image">
-					<left>0</left>
-					<top>0</top>
-					<width>320</width>
-					<height>56</height>
-					<texture border="22">rate_panel.png</texture>
-					<colordiffuse>FF22272B</colordiffuse>
-					<visible>!String.IsEqual(Window().Property(library.global.active),True)</visible>
-				</control>
-				<control type="image">
-					<left>0</left>
-					<top>0</top>
-					<width>320</width>
-					<height>56</height>
-					<texture border="22">rate_panel.png</texture>
-					<colordiffuse>$INFO[Window().Property(accent.tint)]</colordiffuse>
-					<visible>String.IsEqual(Window().Property(library.global.active),True)</visible>
-				</control>
-				<control type="image">
-					<left>14</left>
-					<top>16</top>
-					<width>4</width>
-					<height>24</height>
-					<texture>white.png</texture>
-					<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
-					<visible>String.IsEqual(Window().Property(library.global.active),True) + !Control.HasFocus(9200)</visible>
-				</control>
-				<control type="button" id="9200">
-					<left>0</left>
-					<top>0</top>
-					<width>320</width>
-					<height>56</height>
-					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
-					<texturenofocus/>
-					<label>$ADDON[plugin.video.prism 31044]</label>
-					<font>font12</font>
-					<align>center</align>
-					<aligny>center</aligny>
-					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
-					<onup>9001</onup>
-					<ondown>9201</ondown>
-					<onleft>6150</onleft>
-					<onright>6150</onright>
-				</control>
+			<animation type="WindowOpen">
+				<effect type="fade" start="0" end="100" time="300"/>
+				<effect type="slide" start="0,40" end="0,0" time="350" tween="cubic" easing="out"/>
+			</animation>
+			<animation type="WindowClose">
+				<effect type="fade" start="100" end="0" time="150"/>
+				<effect type="slide" start="0,0" end="0,20" time="150"/>
+			</animation>
+			<control type="image">
+				<left>400</left>
+				<top>40</top>
+				<width>1460</width>
+				<height>1000</height>
+				<texture border="18">p_box.png</texture>
+				<colordiffuse>FF171B1E</colordiffuse>
 			</control>
-			<control type="group">
-				<width>320</width>
-				<height>56</height>
-				<control type="image">
-					<left>0</left>
-					<top>0</top>
-					<width>320</width>
-					<height>56</height>
-					<texture border="22">rate_panel.png</texture>
-					<colordiffuse>FF22272B</colordiffuse>
-					<visible>!String.IsEqual(Window().Property(profile.catalog.movie.active),True)</visible>
-				</control>
-				<control type="image">
-					<left>0</left>
-					<top>0</top>
-					<width>320</width>
-					<height>56</height>
-					<texture border="22">rate_panel.png</texture>
-					<colordiffuse>$INFO[Window().Property(accent.tint)]</colordiffuse>
-					<visible>String.IsEqual(Window().Property(profile.catalog.movie.active),True)</visible>
-				</control>
-				<control type="image">
-					<left>14</left>
-					<top>16</top>
-					<width>4</width>
-					<height>24</height>
-					<texture>white.png</texture>
-					<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
-					<visible>String.IsEqual(Window().Property(profile.catalog.movie.active),True) + !Control.HasFocus(9201)</visible>
-				</control>
-				<control type="button" id="9201">
-					<left>0</left>
-					<top>0</top>
-					<width>320</width>
-					<height>56</height>
-					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
-					<texturenofocus/>
-					<label>$ADDON[plugin.video.prism 30833]</label>
-					<font>font12</font>
-					<align>center</align>
-					<aligny>center</aligny>
-					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
-					<onup>9200</onup>
-					<ondown>9202</ondown>
-					<onleft>6150</onleft>
-					<onright>6150</onright>
-				</control>
+			<control type="label">
+				<left>440</left>
+				<top>56</top>
+				<width>1380</width>
+				<height>64</height>
+				<font>font37</font>
+				<textcolor>FFFFFFFF</textcolor>
+				<align>center</align>
+				<aligny>center</aligny>
+				<label>[B]$ADDON[plugin.video.prism 31042][/B]</label>
 			</control>
-			<control type="group">
-				<width>320</width>
-				<height>56</height>
-				<control type="image">
-					<left>0</left>
-					<top>0</top>
-					<width>320</width>
-					<height>56</height>
-					<texture border="22">rate_panel.png</texture>
-					<colordiffuse>FF22272B</colordiffuse>
-					<visible>!String.IsEqual(Window().Property(profile.catalog.tv.active),True)</visible>
-				</control>
-				<control type="image">
-					<left>0</left>
-					<top>0</top>
-					<width>320</width>
-					<height>56</height>
-					<texture border="22">rate_panel.png</texture>
-					<colordiffuse>$INFO[Window().Property(accent.tint)]</colordiffuse>
-					<visible>String.IsEqual(Window().Property(profile.catalog.tv.active),True)</visible>
-				</control>
-				<control type="image">
-					<left>14</left>
-					<top>16</top>
-					<width>4</width>
-					<height>24</height>
-					<texture>white.png</texture>
-					<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
-					<visible>String.IsEqual(Window().Property(profile.catalog.tv.active),True) + !Control.HasFocus(9202)</visible>
-				</control>
-				<control type="button" id="9202">
-					<left>0</left>
-					<top>0</top>
-					<width>320</width>
-					<height>56</height>
-					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
-					<texturenofocus/>
-					<label>$ADDON[plugin.video.prism 30834]</label>
-					<font>font12</font>
-					<align>center</align>
-					<aligny>center</aligny>
-					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
-					<onup>9201</onup>
-					<ondown>9203</ondown>
-					<onleft>6150</onleft>
-					<onright>6150</onright>
-				</control>
-			</control>
-			<control type="group">
-				<width>320</width>
-				<height>56</height>
-				<control type="image">
-					<left>0</left>
-					<top>0</top>
-					<width>320</width>
-					<height>56</height>
-					<texture border="22">rate_panel.png</texture>
-					<colordiffuse>FF22272B</colordiffuse>
-					<visible>!String.IsEqual(Window().Property(profile.catalog.anime.active),True)</visible>
-				</control>
-				<control type="image">
-					<left>0</left>
-					<top>0</top>
-					<width>320</width>
-					<height>56</height>
-					<texture border="22">rate_panel.png</texture>
-					<colordiffuse>$INFO[Window().Property(accent.tint)]</colordiffuse>
-					<visible>String.IsEqual(Window().Property(profile.catalog.anime.active),True)</visible>
-				</control>
-				<control type="image">
-					<left>14</left>
-					<top>16</top>
-					<width>4</width>
-					<height>24</height>
-					<texture>white.png</texture>
-					<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
-					<visible>String.IsEqual(Window().Property(profile.catalog.anime.active),True) + !Control.HasFocus(9203)</visible>
-				</control>
-				<control type="button" id="9203">
-					<left>0</left>
-					<top>0</top>
-					<width>320</width>
-					<height>56</height>
-					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
-					<texturenofocus/>
-					<label>$ADDON[plugin.video.prism 30494]</label>
-					<font>font12</font>
-					<align>center</align>
-					<aligny>center</aligny>
-					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
-					<onup>9202</onup>
-					<ondown>9204</ondown>
-					<onleft>6150</onleft>
-					<onright>6150</onright>
-				</control>
-			</control>
-			<control type="group">
-				<width>320</width>
-				<height>12</height>
-			</control>
-			<control type="group">
-				<width>320</width>
-				<height>56</height>
-				<control type="button" id="9204">
-					<left>0</left>
-					<top>0</top>
-					<width>320</width>
-					<height>56</height>
-					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
-					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
-					<label>$ADDON[plugin.video.prism 30835]</label>
-					<font>font12</font>
-					<align>center</align>
-					<aligny>center</aligny>
-					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
-					<onup>9203</onup>
-					<ondown>9001</ondown>
-					<onleft>6150</onleft>
-					<onright>6150</onright>
-				</control>
-			</control>
-			<control type="group">
-				<width>320</width>
-				<height>56</height>
-				<control type="button" id="9001">
-					<left>0</left>
-					<top>0</top>
-					<width>320</width>
-					<height>56</height>
-					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
-					<texturenofocus border="22" colordiffuse="FF22272B">rate_panel.png</texturenofocus>
-					<label>$ADDON[plugin.video.prism 30459]</label>
-					<font>font12</font>
-					<align>center</align>
-					<aligny>center</aligny>
-					<textcolor>FFFFFFFF</textcolor>
-					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
-					<onup>9204</onup>
-					<ondown>9200</ondown>
-					<onleft>6150</onleft>
-					<onright>6150</onright>
-				</control>
-			</control>
-		</control>
-		<control type="list" id="6150">
-			<left>432</left>
-			<top>124</top>
-			<width>1400</width>
-			<height>900</height>
-			<onup>6150</onup>
-			<ondown>6150</ondown>
-			<onleft>9100</onleft>
-			<onright condition="Control.IsVisible(6101)">6101</onright>
-			<onright>9100</onright>
-			<pagecontrol>6101</pagecontrol>
-			<orientation>vertical</orientation>
-			<scrolltime tween="sine" easing="out">200</scrolltime>
-			<preloaditems>2</preloaditems>
-			<itemlayout height="72">
-				<control type="label">
-					<left>8</left>
-					<top>30</top>
-					<width>1348</width>
-					<height>36</height>
-					<font>font10</font>
-					<textcolor>$INFO[Window().Property(accent.color)]</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B]$INFO[ListItem.Label][/B]</label>
-					<visible>String.IsEqual(ListItem.Property(header),1)</visible>
-				</control>
-				<control type="group">
-					<left>0</left>
-					<top>0</top>
-					<width>1400</width>
-					<height>64</height>
-					<visible>!String.IsEqual(ListItem.Property(header),1)</visible>
-					<control type="image">
-						<left>0</left>
-						<top>0</top>
-						<width>1400</width>
-						<height>64</height>
-						<texture border="22">rate_panel.png</texture>
-						<colordiffuse>F2171B1E</colordiffuse>
-					</control>
+			<control type="list" id="6150">
+				<left>440</left>
+				<top>140</top>
+				<width>1360</width>
+				<height>870</height>
+				<onup>6150</onup>
+				<ondown>6150</ondown>
+				<onleft>9100</onleft>
+				<onright condition="Control.IsVisible(6101)">6101</onright>
+				<onright>9100</onright>
+				<pagecontrol>6101</pagecontrol>
+				<orientation>vertical</orientation>
+				<scrolltime tween="sine" easing="out">200</scrolltime>
+				<preloaditems>2</preloaditems>
+				<itemlayout height="72">
 					<control type="label">
-						<left>32</left>
-						<top>0</top>
-						<width>748</width>
-						<height>64</height>
-						<font>font12</font>
-						<textcolor>FFFFFFFF</textcolor>
-						<align>left</align>
-						<aligny>center</aligny>
-						<label>$INFO[ListItem.Label]</label>
-					</control>
-					<control type="label">
-						<left>768</left>
-						<top>0</top>
-						<width>600</width>
-						<height>64</height>
-						<font>font12</font>
-						<textcolor>$INFO[Window().Property(accent.color)]</textcolor>
-						<align>right</align>
-						<aligny>center</aligny>
-						<label>[B]$INFO[ListItem.Property(value)][/B]</label>
-					</control>
-				</control>
-			</itemlayout>
-			<focusedlayout height="72" condition="!Control.HasFocus(6150)">
-				<control type="label">
-					<left>8</left>
-					<top>30</top>
-					<width>1348</width>
-					<height>36</height>
-					<font>font10</font>
-					<textcolor>$INFO[Window().Property(accent.color)]</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B]$INFO[ListItem.Label][/B]</label>
-					<visible>String.IsEqual(ListItem.Property(header),1)</visible>
-				</control>
-				<control type="group">
-					<left>0</left>
-					<top>0</top>
-					<width>1400</width>
-					<height>64</height>
-					<visible>!String.IsEqual(ListItem.Property(header),1)</visible>
-					<control type="image">
-						<left>0</left>
-						<top>0</top>
-						<width>1400</width>
-						<height>64</height>
-						<texture border="22">rate_panel.png</texture>
-						<colordiffuse>F2171B1E</colordiffuse>
-					</control>
-					<control type="label">
-						<left>32</left>
-						<top>0</top>
-						<width>748</width>
-						<height>64</height>
-						<font>font12</font>
-						<textcolor>FFFFFFFF</textcolor>
-						<align>left</align>
-						<aligny>center</aligny>
-						<label>$INFO[ListItem.Label]</label>
-					</control>
-					<control type="label">
-						<left>768</left>
-						<top>0</top>
-						<width>600</width>
-						<height>64</height>
-						<font>font12</font>
-						<textcolor>$INFO[Window().Property(accent.color)]</textcolor>
-						<align>right</align>
-						<aligny>center</aligny>
-						<label>[B]$INFO[ListItem.Property(value)][/B]</label>
-					</control>
-				</control>
-			</focusedlayout>
-			<focusedlayout height="72" condition="Control.HasFocus(6150)">
-				<control type="label">
-					<left>8</left>
-					<top>30</top>
-					<width>1348</width>
-					<height>36</height>
-					<font>font10</font>
-					<textcolor>$INFO[Window().Property(accent.color)]</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[B]$INFO[ListItem.Label][/B]</label>
-					<visible>String.IsEqual(ListItem.Property(header),1)</visible>
-				</control>
-				<control type="group">
-					<left>0</left>
-					<top>0</top>
-					<width>1400</width>
-					<height>64</height>
-					<visible>!String.IsEqual(ListItem.Property(header),1)</visible>
-					<control type="image">
-						<left>0</left>
-						<top>0</top>
-						<width>1400</width>
-						<height>64</height>
-						<texture border="22">rate_panel.png</texture>
-						<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
-					</control>
-					<control type="label">
-						<left>32</left>
-						<top>0</top>
-						<width>748</width>
-						<height>64</height>
-						<font>font12</font>
-						<textcolor>$INFO[Window().Property(accent.text)]</textcolor>
+						<left>4</left>
+						<top>24</top>
+						<width>1360</width>
+						<height>36</height>
+						<font>font10</font>
+						<textcolor>99FFFFFF</textcolor>
 						<align>left</align>
 						<aligny>center</aligny>
 						<label>[B]$INFO[ListItem.Label][/B]</label>
+						<visible>String.IsEqual(ListItem.Property(header),1)</visible>
 					</control>
-					<control type="label">
-						<left>768</left>
+					<control type="group">
+						<left>0</left>
 						<top>0</top>
-						<width>600</width>
+						<width>1360</width>
 						<height>64</height>
-						<font>font12</font>
-						<textcolor>$INFO[Window().Property(accent.text)]</textcolor>
-						<align>right</align>
-						<aligny>center</aligny>
-						<label>[B]$INFO[ListItem.Property(value)][/B]</label>
+						<visible>!String.IsEqual(ListItem.Property(header),1)</visible>
+						<control type="label">
+							<left>28</left>
+							<top>0</top>
+							<width>880</width>
+							<height>64</height>
+							<font>font12</font>
+							<textcolor>FFFFFFFF</textcolor>
+							<align>left</align>
+							<aligny>center</aligny>
+							<label>$INFO[ListItem.Label]</label>
+						</control>
+						<control type="label">
+							<left>912</left>
+							<top>0</top>
+							<width>420</width>
+							<height>64</height>
+							<font>font12</font>
+							<textcolor>CCFFFFFF</textcolor>
+							<align>right</align>
+							<aligny>center</aligny>
+							<label>[B]$INFO[ListItem.Property(value)][/B]</label>
+						</control>
 					</control>
-				</control>
-			</focusedlayout>
-		</control>
-		<control type="scrollbar" id="6101">
-			<onleft>6150</onleft>
-			<onright>9100</onright>
-			<left>1846</left>
-			<top>124</top>
-			<width>6</width>
-			<height>892</height>
-			<orientation>vertical</orientation>
-			<showonepage>false</showonepage>
-			<texturesliderbackground colordiffuse="1FFFFFFF">white.png</texturesliderbackground>
-			<texturesliderbar colordiffuse="66FFFFFF">white.png</texturesliderbar>
-			<texturesliderbarfocus colordiffuse="$INFO[Window().Property(accent.color)]">white.png</texturesliderbarfocus>
+				</itemlayout>
+				<focusedlayout height="72" condition="!Control.HasFocus(6150)">
+					<control type="label">
+						<left>4</left>
+						<top>24</top>
+						<width>1360</width>
+						<height>36</height>
+						<font>font10</font>
+						<textcolor>99FFFFFF</textcolor>
+						<align>left</align>
+						<aligny>center</aligny>
+						<label>[B]$INFO[ListItem.Label][/B]</label>
+						<visible>String.IsEqual(ListItem.Property(header),1)</visible>
+					</control>
+					<control type="group">
+						<left>0</left>
+						<top>0</top>
+						<width>1360</width>
+						<height>64</height>
+						<visible>!String.IsEqual(ListItem.Property(header),1)</visible>
+						<control type="label">
+							<left>28</left>
+							<top>0</top>
+							<width>880</width>
+							<height>64</height>
+							<font>font12</font>
+							<textcolor>FFFFFFFF</textcolor>
+							<align>left</align>
+							<aligny>center</aligny>
+							<label>$INFO[ListItem.Label]</label>
+						</control>
+						<control type="label">
+							<left>912</left>
+							<top>0</top>
+							<width>420</width>
+							<height>64</height>
+							<font>font12</font>
+							<textcolor>CCFFFFFF</textcolor>
+							<align>right</align>
+							<aligny>center</aligny>
+							<label>[B]$INFO[ListItem.Property(value)][/B]</label>
+						</control>
+					</control>
+				</focusedlayout>
+				<focusedlayout height="72" condition="Control.HasFocus(6150)">
+					<control type="label">
+						<left>4</left>
+						<top>24</top>
+						<width>1360</width>
+						<height>36</height>
+						<font>font10</font>
+						<textcolor>99FFFFFF</textcolor>
+						<align>left</align>
+						<aligny>center</aligny>
+						<label>[B]$INFO[ListItem.Label][/B]</label>
+						<visible>String.IsEqual(ListItem.Property(header),1)</visible>
+					</control>
+					<control type="group">
+						<left>0</left>
+						<top>0</top>
+						<width>1360</width>
+						<height>64</height>
+						<visible>!String.IsEqual(ListItem.Property(header),1)</visible>
+						<control type="group">
+							<left>0</left>
+							<top>0</top>
+							<width>1360</width>
+							<height>64</height>
+							<animation effect="zoom" start="0,100" end="100,100" center="0,0" time="260" tween="cubic" easing="out">Focus</animation>
+							<control type="image">
+								<left>0</left>
+								<top>0</top>
+								<width>1360</width>
+								<height>64</height>
+								<texture border="14">p_pill.png</texture>
+								<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
+							</control>
+						</control>
+						<control type="label">
+							<left>28</left>
+							<top>0</top>
+							<width>880</width>
+							<height>64</height>
+							<font>font12</font>
+							<textcolor>$INFO[Window().Property(accent.text)]</textcolor>
+							<align>left</align>
+							<aligny>center</aligny>
+							<label>$INFO[ListItem.Label]</label>
+						</control>
+						<control type="label">
+							<left>912</left>
+							<top>0</top>
+							<width>420</width>
+							<height>64</height>
+							<font>font12</font>
+							<textcolor>$INFO[Window().Property(accent.text)]</textcolor>
+							<align>right</align>
+							<aligny>center</aligny>
+							<label>[B]$INFO[ListItem.Property(value)][/B]</label>
+						</control>
+					</control>
+				</focusedlayout>
+			</control>
+			<control type="scrollbar" id="6101">
+				<onleft>6150</onleft>
+				<onright>9100</onright>
+				<left>1814</left>
+				<top>140</top>
+				<width>6</width>
+				<height>870</height>
+				<orientation>vertical</orientation>
+				<showonepage>false</showonepage>
+				<texturesliderbackground colordiffuse="1CFFFFFF">p_white.png</texturesliderbackground>
+				<texturesliderbar colordiffuse="99FFFFFF">p_white.png</texturesliderbar>
+				<texturesliderbarfocus colordiffuse="$INFO[Window().Property(accent.color)]">p_white.png</texturesliderbarfocus>
+			</control>
 		</control>
 	</controls>
 </window>

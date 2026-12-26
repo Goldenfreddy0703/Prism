@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Skip intro/recap/credits/preview button (gui/windows/skip_segment.py).
-     Colours: Simkl brand kit (orange FFBF00, ink 141414, canvas 0C0F11), shared with release_calendar.xml. -->
+<!-- Built by scripts/themes (skins/prism.py). Skip intro/recap/credits/preview (gui/windows/skip_segment.py). 3014 time until it goes away. -->
 <window>
 	<defaultcontrol always="true">3001</defaultcontrol>
 	<onload>Dialog.Close(fullscreeninfo,true)</onload>
@@ -12,52 +11,94 @@
 		<height>1080</height>
 	</coordinates>
 	<controls>
-		<control type="grouplist">
-			<left>1072</left>
-			<top>984</top>
-			<width>800</width>
-			<height>48</height>
+		<control type="group">
+			<left>1532</left>
+			<top>890</top>
+			<width>340</width>
+			<height>142</height>
 			<animation type="WindowOpen">
-				<effect type="fade" start="0" end="100" time="250"/>
-				<effect type="slide" start="0,40" end="0,0" time="300" tween="cubic" easing="out"/>
+				<effect type="fade" start="0" end="100" time="300"/>
+				<effect type="slide" start="120,0" end="0,0" time="350" tween="cubic" easing="out"/>
 			</animation>
-			<animation effect="fade" start="100" end="0" time="150">WindowClose</animation>
-			<orientation>horizontal</orientation>
-			<itemgap>12</itemgap>
-			<align>right</align>
-			<control type="button" id="3001">
-				<width min="110" max="560">auto</width>
-				<height>48</height>
-				<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
-				<texturenofocus border="22" colordiffuse="E6171B1E">rate_panel.png</texturenofocus>
-				<label>[B]$INFO[Window().Property(skip.label)][/B]</label>
-				<font>font12</font>
-				<align>center</align>
-				<aligny>center</aligny>
-				<textcolor>FFFFFFFF</textcolor>
-				<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
-				<onup>3001</onup>
-				<ondown>3001</ondown>
-				<onleft>3002</onleft>
-				<onright>3002</onright>
-				<textoffsetx>24</textoffsetx>
+			<animation type="WindowClose">
+				<effect type="fade" start="100" end="0" time="150"/>
+				<effect type="slide" start="0,0" end="60,0" time="150"/>
+			</animation>
+			<control type="image">
+				<left>0</left>
+				<top>0</top>
+				<width>340</width>
+				<height>142</height>
+				<texture border="18">p_box.png</texture>
+				<colordiffuse>FF171B1E</colordiffuse>
 			</control>
-			<control type="button" id="3002">
-				<width min="110" max="560">auto</width>
-				<height>48</height>
-				<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
-				<texturenofocus border="22" colordiffuse="E6171B1E">rate_panel.png</texturenofocus>
-				<label>$ADDON[plugin.video.prism 30459]</label>
+			<control type="progress" id="3014">
+				<left>18</left>
+				<top>14</top>
+				<width>304</width>
+				<height>4</height>
+				<texturebg colordiffuse="1CFFFFFF">p_white.png</texturebg>
+				<lefttexture/>
+				<midtexture colordiffuse="$INFO[Window().Property(accent.color)]">p_white.png</midtexture>
+				<righttexture/>
+				<overlaytexture/>
+				<reveal>true</reveal>
+			</control>
+			<control type="button" id="3001">
+				<left>12</left>
+				<top>26</top>
+				<width>316</width>
+				<height>50</height>
+				<texturefocus border="14" colordiffuse="$INFO[Window().Property(accent.color)]">p_pill.png</texturefocus>
+				<texturenofocus/>
+				<label>$INFO[Window().Property(skip.label)]</label>
 				<font>font12</font>
-				<align>center</align>
+				<align>left</align>
 				<aligny>center</aligny>
-				<textcolor>FFFFFFFF</textcolor>
+				<textoffsetx>24</textoffsetx>
+				<textcolor>CCFFFFFF</textcolor>
 				<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 				<onup>3002</onup>
 				<ondown>3002</ondown>
+				<onleft>3002</onleft>
+				<onright>3002</onright>
+			</control>
+			<control type="button" id="3002">
+				<left>12</left>
+				<top>80</top>
+				<width>316</width>
+				<height>50</height>
+				<texturefocus border="14" colordiffuse="$INFO[Window().Property(accent.color)]">p_pill.png</texturefocus>
+				<texturenofocus/>
+				<label>$ADDON[plugin.video.prism 30459]</label>
+				<font>font12</font>
+				<align>left</align>
+				<aligny>center</aligny>
+				<textoffsetx>24</textoffsetx>
+				<textcolor>CCFFFFFF</textcolor>
+				<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
+				<onup>3001</onup>
+				<ondown>3001</ondown>
 				<onleft>3001</onleft>
 				<onright>3001</onright>
-				<textoffsetx>24</textoffsetx>
+			</control>
+			<control type="image">
+				<left>282</left>
+				<top>37</top>
+				<width>28</width>
+				<height>28</height>
+				<texture>p_skip.png</texture>
+				<colordiffuse>$INFO[Window().Property(accent.text)]</colordiffuse>
+				<visible>Control.HasFocus(3001)</visible>
+			</control>
+			<control type="image">
+				<left>282</left>
+				<top>37</top>
+				<width>28</width>
+				<height>28</height>
+				<texture>p_skip.png</texture>
+				<colordiffuse>CCFFFFFF</colordiffuse>
+				<visible>!Control.HasFocus(3001)</visible>
 			</control>
 		</control>
 	</controls>

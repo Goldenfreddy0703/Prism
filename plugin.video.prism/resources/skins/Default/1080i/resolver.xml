@@ -114,144 +114,195 @@
 				<left>360</left>
 				<top>640</top>
 				<width>1200</width>
-				<height>220</height>
+				<height>150</height>
 				<animation effect="slide" start="0,30" end="0,0" time="250" tween="cubic" easing="out">WindowOpen</animation>
 				<control type="image">
 					<left>0</left>
 					<top>0</top>
 					<width>1200</width>
-					<height>220</height>
+					<height>150</height>
 					<texture border="22">rate_panel.png</texture>
 					<colordiffuse>F2171B1E</colordiffuse>
 				</control>
-				<control type="image">
-					<left>28</left>
-					<top>28</top>
-					<width>100</width>
-					<height>100</height>
-					<texture border="12">ui_chip.png</texture>
-					<colordiffuse>$INFO[Window().Property(accent.color)]</colordiffuse>
-					<visible>String.IsEqual(Window().Property(source_resolution),4K)</visible>
-				</control>
-				<control type="image">
-					<left>28</left>
-					<top>28</top>
-					<width>100</width>
-					<height>100</height>
-					<texture border="12">ui_chip.png</texture>
-					<colordiffuse>FF2F363B</colordiffuse>
-					<visible>!String.IsEqual(Window().Property(source_resolution),4K)</visible>
-				</control>
 				<control type="label">
 					<left>28</left>
-					<top>28</top>
-					<width>100</width>
-					<height>100</height>
-					<font>font12</font>
-					<textcolor>$INFO[Window().Property(accent.text)]</textcolor>
+					<top>0</top>
+					<width>140</width>
+					<height>150</height>
+					<font>font37</font>
+					<textcolor>FFF2B93B</textcolor>
 					<align>center</align>
 					<aligny>center</aligny>
 					<label>[B]$INFO[Window().Property(source_resolution)][/B]</label>
 					<visible>String.IsEqual(Window().Property(source_resolution),4K)</visible>
 				</control>
+				<control type="image">
+					<left>28</left>
+					<top>43</top>
+					<width>140</width>
+					<height>64</height>
+					<texture border="20">p_frame.png</texture>
+					<colordiffuse>FFF2B93B</colordiffuse>
+					<visible>String.IsEqual(Window().Property(source_resolution),4K)</visible>
+				</control>
 				<control type="label">
 					<left>28</left>
-					<top>28</top>
-					<width>100</width>
-					<height>100</height>
-					<font>font12</font>
-					<textcolor>FFFFFFFF</textcolor>
+					<top>0</top>
+					<width>140</width>
+					<height>150</height>
+					<font>font37</font>
+					<textcolor>FF45C4B0</textcolor>
 					<align>center</align>
 					<aligny>center</aligny>
 					<label>[B]$INFO[Window().Property(source_resolution)][/B]</label>
-					<visible>!String.IsEqual(Window().Property(source_resolution),4K)</visible>
-				</control>
-				<control type="label">
-					<left>152</left>
-					<top>24</top>
-					<width>1020</width>
-					<height>40</height>
-					<font>font12</font>
-					<textcolor>FFFFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<scroll>true</scroll>
-					<label>[B]$INFO[Window().Property(release_title)][/B]</label>
-				</control>
-				<control type="label">
-					<left>152</left>
-					<top>68</top>
-					<width>1020</width>
-					<height>32</height>
-					<font>font10</font>
-					<textcolor>CCFFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>[COLOR $INFO[Window().Property(accent.color)]]$INFO[Window().Property(info.hdrcodec_text),,     ][/COLOR]$INFO[Window().Property(info.videocodec_text),,     ]$INFO[Window().Property(info.misc_text),,     ]$INFO[Window().Property(info.audiocodec_text),,     ]$INFO[Window().Property(info.audiochannels_text),,     ]$INFO[Window().Property(info.multilang_text),,     ]$INFO[Window().Property(info.audiolang_text),,     ]$INFO[Window().Property(info.subtitlelang_text),,     ]</label>
-				</control>
-				<control type="image">
-					<left>152</left>
-					<top>108</top>
-					<width>28</width>
-					<height>28</height>
-					<aspectratio>keep</aspectratio>
-					<texture>$INFO[Window().Property(source.icon)]</texture>
-					<visible>!String.IsEmpty(Window().Property(source.icon))</visible>
-				</control>
-				<control type="label">
-					<left>192</left>
-					<top>104</top>
-					<width>980</width>
-					<height>36</height>
-					<font>font12</font>
-					<textcolor>99FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>$INFO[Window().Property(source_provider)]</label>
-					<visible>!String.IsEmpty(Window().Property(source.icon))</visible>
-				</control>
-				<control type="label">
-					<left>152</left>
-					<top>104</top>
-					<width>1020</width>
-					<height>36</height>
-					<font>font12</font>
-					<textcolor>99FFFFFF</textcolor>
-					<align>left</align>
-					<aligny>center</aligny>
-					<label>$INFO[Window().Property(source_provider)]</label>
-					<visible>String.IsEmpty(Window().Property(source.icon))</visible>
+					<visible>String.IsEqual(Window().Property(source_resolution),1080p)</visible>
 				</control>
 				<control type="image">
 					<left>28</left>
-					<top>150</top>
-					<width>1144</width>
-					<height>1</height>
-					<texture>white.png</texture>
-					<colordiffuse>1FFFFFFF</colordiffuse>
+					<top>43</top>
+					<width>140</width>
+					<height>64</height>
+					<texture border="20">p_frame.png</texture>
+					<colordiffuse>FF45C4B0</colordiffuse>
+					<visible>String.IsEqual(Window().Property(source_resolution),1080p)</visible>
 				</control>
 				<control type="label">
 					<left>28</left>
-					<top>160</top>
-					<width>560</width>
-					<height>44</height>
-					<font>font12</font>
-					<textcolor>FFFFFFFF</textcolor>
-					<align>left</align>
+					<top>0</top>
+					<width>140</width>
+					<height>150</height>
+					<font>font37</font>
+					<textcolor>FF7FB2E5</textcolor>
+					<align>center</align>
 					<aligny>center</aligny>
-					<label>[COLOR 99FFFFFF]$ADDON[plugin.video.prism 30252][/COLOR]  [CAPITALIZE]$INFO[Window().Property(source_type)][/CAPITALIZE]</label>
+					<label>[B]$INFO[Window().Property(source_resolution)][/B]</label>
+					<visible>String.IsEqual(Window().Property(source_resolution),720p)</visible>
+				</control>
+				<control type="image">
+					<left>28</left>
+					<top>43</top>
+					<width>140</width>
+					<height>64</height>
+					<texture border="20">p_frame.png</texture>
+					<colordiffuse>FF7FB2E5</colordiffuse>
+					<visible>String.IsEqual(Window().Property(source_resolution),720p)</visible>
 				</control>
 				<control type="label">
-					<left>612</left>
-					<top>160</top>
-					<width>560</width>
-					<height>44</height>
-					<font>font12</font>
-					<textcolor>FFFFFFFF</textcolor>
-					<align>right</align>
+					<left>28</left>
+					<top>0</top>
+					<width>140</width>
+					<height>150</height>
+					<font>font37</font>
+					<textcolor>FFA3A9AF</textcolor>
+					<align>center</align>
 					<aligny>center</aligny>
-					<label>[COLOR 99FFFFFF]$ADDON[plugin.video.prism 30251][/COLOR]  [B]$INFO[Window().Property(source_size)][/B]</label>
-					<visible>!String.IsEmpty(Window().Property(source_size))</visible>
+					<label>[B]$INFO[Window().Property(source_resolution)][/B]</label>
+					<visible>String.IsEqual(Window().Property(source_resolution),SD)</visible>
+				</control>
+				<control type="image">
+					<left>28</left>
+					<top>43</top>
+					<width>140</width>
+					<height>64</height>
+					<texture border="20">p_frame.png</texture>
+					<colordiffuse>FFA3A9AF</colordiffuse>
+					<visible>String.IsEqual(Window().Property(source_resolution),SD)</visible>
+				</control>
+				<control type="group">
+					<left>200</left>
+					<top>22</top>
+					<width>972</width>
+					<height>38</height>
+					<control type="label">
+						<left>0</left>
+						<top>0</top>
+						<width>760</width>
+						<height>38</height>
+						<font>font12</font>
+						<textcolor>FFFFFFFF</textcolor>
+						<align>left</align>
+						<aligny>center</aligny>
+						<scroll>true</scroll>
+						<label>[B]$INFO[Window().Property(release_title)][/B]</label>
+					</control>
+					<control type="label">
+						<left>772</left>
+						<top>0</top>
+						<width>180</width>
+						<height>38</height>
+						<font>font12</font>
+						<textcolor>FFFFFFFF</textcolor>
+						<align>right</align>
+						<aligny>center</aligny>
+						<label>[B]$INFO[Window().Property(source_size)][/B]</label>
+					</control>
+				</control>
+				<control type="group">
+					<left>200</left>
+					<top>60</top>
+					<width>972</width>
+					<height>30</height>
+					<control type="label">
+						<left>0</left>
+						<top>0</top>
+						<width>952</width>
+						<height>30</height>
+						<font>font10</font>
+						<textcolor>CCFFFFFF</textcolor>
+						<align>left</align>
+						<aligny>center</aligny>
+						<label>$INFO[Window().Property(info.hdrcodec_text),,     ]$INFO[Window().Property(info.videocodec_text),,     ]$INFO[Window().Property(info.misc_text),,     ]$INFO[Window().Property(info.audiocodec_text),,     ]$INFO[Window().Property(info.audiochannels_text),,     ]$INFO[Window().Property(info.multilang_text),,     ]$INFO[Window().Property(info.audiolang_text),,     ]$INFO[Window().Property(info.subtitlelang_text),,     ]</label>
+					</control>
+				</control>
+				<control type="group">
+					<left>200</left>
+					<top>92</top>
+					<width>972</width>
+					<height>30</height>
+					<control type="image">
+						<left>0</left>
+						<top>3</top>
+						<width>24</width>
+						<height>24</height>
+						<aspectratio>keep</aspectratio>
+						<texture>$INFO[Window().Property(source.icon)]</texture>
+						<visible>!String.IsEmpty(Window().Property(source.icon))</visible>
+					</control>
+					<control type="label">
+						<left>34</left>
+						<top>0</top>
+						<width>700</width>
+						<height>30</height>
+						<font>font10</font>
+						<textcolor>99FFFFFF</textcolor>
+						<align>left</align>
+						<aligny>center</aligny>
+						<label>$INFO[Window().Property(source_provider)]</label>
+						<visible>!String.IsEmpty(Window().Property(source.icon))</visible>
+					</control>
+					<control type="label">
+						<left>0</left>
+						<top>0</top>
+						<width>734</width>
+						<height>30</height>
+						<font>font10</font>
+						<textcolor>99FFFFFF</textcolor>
+						<align>left</align>
+						<aligny>center</aligny>
+						<label>$INFO[Window().Property(source_provider)]</label>
+						<visible>String.IsEmpty(Window().Property(source.icon))</visible>
+					</control>
+					<control type="label">
+						<left>752</left>
+						<top>0</top>
+						<width>200</width>
+						<height>30</height>
+						<font>font10</font>
+						<textcolor>99FFFFFF</textcolor>
+						<align>right</align>
+						<aligny>center</aligny>
+						<label>[CAPITALIZE]$INFO[Window().Property(source_type)][/CAPITALIZE]</label>
+					</control>
 				</control>
 			</control>
 			<control type="button" id="9999">
