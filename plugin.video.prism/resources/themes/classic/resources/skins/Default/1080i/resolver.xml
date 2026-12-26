@@ -140,6 +140,17 @@
 					<wrapmultiline>true</wrapmultiline>
 					<label>[B][UPPERCASE]$INFO[Window().Property(source_provider)][/UPPERCASE][/B]</label>
 				</control>
+
+				<!-- Seeders -->
+				<control type="label">
+					<top>80</top>
+					<font>font12</font>
+					<height>20</height>
+					<textcolor>FFFFFFFF</textcolor>
+					<align>left</align>
+					<label>[B][UPPERCASE]$ADDON[plugin.video.prism 30486]: [COLOR $INFO[Window().Property(settings.color)]]$INFO[Window().Property(seeds)][/COLOR][/UPPERCASE][/B]</label>
+					<visible>!String.IsEmpty(Window().Property(seeds))</visible>
+				</control>
 			</control>
 
 			<control type="group">

@@ -124,6 +124,7 @@
 								<align>left</align>
 								<left>420</left>
 								<label>[UPPERCASE]$ADDON[plugin.video.prism 30486]: [COLOR $INFO[Window().Property(settings.color)]]$INFO[ListItem.Property(seeds)][/COLOR][/UPPERCASE]</label>
+								<visible>!String.IsEmpty(ListItem.Property(seeds))</visible>
 							</control>
 
 							<!-- Size -->
@@ -237,6 +238,7 @@
 								<align>left</align>
 								<left>420</left>
 								<label>[UPPERCASE]$ADDON[plugin.video.prism 30486]: [COLOR $INFO[Window().Property(settings.color)]]$INFO[ListItem.Property(seeds)][/COLOR][/UPPERCASE]</label>
+								<visible>!String.IsEmpty(ListItem.Property(seeds))</visible>
 							</control>
 
 							<!-- Size -->
@@ -387,6 +389,7 @@
 						<align>left</align>
 						<left>210</left>
 						<label>[B][UPPERCASE]$ADDON[plugin.video.prism 30486]: [COLOR $INFO[Window().Property(settings.color)]]$INFO[ListItem.Property(seeds)][/COLOR][/UPPERCASE][/B]</label>
+						<visible>!String.IsEmpty(ListItem.Property(seeds))</visible>
 					</control>
 
                     <control type="group">

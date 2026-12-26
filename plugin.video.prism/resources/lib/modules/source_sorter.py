@@ -178,6 +178,7 @@ class SourceSorter:
             4: self._get_size_sort_key,
             10: self._get_audio_lang_sort_key,
             11: self._get_subtitle_sort_key,
+            12: self._get_seeds_sort_key,
         }
 
         if self.mediatype == g.MEDIA_EPISODE and follows_last_release():
@@ -376,6 +377,10 @@ class SourceSorter:
         if size is None or not isinstance(size, (int, float)) or size < 0:
             size = 0
         return size
+
+    @staticmethod
+    def _get_seeds_sort_key(source):
+        return source.get("seeds") or 0  # only torrents have seeders
 
     def _get_last_release_name_sort_key(self, source):
         sm = SequenceMatcher(None, self.last_release_name, source['release_title'], autojunk=False)

@@ -24,12 +24,14 @@ def _build_sort_options():
             SORT_TAG_CATEGORY_LABELS["audiochannelssort"],
             30840,
             30841,
+            30486,
         ],
         "none": [],
         "resolution": [],
         "sourcetypesort": [30581, 30249, 30470, 30057, 30058, 30631],
         "debridsort": [30513, 30134, 30135, 30333, 30718, 31027],
         "size": [],
+        "seeds": [],
         "audiosort": [30513, 30842, 30843, 30844, 30845],
         "subtitlesort": [30513, 30846],
     }
@@ -52,6 +54,7 @@ SORT_METHODS = [
     "audiochannelssort",
     "audiosort",
     "subtitlesort",
+    "seeds",
 ]
 
 

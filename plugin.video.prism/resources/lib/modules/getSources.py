@@ -107,6 +107,7 @@ class Sources:
             },
         }
 
+        self.torrent_seeds = {}
         self.hoster_domains = {}
         self.progress = 0
         self.timeout_progress = 0
@@ -447,6 +448,10 @@ class Sources:
             "info",
         )
 
+        for key in ('allTorrents', 'torrentCacheSources'):
+            for torrent in list(self.sources_information[key].values()):
+                torrent['seeds'] = self._known_seeds(torrent['hash'])
+
         uncached = [
             i
             for i in self.sources_information['allTorrents'].values()
@@ -544,6 +549,7 @@ class Sources:
             for torrent in relevant_torrents:
                 torrent['provider'] = f"{torrent['provider']} (Local Cache)"
 
+                torrent['seeds'] = self._known_seeds(torrent['hash'], self._torrent_seeds(torrent))
                 self.sources_information['allTorrents'].update({torrent['hash']: torrent})
 
             TorrentCacheCheck(self).torrent_cache_check(relevant_torrents, self.item_information)
@@ -816,13 +822,18 @@ class Sources:
         source["quality"] = source.get("quality", source_utils.get_quality(source["release_title"]))
         source["size"] = self._torrent_filesize(source, info)
         source["info"] = set(source.get("info", source_utils.get_info(source["release_title"])))
-        # Always coerce: a provider may supply seeds as a string (or junk), which would
-        # otherwise crash the int/str mixed sort in _get_best_torrent_to_cache.
-        source["seeds"] = self._torrent_seeds(source)
         source["provider_imports"] = provider_module
         source["provider"] = source.get("provider_name_override", provider_name.upper())
         source["hash"] = source.get("hash", self.hash_regex.findall(source["magnet"])[0]).lower()
+        # Always coerce: a provider may supply seeds as a string (or junk), which would
+        # otherwise crash the int/str mixed sort in _get_best_torrent_to_cache.
+        source["seeds"] = self._known_seeds(source["hash"], self._torrent_seeds(source))
         return source
+
+    def _known_seeds(self, torrent_hash, seeds=0):
+        """Highest seeder count any provider gave this torrent; several providers find it but do not know the count."""
+        self.torrent_seeds[torrent_hash] = max(seeds, self.torrent_seeds.get(torrent_hash, 0))
+        return self.torrent_seeds[torrent_hash]
 
     @staticmethod
     def _process_adaptive_source(source, provider_name, provider_module, info):

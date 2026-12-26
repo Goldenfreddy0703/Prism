@@ -3670,8 +3670,8 @@ msgstr "Sorry, {} type sources are not available for downloading"
 #: /resources/skins/Default/1080i/manual_caching.xml:238
 #: /resources/skins/Default/1080i/manual_caching.xml:387
 msgctxt "#30486"
-msgid "Seeds"
-msgstr "Seeds"
+msgid "Seeders"
+msgstr "Seeders"
 
 #: /resources/settings.xml:1491
 msgctxt "#30645"
@@ -5764,13 +5764,13 @@ msgctxt "#31088"
 msgid ""
 "[B]How sorting works[/B][CR]"
 "Rules run top to bottom — higher rows beat lower rows.[CR][CR]"
-"[B]Automatic:[/B] Resolution and Size sort on their own. Use the arrow button to reverse direction.[CR][CR]"
+"[B]Automatic:[/B] Resolution, Size and Seeders sort on their own. Use the arrow button to reverse direction.[CR][CR]"
 "[B]Tag-based:[/B] HDR Codecs, Video Codecs, Audio Codecs, and similar rows only work when you pick tags after the arrow (e.g. DV, HEVC, Dual-Audio).[CR][CR]"
 "[B]None does not mean \"all\":[/B] HDR Codecs: None will NOT sort every HDR type (DV, HDR, HYBRID). None means that rule is turned off. Click None and choose the tags you want to prefer."
 msgstr ""
 "[B]How sorting works[/B][CR]"
 "Rules run top to bottom — higher rows beat lower rows.[CR][CR]"
-"[B]Automatic:[/B] Resolution and Size sort on their own. Use the arrow button to reverse direction.[CR][CR]"
+"[B]Automatic:[/B] Resolution, Size and Seeders sort on their own. Use the arrow button to reverse direction.[CR][CR]"
 "[B]Tag-based:[/B] HDR Codecs, Video Codecs, Audio Codecs, and similar rows only work when you pick tags after the arrow (e.g. DV, HEVC, Dual-Audio).[CR][CR]"
 "[B]None does not mean \"all\":[/B] HDR Codecs: None will NOT sort every HDR type (DV, HDR, HYBRID). None means that rule is turned off. Click None and choose the tags you want to prefer."
 

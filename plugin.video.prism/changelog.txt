@@ -1,3 +1,12 @@
+Changelog 5.1.1
+
+[NEW] Sorting — you can now sort sources by Seeders. Pick it in the Sorting Configuration; the more seeders, the higher the source, and the arrow reverses it (#45)
+
+[NEW] Source select and Resolver — the number of seeders is shown for torrents, in Prism Default, Prism Classic and all themes for Kodi skins
+
+[BUG] Seeders — when several providers find the same torrent, the highest number of seeders is kept instead of being lost to a provider that does not know it
+
+
 Changelog 5.1.0
 
 [NEW] Prism Default — a new look for the filter, sorting, language, library, provider package and download windows, the color picker, sign-in and release notes. The menu is on the left over the full height, lists are calmer and what you select is filled with your highlight color

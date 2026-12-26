@@ -37,9 +37,9 @@ class SourceWindow(BaseWindow):
 
             for info in i:
                 try:
-                    if info == "info":
-                        continue
                     value = i[info]
+                    if info == "info" or (info == "seeds" and not value):  # 0 = the provider does not know
+                        continue
                     if info == "size":
                         value = tools.source_size_display(value)
                     menu_item.setProperty(info, str(value).replace("_", " "))

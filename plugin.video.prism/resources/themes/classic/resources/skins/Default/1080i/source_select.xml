@@ -127,12 +127,24 @@
 
 							<!-- Debrid Provider -->
 							<control type="label">
-								<width>600</width>
+								<width>400</width>
 								<height>20</height>
 								<font>font12</font>
 								<textcolor>66FFFFFF</textcolor>
 								<align>left</align>
 								<label>[UPPERCASE]$INFO[ListItem.Property(debrid_provider)][/UPPERCASE]</label>
+							</control>
+
+							<!-- Seeders -->
+							<control type="label">
+								<left>420</left>
+								<width>190</width>
+								<height>20</height>
+								<font>font12</font>
+								<textcolor>66FFFFFF</textcolor>
+								<align>left</align>
+								<label>[UPPERCASE]$ADDON[plugin.video.prism 30486]: [COLOR $INFO[Window().Property(settings.color)]]$INFO[ListItem.Property(seeds)][/COLOR][/UPPERCASE]</label>
+								<visible>!String.IsEmpty(ListItem.Property(seeds))</visible>
 							</control>
 
 							<!-- Size -->
@@ -230,12 +242,24 @@
 
 							<!-- Debrid Provider -->
 							<control type="label">
-								<width>600</width>
+								<width>400</width>
 								<height>20</height>
 								<font>font12</font>
 								<textcolor>66FFFFFF</textcolor>
 								<align>left</align>
 								<label>[UPPERCASE]$INFO[ListItem.Property(debrid_provider)][/UPPERCASE]</label>
+							</control>
+
+							<!-- Seeders -->
+							<control type="label">
+								<left>420</left>
+								<width>190</width>
+								<height>20</height>
+								<font>font12</font>
+								<textcolor>66FFFFFF</textcolor>
+								<align>left</align>
+								<label>[UPPERCASE]$ADDON[plugin.video.prism 30486]: [COLOR $INFO[Window().Property(settings.color)]]$INFO[ListItem.Property(seeds)][/COLOR][/UPPERCASE]</label>
+								<visible>!String.IsEmpty(ListItem.Property(seeds))</visible>
 							</control>
 
 							<!-- Size -->
@@ -374,6 +398,17 @@
 							<align>left</align>
 							<wrapmultiline>true</wrapmultiline>
 							<label>[B][UPPERCASE]$INFO[ListItem.Property(provider)][/UPPERCASE][/B]</label>
+						</control>
+
+						<!-- Seeders -->
+						<control type="label">
+							<top>80</top>
+							<font>font12</font>
+							<height>20</height>
+							<textcolor>FFFFFFFF</textcolor>
+							<align>left</align>
+							<label>[B][UPPERCASE]$ADDON[plugin.video.prism 30486]: [COLOR $INFO[Window().Property(settings.color)]]$INFO[ListItem.Property(seeds)][/COLOR][/UPPERCASE][/B]</label>
+							<visible>!String.IsEmpty(ListItem.Property(seeds))</visible>
 						</control>
 					</control>
 

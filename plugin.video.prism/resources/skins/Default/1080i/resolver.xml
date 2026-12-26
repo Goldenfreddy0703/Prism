@@ -277,7 +277,7 @@
 						<textcolor>99FFFFFF</textcolor>
 						<align>left</align>
 						<aligny>center</aligny>
-						<label>$INFO[Window().Property(source_provider)]</label>
+						<label>$INFO[Window().Property(source_provider)]$INFO[Window().Property(seeds),   ·   ,  $ADDON[plugin.video.prism 30486]]</label>
 						<visible>!String.IsEmpty(Window().Property(source.icon))</visible>
 					</control>
 					<control type="label">
@@ -289,7 +289,7 @@
 						<textcolor>99FFFFFF</textcolor>
 						<align>left</align>
 						<aligny>center</aligny>
-						<label>$INFO[Window().Property(source_provider)]</label>
+						<label>$INFO[Window().Property(source_provider)]$INFO[Window().Property(seeds),   ·   ,  $ADDON[plugin.video.prism 30486]]</label>
 						<visible>String.IsEmpty(Window().Property(source.icon))</visible>
 					</control>
 					<control type="label">

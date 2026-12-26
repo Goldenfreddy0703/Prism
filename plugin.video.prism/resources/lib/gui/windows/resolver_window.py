@@ -92,6 +92,7 @@ class ResolverWindow(SingleItemWindow):
         if "size" in source and source["size"] != "Variable":
             self.setProperty("source_size", tools.source_size_display(source["size"]))
 
+        self.setProperty("seeds", str(source.get("seeds") or ""))
         self.setProperty("release_title", source["release_title"])
         self.setProperty("debrid_provider", debrid_provider)
         self.setProperty("source_provider", source["provider"])
