@@ -46,6 +46,7 @@ class SourceWindow(BaseWindow):
                 except UnicodeEncodeError:
                     menu_item.setProperty(info, i[info])
 
+            menu_item.setProperty("type", tools.source_type_display(i))
             set_info_properties(i.get("info", {}), menu_item)
             self.display_list.addItem(menu_item)
 

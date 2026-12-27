@@ -98,7 +98,7 @@ class ResolverWindow(SingleItemWindow):
         self.setProperty("source_provider", source["provider"])
         self.setProperty("source_resolution", source["quality"])
         set_info_properties(source.get("info", {}), self)
-        self.setProperty("source_type", source["type"])
+        self.setProperty("source_type", tools.source_type_display(source))
 
         provider_imports = source.get("provider_imports", [])
         source_icon = self.provider_class.get_icon(provider_imports)

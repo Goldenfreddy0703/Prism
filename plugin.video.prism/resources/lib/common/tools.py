@@ -149,6 +149,13 @@ def shortened_debrid(debrid):
         return ""
 
 
+def source_type_display(source):
+    """Type to show for a source: a torrent that holds a whole season or show is a "pack"."""
+    if source.get("type") == "torrent" and source.get("package") in ("season", "show"):
+        return "pack"
+    return source.get("type", "")
+
+
 def source_size_display(size):
     """
     Converts source size (MB) to a display string (MB below 1 GiB, else GB).

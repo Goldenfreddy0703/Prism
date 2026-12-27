@@ -343,9 +343,16 @@ def _mock_sources():
         ("SD", 700, "HDTV.AAC.2.0.XviD", {"XVID", "HDTV", "AAC", "2.0"}),
     )
     return [
-        {**mock_source, "quality": quality, "size": size, "release_title": f"Test.Source.S01E01.{name}.mkv", "info": info}
+        {
+            **mock_source,
+            "package": package,
+            "quality": quality,
+            "size": size,
+            "release_title": f"Test.Source.S01{'E01' if package == 'single' else ''}.{name}",
+            "info": info,
+        }
         for quality, size, name, info in kinds
-        for _ in range(3)
+        for package in ("single", "season", "single")
     ]
 
 

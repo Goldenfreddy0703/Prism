@@ -1,3 +1,12 @@
+Changelog 5.2.4
+
+[BUG] Source select — season and show packs from MediaFusion no longer show the size of the whole pack (853 GB for one episode of Lost). They now show the average size per episode (#46)
+
+[NEW] Source select, View Uncached and Resolver — a source that holds a whole season or show is now marked Pack instead of Torrent (#46)
+
+[IMPROVEMENT] The size fix needs a4kScrapers 2.99.198. If old sizes still show, use Clear Torrent Cache in Tools
+
+
 Changelog 5.2.3
 
 [IMPROVEMENT] Next Up, Skip Outro and Still Watching — the popup now sits closer to the top of the screen. It only slides down while Kodi's time bar is showing, for example when you pause, and moves back up afterwards (#47)

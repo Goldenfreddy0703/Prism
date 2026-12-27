@@ -1530,9 +1530,9 @@ class Sources:
             return round(size, 2)
 
         if torrent['package'] == "show":
-            size /= int(info['show_episode_count'])
+            size /= int(info.get('show_episode_count') or 1)
         elif torrent['package'] == 'season':
-            size /= int(info['episode_count'])
+            size /= int(info.get('episode_count') or 1)
         return round(size, 2)
 
     @staticmethod
