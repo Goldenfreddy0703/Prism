@@ -1,3 +1,10 @@
+Changelog 5.2.5
+
+[BUG] Easynews — the a4kNewsgroups provider package loads again and asks for your Easynews username and password when you install it. It stopped working in 5.0.73
+
+[BUG] Easynews without a debrid account — playing no longer stops at the "No debrid accounts" message when a torrent package such as a4kScrapers is also installed
+
+
 Changelog 5.2.4
 
 [BUG] Source select — season and show packs from MediaFusion no longer show the size of the whole pack (853 GB for one episode of Lost). They now show the average size per episode (#46)

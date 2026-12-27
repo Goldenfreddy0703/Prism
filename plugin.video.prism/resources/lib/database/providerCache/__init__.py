@@ -330,4 +330,4 @@ class ProviderCache(Database):
         return any(p for p in self.get_providers() if p.get("provider_type") in ["torrent", "hoster"])
 
     def adaptive_providers_enabled(self):
-        return any(p for p in self.get_providers() if p.get("provider_type") == "adaptive")
+        return any(p for p in self.get_providers() if p.get("provider_type") in ["adaptive", "direct"])
