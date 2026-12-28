@@ -73,24 +73,7 @@ def _db_client_secret(row) -> str | None:
     return secret or None
 
 
-def _metadata_provider_for_api(api_name: str) -> str | None:
-    from resources.lib.meta.provider_settings import _API_NAME_BY_PROVIDER
-
-    for provider, mapped_name in _API_NAME_BY_PROVIDER.items():
-        if mapped_name == api_name:
-            return provider
-    return None
-
-
 def get_api_key(api_name: str, fallback: str | None = None) -> str | None:
-    provider = _metadata_provider_for_api(api_name)
-    # TMDB's toggle is artwork-only (metadataHandler gates that itself); My Lists, genres and actor search always need the key.
-    if provider is not None and provider != "tmdb":
-        from resources.lib.meta.provider_settings import provider_enabled
-
-        if not provider_enabled(provider):
-            return None
-
     setting_id = _SETTING_API_KEYS.get(api_name)
     if setting_id:
         key = _setting_value(setting_id)

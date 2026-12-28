@@ -6,27 +6,6 @@ from typing import Any
 
 _STAMP_CACHE: str | None = None
 
-_ART_SETTING_KEYS = (
-    ("movies.clearlogo", "movie"),
-    ("movies.clearart", "movie"),
-    ("movies.discart", "movie"),
-    ("movies.banner", "movie"),
-    ("movies.landscape", "movie"),
-    ("tvshows.clearlogo", "tvshow"),
-    ("tvshows.clearart", "tvshow"),
-    ("tvshows.banner", "tvshow"),
-    ("tvshows.landscape", "tvshow"),
-    ("anime.clearlogo", "anime_series"),
-    ("anime.clearart", "anime_series"),
-    ("anime.banner", "anime_series"),
-    ("anime.landscape", "anime_series"),
-    ("anime.clearlogo", "anime_movie"),
-    ("anime.clearart", "anime_movie"),
-    ("anime.discart", "anime_movie"),
-    ("anime.banner", "anime_movie"),
-    ("anime.landscape", "anime_movie"),
-)
-
 
 def invalidate_paint_stamp_cache() -> None:
     """Drop in-process stamp fingerprint (call after art settings change)."""
@@ -40,11 +19,14 @@ def current_paint_stamp() -> str:
     if _STAMP_CACHE:
         return _STAMP_CACHE
 
-    from resources.lib.meta.provider_settings import art_option_enabled, provider_enabled
+    from resources.lib.meta.provider_settings import preferred_art_source_for_row, provider_enabled, wanted_art
 
     parts: list[str] = ["paint_stamp_v1"]
-    for setting_id, media_type in _ART_SETTING_KEYS:
-        parts.append(f"{setting_id}={int(art_option_enabled(setting_id, media_type))}")
+    for art_profile in ("movie", "tvshow", "anime_movie", "anime_series"):
+        parts.append(f"{art_profile}={sorted(wanted_art(art_profile).items())}")
+    for catalog in ("movie", "tv", "anime"):
+        source = preferred_art_source_for_row({"catalog": catalog}, "movie" if catalog == "movie" else "tvshow")
+        parts.append(f"source_{catalog}={source}")
     for provider in ("tmdb", "tvdb", "fanart", "imdb"):
         parts.append(f"prov_{provider}={int(provider_enabled(provider))}")
     try:

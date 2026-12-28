@@ -154,35 +154,8 @@ def _user_region_code() -> str:
     return code.upper() if code else "US"
 
 
-def _simkl_art_limits(scope: str, *, clearlogo_key: str, clearlogo_scope: str) -> dict[str, int]:
-    from resources.lib.meta.provider_settings import art_option_enabled
-
-    return {
-        "poster": 1,
-        "fanart": 1,
-        "thumb": 1,
-        "icon": 1,
-        "clearlogo": 1 if art_option_enabled(clearlogo_key, clearlogo_scope) else 0,
-        "characterart": 0,
-        "keyart": 0,
-        "banner": 0,
-        "landscape": 0,
-        "clearart": 0,
-        "discart": 0,
-    }
-
-
-def _art_limits(media_type: str | None) -> dict[str, int]:
-    from resources.lib.meta.provider_settings import art_limit, art_option_enabled, simkl_artwork_preferred_for_scope
-
-    if simkl_artwork_preferred_for_scope("movie") and media_type == "movie":
-        return _simkl_art_limits("movie", clearlogo_key="movies.clearlogo", clearlogo_scope="movie")
-    if simkl_artwork_preferred_for_scope("tvshow") and media_type == "tvshow":
-        return _simkl_art_limits("tvshow", clearlogo_key="tvshows.clearlogo", clearlogo_scope="tvshow")
-    if simkl_artwork_preferred_for_scope("anime") and media_type == "anime_movie":
-        return _simkl_art_limits("anime", clearlogo_key="anime.clearlogo", clearlogo_scope="anime_movie")
-    if simkl_artwork_preferred_for_scope("anime") and media_type == "anime_series":
-        return _simkl_art_limits("anime", clearlogo_key="anime.clearlogo", clearlogo_scope="anime_series")
+def art_limits(media_type: str | None) -> dict[str, int]:
+    from resources.lib.meta.provider_settings import art_limit, art_option_enabled
 
     if media_type == "movie":
         return {
@@ -295,10 +268,34 @@ def _slim_art_entry(entry: Any) -> Any:
     return entry
 
 
-def slim_art_dict(art: dict[str, Any] | None, media_type: str | None = None) -> dict[str, Any]:
+def _best_images(images: list) -> list:
+    """Order images the way MetadataHandler picks them, so trimming never keeps only a language it rejects."""
+    if not all(isinstance(image, dict) for image in images):
+        return images
+    from resources.lib.modules.globals import g
+    from resources.lib.modules.metadataHandler import MetadataHandler
+
+    allowed = (None, "en", g.get_language_code())
+    ranked = MetadataHandler._sort_art(list(images))
+    return sorted(ranked, key=lambda image: image.get("language") not in allowed)
+
+
+# The most the artwork sliders allow. Stored whole, so moving a slider needs no new request.
+_PROVIDER_ART_LIMITS = {"poster": 10, "fanart": 20, "keyart": 10, "characterart": 20}
+
+
+def provider_blob_hash(api) -> str:
+    """Freshness mark of a stored provider blob; the suffix marks blobs stored with _PROVIDER_ART_LIMITS."""
+    return f"{api.meta_hash}:all"
+
+
+def slim_art_dict(
+    art: dict[str, Any] | None, media_type: str | None = None, limits: dict[str, int] | None = None
+) -> dict[str, Any]:
     if not isinstance(art, dict) or not art:
         return {}
-    limits = _art_limits(media_type)
+    if limits is None:
+        limits = art_limits(media_type)
     out: dict[str, Any] = {}
     for key, value in art.items():
         if not value:
@@ -315,7 +312,7 @@ def slim_art_dict(art: dict[str, Any] | None, media_type: str | None = None) -> 
             out[key] = value
             continue
         if isinstance(value, list):
-            trimmed = [_slim_art_entry(item) for item in value[:limit] if item]
+            trimmed = [_slim_art_entry(item) for item in _best_images(value)[:limit] if item]
             if trimmed:
                 out[key] = trimmed
             continue
@@ -358,7 +355,7 @@ def slim_provider_blob(
             from resources.lib.simkl.field_map import simkl_child_external_patch
 
             return simkl_child_external_patch(blob) or None
-        result: dict[str, Any] = {"art": slim_art_dict(blob.get("art"), limits_type)}
+        result: dict[str, Any] = {"art": slim_art_dict(blob.get("art"), limits=_PROVIDER_ART_LIMITS)}
         if provider_type in ("tmdb", "tvdb"):
             cast = slim_cast_list(blob.get("cast"))
             if cast:

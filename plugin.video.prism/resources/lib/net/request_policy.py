@@ -64,6 +64,10 @@ class RequestPolicy:
 
     @staticmethod
     def _budget_exempt(provider: str, *, url: str | None, method: str) -> bool:
+        if provider in ("tmdb", "tvdb", "fanart"):
+            # One artwork lookup per title and source, limited by the worker threads. A blocked one would
+            # be cached as "no artwork" for 12 hours.
+            return True
         if provider != "simkl" or not url:
             return False
         from resources.lib.net.simkl_policy import simkl_menu_budget_exempt

@@ -75,7 +75,7 @@ def provider_media_type(profile: str) -> str:
 
 
 def art_limits_media_type(profile: str) -> str:
-    """Media type key for meta_storage._art_limits()."""
+    """Media type key for meta_storage.art_limits()."""
     if profile in _ANIME_PROFILES:
         return profile
     if profile == PROFILE_MOVIE:

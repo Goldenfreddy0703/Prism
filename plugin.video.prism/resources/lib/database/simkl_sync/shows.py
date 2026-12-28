@@ -884,6 +884,7 @@ class SimklSyncDatabase(database.SimklSyncDatabase):
         if skip_update:
             if simkl_pulled or seasons_need_format:
                 self._format_seasons_local(simkl_show_id, season_row_id)
+            self._apply_chosen_season_art(int(simkl_show_id))
         elif simkl_pulled or seasons_need_format:
             self._try_update_seasons(simkl_show_id, season_row_id)
         if not skip_watch_refresh:
@@ -2299,6 +2300,8 @@ class SimklSyncDatabase(database.SimklSyncDatabase):
     def _update_objects(self, db_list_to_update, media_type, *, skip_noop: bool = False):
 
         entity = "movie" if media_type == "movies" else "tvshow"
+        # season rows have no TMDB/TVDB id of their own: their blobs are stored under the season row id
+        season_key = "simkl_id" if media_type == "seasons" else None
         for i in db_list_to_update:
             if skip_noop:
                 self._prepare_sync_update_row(i, entity=entity)
@@ -2322,21 +2325,21 @@ class SimklSyncDatabase(database.SimklSyncDatabase):
             (i for i in updated_items if i and "tmdb_object" in i),
             media_type,
             "tmdb",
-            "tmdb_id",
+            season_key or "tmdb_id",
         )
         self.task_queue.put(
             self.save_to_meta_table,
             (i for i in updated_items if i and "tvdb_object" in i),
             media_type,
             "tvdb",
-            "tvdb_id",
+            season_key or "tvdb_id",
         )
         self.task_queue.put(
             self.save_to_meta_table,
             (i for i in updated_items if i and "fanart_object" in i),
             media_type,
             "fanart",
-            "tvdb_id",
+            season_key or "tvdb_id",
         )
         self.task_queue.put(
             self.save_to_meta_table,
@@ -2486,9 +2489,9 @@ class SimklSyncDatabase(database.SimklSyncDatabase):
                      LEFT JOIN {self._st().season} AS se ON {se_meta} = r.simkl_id
                      LEFT JOIN {self._st().show} AS sh ON sh.simkl_id = se.simkl_show_id
                      LEFT JOIN {self._st().season_meta} AS simkl_meta ON simkl_meta.id = {se_meta} AND simkl_meta.type = 'simkl'
-                     LEFT JOIN {self._st().season_meta} AS tmdb ON tmdb.id = se.tmdb_id AND tmdb.type = 'tmdb'
-                     LEFT JOIN {self._st().season_meta} AS tvdb ON tvdb.id = se.tvdb_id AND tvdb.type = 'tvdb'
-                     LEFT JOIN {self._st().season_meta} AS fanart ON fanart.id = se.tvdb_id AND fanart.type = 'fanart'
+                     LEFT JOIN {self._st().season_meta} AS tmdb ON tmdb.id = {se_meta} AND tmdb.type = 'tmdb'
+                     LEFT JOIN {self._st().season_meta} AS tvdb ON tvdb.id = {se_meta} AND tvdb.type = 'tvdb'
+                     LEFT JOIN {self._st().season_meta} AS fanart ON fanart.id = {se_meta} AND fanart.type = 'fanart'
             """
 
         return self.fetchall(sql_statement)
@@ -2777,6 +2780,36 @@ class SimklSyncDatabase(database.SimklSyncDatabase):
 
                 upsert_sql = self._upsert_episode_sql()
                 self.execute_sql(upsert_sql, upsert_params)
+
+    def _apply_chosen_season_art(self, simkl_show_id: int) -> None:
+        """Bring season posters in line with the "Prefer ... artwork from" setting before the menu shows."""
+        from resources.lib.meta.provider_settings import (
+            ART_SIMKL,
+            poster_from_other_source,
+            season_art_source,
+        )
+        from resources.lib.simkl.ids import season_meta_id_sql
+
+        se_meta = season_meta_id_sql("s")
+        preferred = season_art_source("anime_series" if self._st().catalog == "anime" else "tvshow")
+        blob_type = ("fanart", "tmdb", "tvdb", "simkl")[preferred]
+        rows = self.fetchall(
+            f"""
+            SELECT {se_meta} AS simkl_id, s.art, m.value AS blob
+            FROM {self._st().season} AS s
+                     LEFT JOIN {self._st().season_meta} AS m ON m.id = {se_meta} AND m.type = '{blob_type}'
+            WHERE s.simkl_show_id = ? AND s.season > 0
+            """,
+            (simkl_show_id,),
+        ) or []
+        if preferred == ART_SIMKL:
+            # Simkl has no season posters: a stored one came from a source chosen earlier
+            stale = [r for r in rows if (r.get("art") or {}).get("poster") and "simkl.in" not in r["art"]["poster"]]
+        else:
+            missing = [r for r in rows if not r.get("blob")]
+            self._update_seasons(missing)
+            stale = missing + [r for r in rows if poster_from_other_source(r.get("art"), preferred, r.get("blob"))]
+        self._format_seasons(stale)
 
     @guard_against_none(None, 1)
     def _try_update_seasons(self, simkl_show_id, simkl_season_id=None):

@@ -36,9 +36,6 @@ def per_provider_caps() -> dict[str, int]:
     w = pool_workers()
     return {
         "simkl": min(32, max(8, w * 2)),
-        "tmdb": min(24, max(8, w + 4)),
-        "tvdb": min(16, max(6, w)),
-        "fanart": min(12, max(4, w // 2 + 2)),
         "imdb": min(12, max(4, w // 2 + 2)),
         "anilist": min(12, max(4, w // 2 + 2)),
         "default": min(24, max(8, w + 4)),

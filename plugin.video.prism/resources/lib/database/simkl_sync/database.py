@@ -1604,10 +1604,23 @@ class SimklSyncDatabase(Database):
         else:
             g.notification(self.notification_prefix, g.get_language_string(30272), time=5000)
 
+    def _with_simkl_art_only(self, meta_type: str, simkl_id, simkl_object: dict) -> dict:
+        """Items merged with their painted row can carry TMDB/TVDB/Fanart art. Keep it out of the
+        Simkl record, which is what "Prefer artwork from: Simkl" goes back to."""
+        from resources.lib.meta.provider_settings import is_external_art
+
+        art = simkl_object.get("art") or {}
+        own = {key: value for key, value in art.items() if not is_external_art(value)}
+        if len(own) == len(art):
+            return simkl_object
+        stored = self.fetchone(f"SELECT value FROM {meta_type}_meta WHERE id=? AND type='simkl'", (simkl_id,)) or {}
+        return {**simkl_object, "art": {**((stored.get("value") or {}).get("art") or {}), **own}}
+
     def save_to_meta_table(self, items, meta_type, provider_type, id_column, *, include_children: bool | None = None):
         if items is None:
             return
         from resources.lib.meta.profiles import include_provider_children, persist_provider_blobs
+        from resources.lib.meta.storage import provider_blob_hash
 
         if provider_type != "simkl" and not persist_provider_blobs():
             return
@@ -1626,13 +1639,13 @@ class SimklSyncDatabase(Database):
             meta_hash = self.simkl_api.meta_hash
         elif provider_type == "tmdb":
             obj = MetadataHandler.tmdb_object
-            meta_hash = self.metadataHandler.tmdb_api.meta_hash
+            meta_hash = provider_blob_hash(self.metadataHandler.tmdb_api)
         elif provider_type == "tvdb":
             obj = MetadataHandler.tvdb_object
-            meta_hash = self.metadataHandler.tvdb_api.meta_hash
+            meta_hash = provider_blob_hash(self.metadataHandler.tvdb_api)
         elif provider_type == "fanart":
             obj = MetadataHandler.fanart_object
-            meta_hash = self.metadataHandler.fanarttv_api.meta_hash
+            meta_hash = provider_blob_hash(self.metadataHandler.fanarttv_api)
         elif provider_type == "imdb":
             obj = MetadataHandler.imdb_object
             meta_hash = "imdb_v1"
@@ -1655,11 +1668,9 @@ class SimklSyncDatabase(Database):
             if provider_obj:
                 if provider_type == "anilist":
                     savable = isinstance(provider_obj, dict) and isinstance(provider_obj.get("cast"), list)
-                elif provider_type == "fanart":
-                    fanart_art = provider_obj.get("art") if isinstance(provider_obj.get("art"), dict) else {}
-                    savable = bool(fanart_art.get("clearlogo")) or MetadataHandler.full_meta_up_to_par(
-                        media_hint, provider_obj
-                    )
+                elif provider_type in ("tmdb", "tvdb", "fanart"):
+                    # a source without a poster or fanart can still have the banner that was asked for
+                    savable = bool(provider_obj.get("art") or provider_obj.get("cast"))
                 else:
                     savable = meta_ok(meta_type, provider_obj)
             if not (i and provider_obj and i.get(id_column) and savable):
@@ -1669,7 +1680,9 @@ class SimklSyncDatabase(Database):
                 if provider_type == "imdb"
                 else i.get(id_column)
             )
-            cleaned = self.clean_meta(obj(i), provider_type=provider_type, media_type=media_hint)
+            if provider_type == "simkl":
+                provider_obj = self._with_simkl_art_only(meta_type, lookup_id, provider_obj)
+            cleaned = self.clean_meta(provider_obj, provider_type=provider_type, media_type=media_hint)
             if cleaned is None:
                 continue
             meta_rows.append((lookup_id, provider_type, meta_hash, cleaned))

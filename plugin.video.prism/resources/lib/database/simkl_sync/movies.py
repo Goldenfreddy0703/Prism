@@ -236,6 +236,13 @@ class SimklSyncDatabase(database.SimklSyncDatabase):
 
         self.task_queue.put(
             self.save_to_meta_table,
+            (i for i in updated_items if "simkl_object" in i),
+            "movies",
+            "simkl",
+            "simkl_id",
+        )
+        self.task_queue.put(
+            self.save_to_meta_table,
             (i for i in updated_items if "tmdb_object" in i),
             "movies",
             "tmdb",

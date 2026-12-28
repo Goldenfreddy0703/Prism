@@ -750,6 +750,18 @@ def anime_tmdb_numbers(ep_info: dict[str, Any], show_id: Any) -> tuple[int | Non
     return None, None
 
 
+def anime_site_season(raw_episodes: list[dict[str, Any]], site: str) -> int | None:
+    """The TMDB or TVDB season that this anime is there, or None when that is not certain.
+
+    Certain means: every regular episode is in the same season there, and they start at its episode 1.
+    """
+    read = tmdb_from_episode if site == "tmdb" else tvdb_from_episode
+    numbers = [read(raw) for raw in raw_episodes if raw.get("type") != "special"]
+    if len({season for season, _ in numbers}) != 1 or min(number or 0 for _, number in numbers) != 1:
+        return None
+    return numbers[0][0] or None
+
+
 def tvdb_episode_handoff_numbers(
     episode: dict[str, Any],
     *,
@@ -1128,9 +1140,16 @@ def merge_season_supplemental_info(target: dict[str, Any], source_info: dict[str
 
 def simkl_child_external_patch(external: dict[str, Any] | None) -> dict[str, Any]:
     """Reduce external season/episode response to artwork only for caching."""
-    if not external or not external.get("art"):
+    if not external:
         return {}
-    return {"art": external["art"]}
+    if external.get("art"):
+        return {"art": external["art"]}
+    # indexer answers come wrapped: {"tmdb_object": {"art": ...}}
+    return {
+        key: {"art": value["art"]}
+        for key, value in external.items()
+        if key.endswith("_object") and isinstance(value, dict) and value.get("art")
+    }
 
 
 def episode_external_patch(external: dict[str, Any] | None) -> dict[str, Any]:

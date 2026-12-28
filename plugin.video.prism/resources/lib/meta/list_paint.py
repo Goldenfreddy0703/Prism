@@ -1402,7 +1402,10 @@ def render_catalog_seasons(show_id: int, list_builder, **kwargs) -> None:
         db = get_sync_database()
         rows: list[dict] | None = None
         sync_started = time.time()
-        if fast_enabled:
+        from resources.lib.meta.provider_settings import ART_SIMKL, season_art_source
+
+        # The fast rows only know the show's poster; season posters of a chosen source need the seasons table.
+        if fast_enabled and season_art_source("anime" if catalog == "anime" else "tvshow") == ART_SIMKL:
             from resources.lib.pipeline.drilldown_page import build_season_menu_rows
 
             fast_kwargs = _drilldown_paint_kwargs(fast_open=True, **kwargs)
@@ -1457,6 +1460,8 @@ def render_catalog_seasons(show_id: int, list_builder, **kwargs) -> None:
         from resources.lib.anime.single_episode import render_single_episode_open
 
         if not render_single_episode_open(show_id, rows, show_ctx, db, catalog=catalog):
+            if catalog == "anime":
+                _apply_anime_season_poster(rows, show_id, show_ctx, db)
             list_builder.season_list_builder(show_id, media_list=rows, **paint_kwargs)
         note_phase_ms(perf_ctx, "builder_ms", builder_started)
 
@@ -1464,6 +1469,25 @@ def render_catalog_seasons(show_id: int, list_builder, **kwargs) -> None:
         from resources.lib.meta.list_pipeline import defer_drilldown_persist
 
         defer_drilldown_persist(show_id, catalog, scope="seasons")
+
+
+def _apply_anime_season_poster(rows: list[dict], show_id: int, show_ctx: dict | None, db) -> None:
+    """Only the opened menu changes: the stored season rows keep Simkl's poster and numbers."""
+    from resources.lib.meta.provider_settings import anime_season_art_sources
+    from resources.lib.pipeline.drilldown_page import _resolve_slug, load_raw_episode_tree
+
+    if not anime_season_art_sources():
+        return
+    show_info = {**((show_ctx or {}).get("show_info") or {}), "simkl_id": int(show_id), "catalog": "anime"}
+    raw = load_raw_episode_tree(show_id, "anime", slug=_resolve_slug(db, show_id), db=db)
+    poster = db.metadataHandler.anime_season_poster(show_info, raw or [])
+    if not poster:
+        return
+    for row in rows:
+        if row.get("season"):  # one anime is one season; 0 is Specials
+            row["art"] = {**(row.get("art") or {}), "poster": poster, "thumb": poster, "icon": poster}
+
+
 def render_catalog_drilldown_episodes(
     show_id: int,
     list_builder,

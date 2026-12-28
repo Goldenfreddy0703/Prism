@@ -1,3 +1,18 @@
+Changelog 5.2.6
+
+[BUG] Artwork — choosing TMDB, TVDB or Fanart.tv under "Prefer ... artwork from" now really changes posters, fanart and logos. Before, the Simkl artwork was always put back (#46)
+
+[NEW] Artwork settings — simpler, and separate for movies, TV shows and anime. Pick a Main artwork source, turn on Fill in missing images, or choose Extra artwork such as more fanart, banners and keyart. Prism finds out which site has them. This replaces the Enable TMDB, TVDB and Fanart.tv switches, and your current choices are carried over. Simkl is now the default source, so if you had picked TMDB, pick it once more
+
+[NEW] Season posters — with TMDB, TVDB or Fanart.tv as the main source for TV shows, or with Extra artwork on, seasons show their own poster (#46)
+
+[NEW] Anime season posters — the same for anime, but only when all its episodes match one TMDB or TVDB season from episode 1. Otherwise the Simkl poster stays
+
+[IMPROVEMENT] Artwork — open menus follow changed artwork settings without refreshing each title. Simkl stays the default and the fastest
+
+[BUG] Movies — movie menus no longer ask Simkl for the same details each time they are opened
+
+
 Changelog 5.2.5
 
 [BUG] Easynews — the a4kNewsgroups provider package loads again and asks for your Easynews username and password when you install it. It stopped working in 5.0.73

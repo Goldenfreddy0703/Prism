@@ -1449,15 +1449,7 @@ msgid "One or more providers have updates pending"
 msgstr "One or more providers have updates pending"
 
 #: /resources/settings.xml:449
-msgctxt "#30254"
-msgid "Prefer Movie artwork from"
-msgstr "Prefer Movie artwork from"
-
 #: /resources/settings.xml:605
-msgctxt "#30255"
-msgid "Prefer TV Show artwork from"
-msgstr "Prefer TV Show artwork from"
-
 #: /resources/settings.xml:387 /resources/settings.xml:455
 #: /resources/settings.xml:611
 msgctxt "#30256"
@@ -1490,15 +1482,7 @@ msgid "Movie"
 msgstr "Movie"
 
 #: /resources/settings.xml:465
-msgctxt "#30265"
-msgid "Show Advanced Movie Artwork Settings"
-msgstr "Show Advanced Movie Artwork Settings"
-
 #: /resources/settings.xml:622
-msgctxt "#30266"
-msgid "Show Advanced TV Artwork Settings"
-msgstr "Show Advanced TV Artwork Settings"
-
 #: /resources/lib/gui/windows/provider_packages.py:90
 msgctxt "#30267"
 msgid "Are you sure you wish to remove the {} package?"
@@ -2734,8 +2718,8 @@ msgstr "File Selection"
 
 #: /resources/settings.xml:420
 msgctxt "#30484"
-msgid "Disable Prism fanart fallback on items missing fanart"
-msgstr "Disable Prism fanart fallback on items missing fanart"
+msgid "Leave fanart empty when none is found (no Prism background)"
+msgstr "Leave fanart empty when none is found (no Prism background)"
 
 #: /resources/lib/modules/resolver/__init__.py:241
 msgctxt "#30485"
@@ -5101,10 +5085,6 @@ msgctxt "#30956"
 msgid "Enable TVDB metadata"
 msgstr "Enable TVDB cast and artwork"
 
-msgctxt "#30957"
-msgid "Enable Fanart.tv artwork"
-msgstr "Enable Fanart.tv artwork"
-
 msgctxt "#30959"
 msgid "TMDB metadata is disabled in settings"
 msgstr "TMDB browse features are disabled in settings"
@@ -5117,17 +5097,13 @@ msgctxt "#30961"
 msgid "Fetch cast and artwork from TVDB when Simkl data is incomplete. Title, plot, and ratings always come from Simkl."
 msgstr "Fetch cast and artwork from TVDB when Simkl data is incomplete. Title, plot, and ratings always come from Simkl."
 
-msgctxt "#30962"
-msgid "Fetch disc art, landscape, and character art from Fanart.tv. Disabling stops all Fanart.tv requests; clearlogo, clearart, and banner remain available from TMDB or TVDB."
-msgstr "Fetch disc art, landscape, and character art from Fanart.tv. Disabling stops all Fanart.tv requests; clearlogo, clearart, and banner remain available from TMDB or TVDB."
-
 msgctxt "#30965"
-msgid "When the chosen provider is disabled, Prism uses the next available source, then Simkl artwork. Fanart.tv as a source requires Enable Fanart.tv artwork."
-msgstr "When the chosen provider is disabled, Prism uses the next available source, then Simkl artwork. Fanart.tv as a source requires Enable Fanart.tv artwork."
+msgid "Whose images are shown first. Simkl is the fastest, because its images come with everything else. If TMDB, TVDB or Fanart.tv has no image for a title, the Simkl one is shown."
+msgstr "Whose images are shown first. Simkl is the fastest, because its images come with everything else. If TMDB, TVDB or Fanart.tv has no image for a title, the Simkl one is shown."
 
 msgctxt "#30966"
-msgid "When the chosen provider is disabled, Prism uses the next available source, then Simkl artwork. Fanart.tv as a source requires Enable Fanart.tv artwork."
-msgstr "When the chosen provider is disabled, Prism uses the next available source, then Simkl artwork. Fanart.tv as a source requires Enable Fanart.tv artwork."
+msgid "Whose images are shown first. Simkl is the fastest, because its images come with everything else. If TMDB, TVDB or Fanart.tv has no image for a title, the Simkl one is shown."
+msgstr "Whose images are shown first. Simkl is the fastest, because its images come with everything else. If TMDB, TVDB or Fanart.tv has no image for a title, the Simkl one is shown."
 
 msgctxt "#30967"
 msgid "Stagger widget loads"
@@ -5152,19 +5128,11 @@ msgstr "Anime Artwork"
 
 #: /resources/settings.xml
 msgctxt "#30972"
-msgid "When the chosen provider is disabled, Prism uses the next available source, then Simkl artwork. Fanart.tv as a source requires Enable Fanart.tv artwork."
-msgstr "When the chosen provider is disabled, Prism uses the next available source, then Simkl artwork. Fanart.tv as a source requires Enable Fanart.tv artwork."
+msgid "Whose images are shown first. Simkl is the fastest, because its images come with everything else. If TMDB, TVDB or Fanart.tv has no image for a title, the Simkl one is shown."
+msgstr "Whose images are shown first. Simkl is the fastest, because its images come with everything else. If TMDB, TVDB or Fanart.tv has no image for a title, the Simkl one is shown."
 
 #: /resources/settings.xml
-msgctxt "#30973"
-msgid "Show Advanced Anime Artwork Settings"
-msgstr "Show Advanced Anime Artwork Settings"
-
 #: /resources/settings.xml
-msgctxt "#30983"
-msgid "Prefer Anime artwork from"
-msgstr "Prefer Anime artwork from"
-
 #: /resources/settings.xml
 msgctxt "#30978"
 msgid "Prefetch next page"
@@ -5915,25 +5883,9 @@ msgid "Cast"
 msgstr "Cast"
 
 #: /resources/settings.xml
-msgctxt "#31215"
-msgid "Enable TMDB artwork"
-msgstr "Enable TMDB artwork"
-
 #: /resources/settings.xml
-msgctxt "#31216"
-msgid "Fetch posters, fanart, and other images from TMDB when Simkl art is missing. Does not affect actor search or genre browse."
-msgstr "Fetch posters, fanart, and other images from TMDB when Simkl art is missing. Does not affect actor search or genre browse."
-
 #: /resources/settings.xml
-msgctxt "#31217"
-msgid "Enable TVDB artwork"
-msgstr "Enable TVDB artwork"
-
 #: /resources/settings.xml
-msgctxt "#31218"
-msgid "Fetch posters, fanart, and season images from TVDB when Simkl art is missing or when TVDB is your preferred artwork source."
-msgstr "Fetch posters, fanart, and season images from TVDB when Simkl art is missing or when TVDB is your preferred artwork source."
-
 #: /resources/settings.xml
 msgctxt "#31219"
 msgid "Enable TMDB browse features"
@@ -7200,3 +7152,39 @@ msgstr "Your watchlist was sent to Simkl"
 msgctxt "#31539"
 msgid "Watchlist manager"
 msgstr "Watchlist manager"
+
+msgctxt "#31540"
+msgid "Main artwork source"
+msgstr "Main artwork source"
+
+msgctxt "#31541"
+msgid "Fill in missing images"
+msgstr "Fill in missing images"
+
+msgctxt "#31542"
+msgid "When a title has no poster or fanart, Prism looks for one on TMDB, TVDB and Fanart.tv. Only titles that miss an image are looked up."
+msgstr "When a title has no poster or fanart, Prism looks for one on TMDB, TVDB and Fanart.tv. Only titles that miss an image are looked up."
+
+msgctxt "#31543"
+msgid "Extra artwork"
+msgstr "Extra artwork"
+
+msgctxt "#31544"
+msgid "Choose extra images, such as more fanart, banners or keyart. Prism finds them on TMDB, TVDB or Fanart.tv, so a menu opens slower the first time. Your skin decides which images it shows."
+msgstr "Choose extra images, such as more fanart, banners or keyart. Prism finds them on TMDB, TVDB or Fanart.tv, so a menu opens slower the first time. Your skin decides which images it shows."
+
+msgctxt "#31545"
+msgid "Number of posters"
+msgstr "Number of posters"
+
+msgctxt "#31546"
+msgid "Number of fanart"
+msgstr "Number of fanart"
+
+msgctxt "#31547"
+msgid "Number of keyart"
+msgstr "Number of keyart"
+
+msgctxt "#31548"
+msgid "Number of character art"
+msgstr "Number of character art"
