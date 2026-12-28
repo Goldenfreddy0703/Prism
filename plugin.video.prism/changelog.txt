@@ -1,3 +1,8 @@
+Changelog 5.2.7
+
+[BUG] Season posters from Fanart.tv — seasons no longer show the Specials poster instead of their own, as in seasons 5 to 9 of The Flash. Wrong posters that were already saved are replaced when you open the show (#46)
+
+
 Changelog 5.2.6
 
 [BUG] Artwork — choosing TMDB, TVDB or Fanart.tv under "Prefer ... artwork from" now really changes posters, fanart and logos. Before, the Simkl artwork was always put back (#46)

@@ -85,6 +85,24 @@ class ArtworkSourceTest(unittest.TestCase):
         self.assertIsNone(match((0, 1), (0, 2)))
         self.assertIsNone(match())
 
+    def test_fanart_specials_poster_stays_with_specials(self):
+        from resources.lib.indexers.fanarttv import FanartTv
+
+        def poster(season, likes):
+            image = {"url": f"{season}-{likes}", "lang": "en", "likes": likes}
+            return image if season is None else dict(image, season=season)
+
+        item = {"seasonposter": [poster(None, "6"), poster("all", "9"), poster("5", "5"), poster("05", "3")]}
+        item["hdtvlogo"] = [{"url": "logo", "lang": "en", "likes": "1"}]
+
+        def art(season):
+            result = FanartTv._handle_art(FanartTv.__new__(FanartTv), item, "season", season)
+            return {key: [image["url"] for image in images] for key, images in result.items()}
+
+        self.assertEqual(art(5), {"poster": ["5-5", "05-3"], "clearlogo": ["logo"]})
+        self.assertEqual(art(0)["poster"], ["None-6"])
+        self.assertNotIn("poster", art(6))
+
     def test_season_art_is_unwrapped(self):
         art = {"poster": [{"url": TMDB}]}
         self.assertEqual(season_external_patch({"tmdb_object": {"art": art, "info": {}}}), {"tmdb_object": {"art": art}})

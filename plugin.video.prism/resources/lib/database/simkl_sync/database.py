@@ -291,6 +291,7 @@ class SimklSyncDatabase(Database):
             self._migrate_episode_watch_state_repair()
             self._migrate_anime_title_slots_v3()
             self._migrate_anime_film_totals()
+            self._migrate_fanart_season_art()
         self._migrate_activities_slim_schema()
         self._migrate_season_composite_identity()
 
@@ -1217,6 +1218,14 @@ class SimklSyncDatabase(Database):
 
         g.set_runtime_setting(flag, True)
         g.log(f"SimklSync: anime title slots v3 complete ({updated} row(s) updated)", "info")
+
+    def _migrate_fanart_season_art(self) -> None:
+        """Fanart.tv season images saved before 5.2.7 can be the Specials ones; menus fetch them again."""
+        flag = "fanart_season_art_cleared_v1"
+        if g.get_bool_setting(flag, False):
+            return
+        self.execute_sql("DELETE FROM seasons_meta WHERE type='fanart'")
+        g.set_setting(flag, "true")
 
     def _migrate_anime_film_totals(self) -> None:
         """Let Simkl detail refill the totals of anime films and specials stored before ``total_specials`` existed.

@@ -259,6 +259,14 @@ class FanartTv(ApiBase):
                 self.build_image(item['url'], name, item)
                 for item in art_item
                 if (selector is None or selector(name, item))
-                and (season is None or item.get('season', 'all') == 'all' or int(item.get('season', 0)) == season)
+                and (season is None or self._fits_season(name, item, season))
             )
         return {dict_name: art_list} if art_list else {}
+
+    @staticmethod
+    def _fits_season(name, image, season):
+        number = image.get('season')
+        if name.startswith('season'):
+            # Fanart.tv leaves the number out for Specials; "all" is one image for the whole show
+            return number != 'all' and int(number or 0) == season
+        return number in (None, '', 'all') or int(number) == season
