@@ -1,3 +1,7 @@
+Changelog 5.2.8
+
+[BUG] Watched ticks — after you finish the last episode of a season, the season and the show now get their tick when you go back. Before, you had to leave the menu and open it again
+
 Changelog 5.2.7
 
 [BUG] Season posters from Fanart.tv — seasons no longer show the Specials poster instead of their own, as in seasons 5 to 9 of The Flash. Wrong posters that were already saved are replaced when you open the show (#46)

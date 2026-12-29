@@ -751,9 +751,17 @@ class PrismPlayer(xbmc.Player):
                 self.mediatype, status_before, *stored_status_and_rating(self.item_information)
             )
         try:
-            from resources.lib.simkl.watch_toggle import clear_watch_paint_caches
+            from resources.lib.simkl.watch_toggle import _set_show_watch_edit_cooldown, clear_watch_paint_caches
 
             clear_watch_paint_caches(self.item_information)
+            if self.mediatype == "episode":
+                from resources.lib.simkl.ids import show_id_from_info
+                from resources.lib.simkl.menu_parent_refresh import schedule_drilldown_parent_refreshes
+
+                show_id = show_id_from_info(self.item_information["info"])
+                _set_show_watch_edit_cooldown(show_id)  # Simkl can still answer "unwatched" for a moment
+                # Back opens Kodi's stored season menu and show list, without running Prism.
+                schedule_drilldown_parent_refreshes(show_id)
         except Exception:
             g.log_stacktrace()
 
