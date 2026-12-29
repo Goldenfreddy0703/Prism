@@ -1,3 +1,9 @@
+Changelog 5.2.10
+
+[BUG] Easynews — "Auto try next link on resolve failure" now works with Easynews. Prism opens the link before playing it, tries a slow or busy one a second time, and moves on to the next source when it is dead
+
+[IMPROVEMENT] Log — when a source fails, its link and login are no longer written to the Kodi log
+
 Changelog 5.2.9
 
 [BUG] Finished shows — a show you completed on Simkl no longer stays stuck on Watching in Prism, where the library filters hid it so it was in neither list. Shows that are already stuck move to Completed after you open Watching

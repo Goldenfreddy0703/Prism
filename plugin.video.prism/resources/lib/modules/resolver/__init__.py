@@ -111,6 +111,8 @@ class Resolver:
                 stream_link = source
             elif source["type"] == "direct":
                 stream_link = source["url"]
+                if str(stream_link).startswith("http"):  # local files have a plain path
+                    stream_link = self._test_direct_url(source)
             elif source["type"] == "torrent":
                 stream_link = self._resolve_debrid_source(
                     self.resolvers[source["debrid_provider"]],
@@ -151,7 +153,9 @@ class Resolver:
                     "info",
                 )
             else:
-                g.log(f"Failed to resolve source: {source}", "error")
+                # The link and headers can hold a login (Easynews).
+                safe = {key: value for key, value in source.items() if key not in ("url", "headers")}
+                g.log(f"Failed to resolve source: {safe}", "error")
             return None, None
         except (UserCancelledSelection, NoFileSelectionAvailable):
             raise
@@ -267,6 +271,22 @@ class Resolver:
         return stream_link
 
     @staticmethod
+    def _link_sends_data(url, headers):
+        """Open the link like the player will; a slow or busy server gets a second try."""
+        for _ in range(2):
+            try:
+                with requests.get(url, headers=headers, stream=True, timeout=15) as response:
+                    if response.ok and next(response.iter_content(1024), b""):
+                        return True
+                    reason = f"HTTP {response.status_code}"
+                    if response.status_code < 500 and not response.ok:
+                        break
+            except requests.exceptions.RequestException as e:
+                reason = type(e).__name__
+        g.log(f"Link did not start ({reason}), skipping", "warning")
+        return False
+
+    @staticmethod
     def _test_direct_url(source):
         try:
             ext = source["url"].split("?")[0]
@@ -285,10 +305,7 @@ class Resolver:
             headers = parse.quote_plus(headers).replace("%3D", "=") if " " in headers else headers
             headers = dict(parse.parse_qsl(headers))
 
-            live_check = requests.head(source["url"], headers=headers, timeout=10)
-
-            if live_check.status_code != 200:
-                g.log("Head Request failed link likely dead, skipping")
+            if not Resolver._link_sends_data(source["url"].split("|")[0], headers):
                 return
 
             stream_link = source["url"]
