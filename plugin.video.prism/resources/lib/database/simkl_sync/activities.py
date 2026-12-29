@@ -135,6 +135,9 @@ class SimklSyncDatabase(shows.SimklSyncDatabase):
             library_changed = self.requires_update(remote_all, self.activities["all_activities"])
             playback_changed = self._playback_needs_sync(remote_activities)
             run_sync = library_changed or playback_changed or force
+            # Simkl's own time, not this device's clock: a change stamped before "now" but after
+            # the fetch would never be in a later date_from delta.
+            update_time = remote_all or update_time
 
             if run_sync:
                 try:

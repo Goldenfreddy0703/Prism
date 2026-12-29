@@ -575,7 +575,7 @@ def _load_db_sort_meta(refs: list[dict], catalog: str) -> dict[int, dict]:
     else:
         serial_catalog = "anime" if catalog == "anime" else "tv"
         query = f"""
-        SELECT simkl_id, info, last_watched_at, user_rating
+        SELECT simkl_id, info, last_watched_at, user_rating, unwatched_episodes
         FROM shows
         WHERE catalog = ? AND simkl_id IN ({placeholders})
         """
@@ -605,6 +605,8 @@ def _load_db_sort_meta(refs: list[dict], catalog: str) -> dict[int, dict]:
             latest = _latest_timestamp(merged.get("last_watched_at"), row.get("last_watched_at"))
             if latest:
                 merged["last_watched_at"] = latest
+            # Changes at once with a local edit; the Simkl counts above wait for the next sync.
+            merged["unwatched_episodes"] = row.get("unwatched_episodes")
             if merged.get("user_rating") is None and row.get("user_rating") is not None:
                 merged["user_rating"] = row.get("user_rating")
         meta[simkl_id] = merged
@@ -630,9 +632,10 @@ def _is_finished_title(info: dict, catalog: str) -> bool:
     try:
         watched = int(info.get("watched_episodes_count") or 0)
         total = int(info.get("total_episodes_count") or 0)
+        unwatched = int(info.get("unwatched_episodes") or 0)
     except (TypeError, ValueError):
         return False
-    return total > 0 and watched >= total
+    return total > 0 and watched >= total and unwatched <= 0
 
 
 def _episode_has_aired(air_date, cutoff: str) -> bool:

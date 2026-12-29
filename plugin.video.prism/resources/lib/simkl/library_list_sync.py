@@ -132,13 +132,25 @@ def fetch_remote_status_simkl_ids(api, catalog: str, status: str) -> set[int]:
 
 
 def _local_status_simkl_ids(db, catalog: str, status: str) -> set[int]:
-    from resources.lib.simkl.library_cache import _load_refs_from_sync_db
+    """Every stored title of the bucket, also those the library filters hide from the menu."""
+    if catalog == "movie":
+        rows = db.fetchall("SELECT simkl_id FROM movies WHERE simkl_status=?", (status,))
+    else:
+        rows = db.fetchall("SELECT simkl_id FROM shows WHERE simkl_status=? AND catalog=?", (status, catalog))
+    return {int(row["simkl_id"]) for row in rows or []}
 
-    return {
-        int(ref["simkl_id"])
-        for ref in _load_refs_from_sync_db(catalog, status)
-        if ref.get("simkl_id") is not None
-    }
+
+def _move_to_remote_status(db, catalog: str, status: str, simkl_ids: set[int]) -> None:
+    """Titles that left this bucket on Simkl: store the list they are on now, or none."""
+    media_key = _media_key(catalog)
+    payload = db.simkl_api.get_all_items(media_key)
+    if not payload:
+        return
+    for entry in _unwrap_sync_items(payload, media_key):
+        simkl_id = (sync_entry_media_blob(entry, media_key).get("ids") or {}).get("simkl")
+        if simkl_id is not None and int(simkl_id) in simkl_ids and entry.get("status"):
+            db.set_simkl_status(int(simkl_id), catalog, entry["status"])
+    _clear_local_status_membership(db, catalog, status, simkl_ids)
 
 
 def _clear_local_status_membership(db, catalog: str, status: str, simkl_ids: set[int]) -> None:
@@ -542,10 +554,10 @@ def refresh_library_status_list(catalog: str, status: str, *, force: bool = Fals
         db.set_simkl_status(int(simkl_id), catalog, status)
 
     if removed_ids:
-        _clear_local_status_membership(db, catalog, status, removed_ids)
+        _move_to_remote_status(db, catalog, status, removed_ids)
 
     refs = _load_refs_from_sync_db(catalog, status)
-    final_ids = {int(ref["simkl_id"]) for ref in refs if ref.get("simkl_id") is not None}
+    final_ids = _local_status_simkl_ids(db, catalog, status)
     if final_ids != remote_ids:
         g.log(
             f"Simkl library reconcile incomplete: {catalog}/{status} "

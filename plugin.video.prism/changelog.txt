@@ -1,3 +1,11 @@
+Changelog 5.2.9
+
+[BUG] Finished shows — a show you completed on Simkl no longer stays stuck on Watching in Prism, where the library filters hid it so it was in neither list. Shows that are already stuck move to Completed after you open Watching
+
+[BUG] Simkl sync — changes made on another device just before a sync are no longer skipped
+
+[BUG] Watching — marking an episode of a finished show as unwatched brings the show back to the Watching list right away
+
 Changelog 5.2.8
 
 [BUG] Watched ticks — after you finish the last episode of a season, the season and the show now get their tick when you go back. Before, you had to leave the menu and open it again
