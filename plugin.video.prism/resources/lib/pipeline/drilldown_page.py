@@ -591,11 +591,12 @@ def merge_episode_watch_state_light(
         seen.add(sid)
         ids.append(sid)
     from resources.lib.database.simkl_sync.serial_sync import serial_profile_scope
+    from resources.lib.simkl.watch_state import _ids_sql
 
     profile = _drilldown_serial_profile(db, show_id)
     with serial_profile_scope(db, profile):
         st = db._st()
-        placeholders = ",".join("?" * len(ids))
+        # Ids go inline: Kodi's SQLite allows 999 "?" per query and One Piece has more episodes.
         watch_rows = db.fetchall(
             f"""
             SELECT e.simkl_id,
@@ -607,9 +608,9 @@ def merge_episode_watch_state_light(
                    e.user_rating
             FROM {st.episode} AS e
             LEFT JOIN bookmarks AS b ON e.simkl_id = b.simkl_id
-            WHERE e.simkl_show_id = ? AND e.simkl_id IN ({placeholders})
+            WHERE e.simkl_show_id = ? AND e.simkl_id IN ({_ids_sql(ids)})
             """,
-            (int(show_id), *ids),
+            (int(show_id),),
         ) or []
         by_id = {int(row["simkl_id"]): row for row in watch_rows if row.get("simkl_id") is not None}
         if len(by_id) < len(ids):
@@ -639,7 +640,6 @@ def merge_episode_watch_state_light(
                     by_id[int(row["simkl_id"])] = row
             missing_ids = [sid for sid in ids if sid not in by_id]
             if missing_ids:
-                miss_ph = ",".join("?" * len(missing_ids))
                 global_rows = db.fetchall(
                     f"""
                     SELECT e.simkl_id,
@@ -651,9 +651,8 @@ def merge_episode_watch_state_light(
                            e.user_rating
                     FROM {st.episode} AS e
                     LEFT JOIN bookmarks AS b ON e.simkl_id = b.simkl_id
-                    WHERE e.simkl_id IN ({miss_ph})
-                    """,
-                    tuple(missing_ids),
+                    WHERE e.simkl_id IN ({_ids_sql(missing_ids)})
+                    """
                 ) or []
                 for row in global_rows:
                     if row.get("simkl_id") is not None:

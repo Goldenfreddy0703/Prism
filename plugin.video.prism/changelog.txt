@@ -1,3 +1,7 @@
+Changelog 5.2.11
+
+[BUG] Very long shows — seasons with around 1000 episodes or more, such as One Piece, open again instead of showing an error
+
 Changelog 5.2.10
 
 [BUG] Easynews — "Auto try next link on resolve failure" now works with Easynews. Prism opens the link before playing it, tries a slow or busy one a second time, and moves on to the next source when it is dead
