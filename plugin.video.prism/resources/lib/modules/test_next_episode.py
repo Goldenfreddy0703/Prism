@@ -57,16 +57,17 @@ def test_failed_resolve_is_tried_again_and_cached_link_is_remembered() -> None:
     fake_g.get_bool_runtime_setting.return_value = False
     fake_g.CACHE.get.side_effect = lambda key, **_: store.get(key, cache.CacheBase.NOT_CACHED)
     fake_g.CACHE.set.side_effect = lambda key, value, **_: store.__setitem__(key, value)
-    resolve = mock.Mock(side_effect=[(None, None, None), ("http://link", source["release_title"], source)])
+    title, limited = source["release_title"], "http://link|seekable=0"
+    resolve = mock.Mock(side_effect=[(None, None, None), (limited, title, source), ("http://link", title, source)])
     with mock.patch.object(helpers, "g", fake_g), mock.patch.object(cache, "g", fake_g), mock.patch.object(
         helpers, "Resolver", return_value=mock.Mock(resolve_multiple_until_valid_link=resolve)
     ), mock.patch("resources.lib.modules.last_played_source.save_last_played_source") as save, mock.patch(
         "resources.lib.modules.last_played_source.remember_played_pack"
     ), mock.patch("resources.lib.modules.last_played_source.source_continues_release", return_value=False):
-        links = [helpers.Resolverhelper().resolve_silent_or_visible([source], item) for _ in range(3)]
-    assert links == [None, "http://link", "http://link"], links
-    assert resolve.call_count == 2  # the failure was not cached, the link was
-    assert save.call_count == 2  # also when the link came from the cache
+        links = [helpers.Resolverhelper().resolve_silent_or_visible([source], item) for _ in range(4)]
+    assert links == [None, limited, "http://link", "http://link"], links
+    assert resolve.call_count == 3  # the failure and the link without skipping were not cached, the full link was
+    assert save.call_count == 3  # also when the link came from the cache
 
 
 if __name__ == "__main__":

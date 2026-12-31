@@ -271,13 +271,28 @@ class Resolver:
         return stream_link
 
     @staticmethod
+    def _end_sends_data(url, headers, size):
+        """Kodi reads the end of most files before it starts, and gives up after 20s without data."""
+        headers = {**headers, "Range": f"bytes={max(0, size - 65536)}-"}
+        try:
+            with requests.get(url, headers=headers, stream=True, timeout=5) as response:
+                return response.ok and bool(next(response.iter_content(1024), b""))
+        except requests.exceptions.RequestException:
+            return False
+
+    @staticmethod
     def _link_sends_data(url, headers):
-        """Open the link like the player will; a slow or busy server gets a second try."""
+        """
+        Open the link like the player will; a slow or busy server gets a second try.
+        :return: False for a dead link, "start" when only the start of the file answers, else True
+        """
         for _ in range(2):
             try:
                 with requests.get(url, headers=headers, stream=True, timeout=15) as response:
                     if response.ok and next(response.iter_content(1024), b""):
-                        return True
+                        size = int(response.headers.get("Content-Length") or 0)
+                        # Checked with the first request still open, as Kodi does.
+                        return True if not size or Resolver._end_sends_data(url, headers, size) else "start"
                     reason = f"HTTP {response.status_code}"
                     if response.status_code < 500 and not response.ok:
                         break
@@ -305,10 +320,14 @@ class Resolver:
             headers = parse.quote_plus(headers).replace("%3D", "=") if " " in headers else headers
             headers = dict(parse.parse_qsl(headers))
 
-            if not Resolver._link_sends_data(source["url"].split("|")[0], headers):
+            sends_data = Resolver._link_sends_data(source["url"].split("|")[0], headers)
+            if not sends_data:
                 return
 
             stream_link = source["url"]
+            if sends_data == "start":
+                g.log("The end of the file does not answer: playing without skipping and resume", "warning")
+                stream_link += ("&" if "|" in stream_link else "|") + "seekable=0"
         except (IndexError, KeyError):
             stream_link = None
         return stream_link

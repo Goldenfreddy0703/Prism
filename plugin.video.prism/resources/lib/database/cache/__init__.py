@@ -456,6 +456,8 @@ def use_cache(cache_hours=12):
                     "_resolve_sources",
                 ) and not fresh_result:  # a failed lookup must not stick for the whole cache period
                     return fresh_result
+                if func.__name__ == "_resolve_sources" and str(fresh_result[0]).endswith("seekable=0"):
+                    return fresh_result  # the server may answer fully on the next try
                 try:
                     g.CACHE.set(
                         cache_str,

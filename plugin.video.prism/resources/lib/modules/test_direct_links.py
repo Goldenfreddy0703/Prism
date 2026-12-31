@@ -3,6 +3,7 @@
 Run: cd plugin.video.prism && py -3.8 -m resources.lib.modules.test_direct_links (Kodi script.module libs on PYTHONPATH).
 """
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import mock
 
@@ -15,7 +16,12 @@ hits = []
 
 class Server(BaseHTTPRequestHandler):
     def do_GET(self):
-        hits.append(self.path)
+        if self.headers.get("Range"):  # the check of the end of the file
+            if self.path == "/slow_end.mkv":
+                time.sleep(7)
+                return
+        else:
+            hits.append(self.path)
         code = 200 if self.headers.get("Authorization") == LOGIN else 401
         if self.path == "/dead.mkv":
             code = 404
@@ -59,6 +65,10 @@ def main() -> None:
             assert play.resolve_single_source(item, {})[0] == (item["url"] if starts else None), name
             assert len(hits) == requests_made, (name, hits)
         assert play.resolve_single_source(source("good", "Basic wrong"), {})[0] is None
+
+        # The end of the file hangs: Kodi must not ask for it.
+        item = source("slow_end")
+        assert play.resolve_single_source(item, {})[0] == item["url"] + "&seekable=0"
 
         # A list of sources moves past the dead ones.
         link, title, _ = play.resolve_multiple_until_valid_link([source("dead"), source("down"), source("good")], {})

@@ -1,3 +1,7 @@
+Changelog 5.2.13
+
+[BUG] Easynews and other direct links — large files, such as 4K, that stopped after about 20 seconds of loading should now start. Kodi often reads the end of a file before it plays, and gave up when the server did not answer. Prism now checks this first, and if needed plays the file without skipping and resume. Each new try checks again
+
 Changelog 5.2.12
 
 [BUG] Next episode — Prism looks for the next episode in the background again while you watch. With a single file (not a batch) it only started searching after the episode ended, with nothing on screen
