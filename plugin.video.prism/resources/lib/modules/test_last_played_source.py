@@ -106,6 +106,10 @@ def test_episode_digits() -> None:
         assert lps.release_titles_match(title(last), title(current), episode), (last, current)
         other = title(current).replace("[Group]", "[Other]")
         assert not lps.release_titles_match(title(last), other, episode), (last, current)
+    # One scraper lists the bare title, another the file name.
+    assert lps.release_titles_match("[SubsPlease] Show - 02 (720p)", "[SubsPlease] Show - 03 (720p) [BAB6B244].mkv", 3)
+    assert not lps.release_titles_match("[SubsPlease] Show - 02 (720p)", "[SubsPlease] Show - 08v2 (720p)", 3)
+    assert lps.release_titles_match("Show - 26 (720p)", "Show - 27 (720p)", 3)  # absolute numbers in a later season
 
 
 if __name__ == "__main__":

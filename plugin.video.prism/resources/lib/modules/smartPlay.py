@@ -59,6 +59,7 @@ class SmartPlay:
 
         self.display_style = g.get_int_setting("smartplay.displaystyle")
         self.simkl_api = SimklAPI()
+        self._full_seasons = set()
 
     @staticmethod
     def _extract_show_id_from_args(action_args):
@@ -197,6 +198,31 @@ class SmartPlay:
             )
             return []
 
+    def _store_full_season(self, season_num):
+        """Sync may have stored only the watched and next episodes: the queue would end after them."""
+        if int(season_num) in self._full_seasons:
+            return
+        self._full_seasons.add(int(season_num))
+        from resources.lib.database.session import get_sync_database
+
+        try:
+            db = get_sync_database()
+            row = db.fetchone(
+                """
+                SELECT episode_count AS total,
+                       (SELECT COUNT(*) FROM episodes WHERE simkl_show_id = shows.simkl_id AND season > 0) AS stored
+                FROM shows WHERE simkl_id = ?
+                """,
+                (int(self.show_simkl_id),),
+            )
+            if not row or int(row["stored"] or 0) >= int(row["total"] or 0):
+                return
+            db._ensure_simkl_episode_tree_for_seasons(self.show_simkl_id, {int(season_num)})
+            db._refresh_show_and_season_statistics(int(self.show_simkl_id))
+            self.__dict__.pop("seasons_info", None)
+        except Exception:
+            g.log_stacktrace()
+
     def _storage_coords(self):
         """(season, episode) as keyed in the episodes table: anime rows use menu buckets, not cour display."""
         from resources.lib.simkl.ids import episode_num_from_info
@@ -232,6 +258,7 @@ class SmartPlay:
             if minimum_episode is None:
                 minimum_episode = int(current_episode) + 1
 
+        self._store_full_season(season_num)
         playlist_items = self._collect_binge_episode_items(season_num, minimum_episode)
         g.log(
             f"SmartPlay playlist: season {season_num} from episode {minimum_episode}: "
@@ -523,7 +550,6 @@ class SmartPlay:
             return
 
         url = url.replace("getSources", "preScrape")
-        g.set_runtime_setting("tempSilent", True)
         g.log(f"Running Pre-Scrape: {url}")
         xbmc.executebuiltin(f'RunPlugin("{url}")')
 
@@ -645,6 +671,10 @@ class SmartPlay:
         if g.PLAYLIST.size() == 0:
             self.add_episode_to_playlist()
 
+        external = (self.item_information.get("action_args") or {}).get("external_play")
+        if g.PLAYLIST.size() == g.PLAYLIST.getposition() + 1 and not external:
+            self._store_full_season(self._storage_coords()[0])  # before asking if this is the last episode
+
         if g.PLAYLIST.size() == 1 and not self.is_season_final():
             self.build_playlist()
         elif g.PLAYLIST.size() == g.PLAYLIST.getposition() + 1:
@@ -714,18 +744,28 @@ class SmartPlay:
             return
 
         # Started from a menu over an old queue: its stale position would skip or reorder episodes.
+        if not self.queue_is_at_requested_episode():
+            g.log("Episode started outside the current playlist; rebuilding it", "info")
+            return self.create_single_item_playlist_from_info()
+
+    @staticmethod
+    def queue_is_at_requested_episode():
+        """True when Kodi's current playlist row is the episode this request plays."""
         position = g.PLAYLIST.getposition()
-        current = action_args[position] if 0 <= position < len(action_args) else None
+        if not 0 <= position < g.PLAYLIST.size():
+            return False
+        requested = (g.REQUEST_PARAMS.get("action_args") or {}).get("simkl_id")
+        if requested is None:
+            return True
+        path = g.PLAYLIST[position].getPath()  # pylint: disable=unsubscriptable-object
+        params = g.legacy_params_converter(dict(parse.parse_qsl(path.split("?")[-1])))
+        current = g.legacy_action_args_converter(params).get("action_args")
         if isinstance(current, str):
             try:
                 current = json.loads(parse.unquote(current))
             except ValueError:
-                current = None
-        requested = (g.REQUEST_PARAMS.get("action_args") or {}).get("simkl_id")
-        current_id = current.get("simkl_id") if isinstance(current, dict) else None
-        if requested is not None and str(current_id) != str(requested):
-            g.log("Episode started outside the current playlist; rebuilding it", "info")
-            return self.create_single_item_playlist_from_info()
+                return False
+        return isinstance(current, dict) and str(current.get("simkl_id")) == str(requested)
 
     def is_season_final(self):
         """

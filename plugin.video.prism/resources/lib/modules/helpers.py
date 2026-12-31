@@ -32,6 +32,22 @@ class Resolverhelper:
     window = None
 
     @use_cache(1)
+    def _resolve_sources(self, sources, item_information, pack_select):
+        """(stream_link, release_title, source) of the first source that resolves, or None (never cached)."""
+        if g.is_pre_scrape() or g.get_bool_setting("general.resolverHide", False):
+            stream_link, release_title, resolved_source = Resolver().resolve_multiple_until_valid_link(
+                sources, item_information, pack_select, True
+            )
+        else:
+            self.window = ResolverWindow(
+                *SkinManager().confirm_skin_path('resolver.xml'),
+                item_information=item_information,
+                close_callback=self.close_window,
+            )
+            stream_link, release_title = self.window.doModal(sources, pack_select)
+            resolved_source = _resolved_source_from_list(sources, release_title)
+        return (stream_link, release_title, resolved_source) if _valid_stream_link(stream_link) else None
+
     def resolve_silent_or_visible(
         self,
         sources,
@@ -49,27 +65,11 @@ class Resolverhelper:
         :param smart_play_context: True when this resolve is part of a Smart Play binge or pre-scrape
         :return: None if unsuccessful otherwise a playable object
         """
-        stream_link = None
-        release_title = None
-        resolved_source = None
+        stream_link, release_title, resolved_source = self._resolve_sources(
+            sources, item_information, pack_select, overwrite_cache=overwrite_cache
+        ) or (None, None, None)
 
-        if g.get_bool_runtime_setting('tempSilent') or g.get_bool_setting("general.resolverHide", False):
-            stream_link, release_title, resolved_source = Resolver().resolve_multiple_until_valid_link(
-                sources, item_information, pack_select, True
-            )
-        else:
-            self.window = ResolverWindow(
-                *SkinManager().confirm_skin_path('resolver.xml'),
-                item_information=item_information,
-                close_callback=self.close_window,
-            )
-            stream_link, release_title = self.window.doModal(sources, pack_select)
-            if _valid_stream_link(stream_link):
-                resolved_source = _resolved_source_from_list(sources, release_title)
-
-        if not _valid_stream_link(stream_link):
-            stream_link = None
-
+        # The rest also runs on a cached link: picking the same source again must be remembered again.
         if item_information['info']['mediatype'] == g.MEDIA_EPISODE and release_title:
             from resources.lib.simkl.ids import release_title_cache_key
 
@@ -195,7 +195,7 @@ def show_persistent_window_if_required(item_information):
     :param item_information:
     :return: WindowDialog
     """
-    if g.get_int_setting('general.scrapedisplay') != 0 or g.get_bool_runtime_setting('tempSilent'):
+    if g.get_int_setting('general.scrapedisplay') != 0:
         return None
     from resources.lib.database.skinManager import SkinManager
     from resources.lib.gui.windows.persistent_background import PersistentBackground

@@ -154,11 +154,11 @@ class SourceSorter:
         if not filtered_sources:
             response = (
                 None
-                if g.get_bool_runtime_setting('tempSilent')
+                if g.is_pre_scrape()
                 else xbmcgui.Dialog().yesno(g.ADDON_NAME, g.get_language_string(30474))
             )
 
-            if response or g.get_bool_runtime_setting('tempSilent'):
+            if response or g.is_pre_scrape():
                 return self._sort_sources(sources_list)
             else:
                 return []

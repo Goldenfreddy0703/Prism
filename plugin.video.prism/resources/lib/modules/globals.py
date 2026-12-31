@@ -1440,7 +1440,13 @@ class GlobalVariables:
         if not silent:
             xbmcgui.Dialog().notification(self.ADDON_NAME, self.get_language_string(30052))
 
+    def is_pre_scrape(self):
+        """True in the background run that looks up the next episode while the current one plays."""
+        return (self.REQUEST_PARAMS or {}).get("action") == "preScrape"
+
     def cancel_playback(self):
+        if self.is_pre_scrape():
+            return  # the episode on screen and its queue belong to another run
         self.PLAYLIST.clear()
         xbmcplugin.setResolvedUrl(self.PLUGIN_HANDLE, False, xbmcgui.ListItem(offscreen=True))
         self.close_busy_dialog()

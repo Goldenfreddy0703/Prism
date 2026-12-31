@@ -230,14 +230,14 @@ def dispatch(params):
                     smart_play.prepare_external_playlist(external_url_extras)
                 play_list = False
             elif manual_playback_override:
-                # Source select still has to show the picker. Seed a playlist first when
-                # Kodi is not already playing one, so setResolvedUrl joins that playlist.
+                # Source select still has to show the picker. Seed a playlist first unless Kodi is
+                # playing this episode from one (a queue left by an earlier episode does not count),
+                # so setResolvedUrl joins that playlist.
                 play_list = False
                 if (
                     is_episode
                     and g.get_bool_setting("smartplay.playlistcreate")
-                    and g.PLAYLIST.getposition() < 0
-                    and g.PLAYLIST.size() == 0
+                    and not smart_play.queue_is_at_requested_episode()
                 ):
                     url_extras = {}
                     if source_select_param in ("true", "false"):
@@ -397,51 +397,48 @@ def dispatch(params):
             g.log("preScrape: deferred — getSources pipeline active", "debug")
             return
 
-        try:
-            from resources.lib.common import tools
-            from resources.lib.modules.last_played_source import saved_pack_for_show
+        from resources.lib.common import tools
+        from resources.lib.modules.last_played_source import saved_pack_for_show
 
-            show_id = action_args.get("simkl_show_id") if isinstance(action_args, dict) else None
-            if saved_pack_for_show(show_id):
-                g.log("preScrape: skipped, saved pack will supply the next file", "info")
-                return
+        show_id = action_args.get("simkl_show_id") if isinstance(action_args, dict) else None
+        if saved_pack_for_show(show_id):
+            g.log("preScrape: skipped, saved pack will supply the next file", "info")
+            return
 
-            item_information = tools.get_item_information(action_args)
+        item_information = tools.get_item_information(action_args)
 
-            # Get Sources
-            sources_helper = helpers.SourcesHelper()
-            sources_result = sources_helper.get_sources(action_args)
-            if sources_result is None:
-                return
-            uncached, sources_list, ii = sources_result
+        # Get Sources
+        sources_helper = helpers.SourcesHelper()
+        sources_result = sources_helper.get_sources(action_args)
+        if sources_result is None:
+            return
+        uncached, sources_list, ii = sources_result
 
-            from resources.lib.modules.last_played_source import is_smart_play_reorder_context
+        from resources.lib.modules.last_played_source import is_smart_play_reorder_context
 
-            smart_play_context = is_smart_play_reorder_context(item_information, action="preScrape")
+        smart_play_context = is_smart_play_reorder_context(item_information, action="preScrape")
 
-            # Sort sources
-            sources = sources_helper.sort_sources(ii, sources_list)
-            if sources is None:
-                return
+        # Sort sources
+        sources = sources_helper.sort_sources(ii, sources_list)
+        if sources is None:
+            return
 
-            from resources.lib.anime.film_parts import as_episode
+        from resources.lib.anime.film_parts import as_episode
 
-            episode_info = as_episode(item_information)["info"]
-            if episode_info.get("mediatype") == g.MEDIA_EPISODE:
-                from resources.lib.modules.last_played_source import episode_pre_scrape_should_resolve
+        episode_info = as_episode(item_information)["info"]
+        if episode_info.get("mediatype") == g.MEDIA_EPISODE:
+            from resources.lib.modules.last_played_source import episode_pre_scrape_should_resolve
 
-                should_resolve = episode_pre_scrape_should_resolve(episode_info)
-            else:
-                should_resolve = g.get_int_setting("general.playstyleMovie") == 0
-            if should_resolve and sources:
-                helpers.Resolverhelper().resolve_silent_or_visible(
-                    sources,
-                    ii,
-                    pack_select,
-                    smart_play_context=smart_play_context,
-                )
-        finally:
-            g.set_runtime_setting("tempSilent", False)
+            should_resolve = episode_pre_scrape_should_resolve(episode_info)
+        else:
+            should_resolve = g.get_int_setting("general.playstyleMovie") == 0
+        if should_resolve and sources:
+            helpers.Resolverhelper().resolve_silent_or_visible(
+                sources,
+                ii,
+                pack_select,
+                smart_play_context=smart_play_context,
+            )
 
         g.log("Pre-scraping completed")
 
@@ -760,14 +757,6 @@ def dispatch(params):
         from resources.lib.modules import smartPlay
 
         smartPlay.SmartPlay(action_args).shuffle_play()
-
-    elif action == "resetSilent":
-        g.set_runtime_setting("tempSilent", False)
-        g.notification(
-            f"{g.ADDON_NAME}: {g.get_language_string(30302)}",
-            g.get_language_string(30033),
-            time=5000,
-        )
 
     elif action == "clearTorrentCache":
         from resources.lib.database.torrentCache import TorrentCache

@@ -491,6 +491,8 @@ class PrismPlayer(xbmc.Player):
 
         self.playback_started = True
         g.set_runtime_setting("playback.session_busy", True)
+        # getSources stays in _keep_alive until the file ends; still "busy" here would block every pre-scrape.
+        g.clear_runtime_setting("playback.pipeline_busy")
         self.playback_timestamp = time.time()
         self._running_path = self.getPlayingFile()
 

@@ -117,7 +117,7 @@ class Sources:
         self.timeout = g.get_int_setting('general.timeout')
         self.window = SourceWindowAdapter(self.item_information, self)
 
-        self.silent = g.get_bool_runtime_setting('tempSilent')
+        self.silent = g.is_pre_scrape()
 
         self.source_sorter = SourceSorter(self.item_information)
 
@@ -316,8 +316,7 @@ class Sources:
         :return:
         :rtype:
         """
-        if g.REQUEST_PARAMS.get('action', '') == "preScrape":
-            self.silent = True
+        if self.silent:
             self.timeout = 180
             self._prem_terminate = self._disabled_prem_terminate
             self.preem_enabled = False  # also turns off tiered scraping
@@ -1832,7 +1831,7 @@ class SourceWindowAdapter:
 
     def __init__(self, item_information, scraper_sclass):
         self.simkl_id = 0
-        self.silent = g.get_bool_runtime_setting('tempSilent')
+        self.silent = g.is_pre_scrape()
 
         try:
             self.display_style = g.get_int_setting('general.scrapedisplay')

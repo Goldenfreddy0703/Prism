@@ -1,3 +1,15 @@
+Changelog 5.2.12
+
+[BUG] Next episode — Prism looks for the next episode in the background again while you watch. With a single file (not a batch) it only started searching after the episode ended, with nothing on screen
+
+[BUG] Source Select, Rescrape Item, Rescrape and Source Select — the next episodes are queued again when an older playlist was still there. Before, playback stopped after that one episode
+
+[BUG] Playlist — it now holds the rest of the season, also when Prism had only saved the first few episodes of it
+
+[BUG] Guided Auto Play — the next episode of the release you picked is also found when one site adds ".mkv" to the name and another does not, and a "08v2" file is no longer taken for the next episode
+
+[BUG] Sources — a source that failed to open is tried again right away instead of failing for an hour
+
 Changelog 5.2.11
 
 [BUG] Very long shows — seasons with around 1000 episodes or more, such as One Piece, open again instead of showing an error

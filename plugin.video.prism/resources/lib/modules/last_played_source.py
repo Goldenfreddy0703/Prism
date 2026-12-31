@@ -13,7 +13,8 @@ _PACK_SETTING = "general.last_played_pack"
 _TRACKS_SETTING = "general.last_played_tracks"
 _APPLY_RUNTIME = "playback.same_release_tracks"
 _HASH_BRACKET = re.compile(r"\[[0-9A-Fa-f]{8,}\]")
-_PACK_PACKAGES = frozenset({"show", "season"})
+_VIDEO_EXTENSION = re.compile(r"\.(?:mkv|mp4|avi)$", re.IGNORECASE)
+_PACK_PACKAGES =frozenset({"show", "season"})
 _DEBRID_READY = {
     "premiumize": "premiumize_enabled",
     "real_debrid": "real_debrid_enabled",
@@ -118,8 +119,8 @@ def clear_last_played_source() -> None:
 
 
 def normalize_release_title(title: str | None) -> str:
-    """Drop a bracketed hash so a new info-hash does not look like a new release."""
-    return _HASH_BRACKET.sub("", str(title or "")).strip()
+    """Drop a bracketed hash and the file extension: they differ per episode and per scraper."""
+    return _VIDEO_EXTENSION.sub("", _HASH_BRACKET.sub("", str(title or "")).strip()).strip()
 
 
 def release_titles_match(stored: str | None, candidate: str | None, episode) -> bool:
@@ -143,8 +144,12 @@ def release_titles_match(stored: str | None, candidate: str | None, episode) -> 
     for index in range(len(stored_title) - length + 1):
         if not stored_title[index : index + length].isdigit():
             continue
-        if candidate_title.startswith(stored_title[:index]) and candidate_title.endswith(
-            stored_title[index + length :]
+        prefix, suffix = stored_title[:index], stored_title[index + length :]
+        if (
+            candidate_title.startswith(prefix)
+            and candidate_title.endswith(suffix)
+            # Only digits may differ: "08v2" is not the next "02".
+            and candidate_title[index : len(candidate_title) - len(suffix)].isdigit()
         ):
             return True
     return False
