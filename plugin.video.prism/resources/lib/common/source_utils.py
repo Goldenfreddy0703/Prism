@@ -1912,13 +1912,34 @@ def get_best_episode_match_cloud(dict_key, dictionary_list, item_information, si
     def _cloud_pick_sort_key(row: tuple[int, dict, str]) -> tuple:
         tier, item, path_hint = row
         parsed = _parse_anime_pack_episode_index(path_hint, simple_info)
-        exact_index = parsed is not None and menu_ep is not None and parsed == menu_ep
+        file_name = str(item.get(dict_key) or "").replace("\\", "/").rsplit("/", 1)[-1]
+        # A folder such as "Show [TV-1]" makes every file match episode 1: the file's own number decides.
+        exact_index = menu_ep is not None and menu_ep in (parsed, _file_episode_number(file_name, simple_info))
         distance = abs(parsed - menu_ep) if parsed is not None and menu_ep is not None else 9999
         return (-tier, -int(exact_index), distance, -int(item.get("size", 0) or 0))
 
     matches.sort(key=_cloud_pick_sort_key)
     _tier, picked, _path_hint = matches[0]
     return picked
+
+
+def only_file_of_episode_release(files, release_title, item_information):
+    """
+    The single file of a release named after this episode, when the file shortens the show name:
+    "Revo Barai - 01.mkv" in "Kashita Maryoku wa ~Revo Barai~ de Kyousei Choushuu - 01".
+    """
+    if len(files) != 1 or not release_title:
+        return None
+    from resources.lib.modules.getSources import Sources
+
+    simple_info = Sources._build_simple_show_info(item_information)
+    file_name = files[0]["path"].replace("\\", "/").rsplit("/", 1)[-1]
+    if _explicit_coordinates_conflict(file_name, simple_info):
+        return None
+    if _file_episode_number(file_name, simple_info) not in (None, _menu_episode_int(simple_info)):
+        return None
+    release = [{"path": release_title.replace("/", " ")}]
+    return files[0] if get_best_episode_match_cloud("path", release, item_information, simple_info) else None
 
 
 def rd_storage_variant_episode_match(

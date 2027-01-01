@@ -284,10 +284,10 @@ def _is_reusable_pack(source: dict[str, Any], *, pack_select: bool) -> bool:
     if not source.get("debrid_provider") or not _pack_magnet(source):
         return False
     package = str(source.get("package") or "").lower()
-    if package in _PACK_PACKAGES or pack_select:
+    if package in _PACK_PACKAGES:
         return True
     files = source.get("_prism_cached_files")
-    return isinstance(files, list) and len(files) > 1
+    return len(files) > 1 if isinstance(files, list) else pack_select
 
 
 def _load_played_pack() -> dict[str, Any] | None:

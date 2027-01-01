@@ -88,7 +88,9 @@ class TorrentResolverBase(ApiBase):
     def _user_selection(self, folder_details):
         folder_details = self._filter_non_playable_files(folder_details)
         folder_details = sorted(folder_details, key=lambda k: k['path'].split("/")[-1])
-        if len(folder_details) <= 1:
+        if len(folder_details) == 1:
+            return folder_details[0]
+        if not folder_details:
             g.notification(g.ADDON_NAME, g.get_language_string(31120), time=4000)
             raise NoFileSelectionAvailable
         selection = xbmcgui.Dialog().select(
@@ -135,7 +137,9 @@ class TorrentResolverBase(ApiBase):
                 folder_details,
             )
         folder_details = self._sort_and_filter_files(folder_details, item_information)
-        best_match = source_utils.get_best_episode_match_cloud("path", folder_details, item_information)
+        best_match = source_utils.get_best_episode_match_cloud(
+            "path", folder_details, item_information
+        ) or source_utils.only_file_of_episode_release(folder_details, torrent.get("release_title"), item_information)
         return self._finalize_resolving(item_information, torrent, best_match, folder_details)
 
     @staticmethod

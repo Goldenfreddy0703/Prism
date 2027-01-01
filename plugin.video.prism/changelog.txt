@@ -1,3 +1,11 @@
+Changelog 5.2.14
+
+[BUG] Sources with one file — an episode whose file has a shortened show name (such as Erai-raws) no longer stops with "Failed to resolve a playable file". Prism now also uses the name of the release
+
+[BUG] File Selection — when a source has only one file, Prism now plays it. Before, choosing Yes or File Selection did nothing
+
+[BUG] Season packs — episode 1 no longer plays another episode when the folder name has a 1 in it, such as [TV-1]
+
 Changelog 5.2.13
 
 [BUG] Easynews and other direct links — large files, such as 4K, that stopped after about 20 seconds of loading should now start. Kodi often reads the end of a file before it plays, and gave up when the server did not answer. Prism now checks this first, and if needed plays the file without skipping and resume. Each new try checks again
