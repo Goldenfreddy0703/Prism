@@ -7188,3 +7188,35 @@ msgstr "Number of keyart"
 msgctxt "#31548"
 msgid "Number of character art"
 msgstr "Number of character art"
+
+msgctxt "#31549"
+msgid "Filter"
+msgstr "Filter"
+
+msgctxt "#31550"
+msgid "Calendar filters"
+msgstr "Calendar filters"
+
+msgctxt "#31551"
+msgid "Only these countries"
+msgstr "Only these countries"
+
+msgctxt "#31552"
+msgid "Only these languages"
+msgstr "Only these languages"
+
+msgctxt "#31553"
+msgid "Hide these genres"
+msgstr "Hide these genres"
+
+msgctxt "#31554"
+msgid "Clear all"
+msgstr "Clear all"
+
+msgctxt "#31555"
+msgid "Nothing ticked shows everything. Titles on your Simkl list, and titles without this information, always stay visible."
+msgstr "Nothing ticked shows everything. Titles on your Simkl list, and titles without this information, always stay visible."
+
+msgctxt "#31556"
+msgid "Only these channels"
+msgstr "Only these channels"

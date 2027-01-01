@@ -34,6 +34,8 @@ class CalendarWindow(BaseWindow):
         4005: schedule.FILTER_DUB,
     }
 
+    FILTER_BUTTON = 4006
+
     def __init__(self, xml_file, location, catalog="tv"):
         super().__init__(xml_file, location)
         self.action_exitkeys_id.add(xbmcgui.ACTION_BACKSPACE)
@@ -48,12 +50,13 @@ class CalendarWindow(BaseWindow):
         self._load(catalog)
 
     def _load(self, catalog):
-        from resources.lib.calendar.release_calendar import load_airings
+        from resources.lib.calendar.release_calendar import load_airings, load_choices
 
         self.catalog = catalog
         self.airings = load_airings(catalog)
         default = schedule.FILTER_ALL if catalog == "anime" else schedule.FILTER_POPULAR
         self.filter = g.get_runtime_setting(f"calendar.filter.{catalog}") or default
+        self.choices = load_choices(catalog)
         self.setProperty("calendar.catalog", catalog)
 
     def onInit(self):
@@ -75,7 +78,9 @@ class CalendarWindow(BaseWindow):
 
     def _show_days(self):
         self.setProperty("calendar.filter", self.filter)
-        self._days = list(schedule.by_day(self.airings, self.filter).items())
+        self._days = list(schedule.by_day(self.airings, self.filter, self.choices).items())
+        chosen = sum(map(len, self.choices.values()))
+        self.setProperty("calendar.choices", str(chosen) if chosen else "")
         today = datetime.now(g.LOCAL_TIMEZONE).date()
         days = self.getControlList(self.DAYS)
         days.reset()
@@ -263,6 +268,8 @@ class CalendarWindow(BaseWindow):
             self.filter = self.FILTERS[control_id]
             g.set_runtime_setting(f"calendar.filter.{self.catalog}", self.filter)
             self._show_days()
+        elif control_id == self.FILTER_BUTTON:
+            self._choose_filters()
         elif control_id == self.DAYS and self._items:
             self._show_day(self.getControlList(self.DAYS).getSelectedPosition())
             self.setFocusId(self.GRID)
@@ -270,6 +277,25 @@ class CalendarWindow(BaseWindow):
             self._picked = self._focused_airing()
             if self._picked:
                 self.close()
+
+    def _choose_filters(self):
+        from resources.lib.calendar.release_calendar import save_choices
+        from resources.lib.database.skinManager import SkinManager
+        from resources.lib.gui.windows.calendar_filter import CalendarFilter
+
+        window = CalendarFilter(
+            *SkinManager().confirm_skin_path("calendar_filter.xml"),
+            catalog=self.catalog,
+            airings=self.airings,
+            choices=self.choices,
+        )
+        window.doModal()
+        choices = window.choices
+        del window
+        if choices != self.choices:
+            self.choices = choices
+            save_choices(self.catalog, choices)
+            self._show_days()
 
     def _switch_catalog(self, catalog):
         if catalog == self.catalog:

@@ -1,3 +1,9 @@
+Changelog 5.2.15
+
+[NEW] Release Calendar — a Filter button. Show only the countries and languages you want, such as the United States and the United Kingdom, or only some channels for TV and anime, such as Netflix or BBC One, and hide genres, such as Reality or Soap. Movies, TV shows and anime each remember their own choices. Titles on your Simkl list always stay visible
+
+[IMPROVEMENT] Themes — the seven skin themes have the Filter button too. Update your theme in Tools > Theme Manager to get it
+
 Changelog 5.2.14
 
 [BUG] Sources with one file — an episode whose file has a shortened show name (such as Erai-raws) no longer stops with "Failed to resolve a playable file". Prism now also uses the name of the release

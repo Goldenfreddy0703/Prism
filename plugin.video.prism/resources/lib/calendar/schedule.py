@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from typing import Any, Iterable
@@ -12,6 +13,9 @@ FILTER_POPULAR = "popular"
 FILTER_MINE = "mine"
 FILTER_SUB = "sub"
 FILTER_DUB = "dub"
+
+# What the filter window offers, with its field in Simkl's file; genres are hidden, the others kept.
+FACETS = {"country": "country", "language": "original_language", "network": "network", "genre": "genres"}
 
 # Simkl users tracking a title before it counts as popular. Anime has few enough airings to show them all.
 _POPULAR_MIN = {"tv": 50, "movie": 5}
@@ -154,6 +158,36 @@ def _slot_meta(slot: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def facet_values(meta: dict[str, Any], facet: str) -> list[str]:
+    """A title's country, language, channel or genres as filter values; empty when Simkl does not know them."""
+    value = meta.get(FACETS[facet]) or ""
+    if facet == "genre":
+        return [str(genre) for genre in value]
+    if facet != "network":
+        value = str(value).lower()
+    if facet == "language":
+        value = {"cn": "zh", "xx": ""}.get(value, value)  # Cantonese, no dialogue
+    return [value] if value else []
+
+
+def facet_counts(airings: Iterable[Airing], facet: str) -> dict[str, int]:
+    """How many titles of the calendar have each value, most common first."""
+    titles = {airing.simkl_id or airing.route: airing.meta for airing in airings}
+    counts = Counter(value for meta in titles.values() for value in facet_values(meta, facet))
+    return dict(sorted(counts.items(), key=lambda item: (-item[1], item[0])))
+
+
+def _wanted(airing: Airing, choices: dict[str, list[str]]) -> bool:
+    """Only the chosen countries, languages and channels, without the hidden genres. Listed titles and unknown values stay."""
+    if airing.status:
+        return True
+    for facet in ("country", "language", "network"):
+        values = facet_values(airing.meta, facet)
+        if choices.get(facet) and values and values[0] not in choices[facet]:
+            return False
+    return not set(facet_values(airing.meta, "genre")) & set(choices.get("genre") or ())
+
+
 def _shown(airing: Airing, name: str) -> bool:
     if name == FILTER_POPULAR:
         return bool(airing.status) or airing.followers >= _POPULAR_MIN.get(airing.catalog, 0)
@@ -162,7 +196,9 @@ def _shown(airing: Airing, name: str) -> bool:
     return name == FILTER_ALL or name in airing.times
 
 
-def by_day(airings: Iterable[Airing], name: str) -> dict[date, list[Airing]]:
+def by_day(
+    airings: Iterable[Airing], name: str, choices: dict[str, list[str]] | None = None
+) -> dict[date, list[Airing]]:
     """Airings passing a filter, grouped by day: by time, or most followed first when there is none."""
     kind = name if name in (FILTER_SUB, FILTER_DUB) else None
 
@@ -171,7 +207,7 @@ def by_day(airings: Iterable[Airing], name: str) -> dict[date, list[Airing]]:
         return when.timestamp() if when else float("inf"), -airing.followers
 
     days: dict[date, list[Airing]] = {}
-    for airing in sorted((item for item in airings if _shown(item, name)), key=order):
+    for airing in sorted((item for item in airings if _shown(item, name) and _wanted(item, choices or {})), key=order):
         days.setdefault(airing.day, []).append(airing)
     return dict(sorted(days.items()))
 

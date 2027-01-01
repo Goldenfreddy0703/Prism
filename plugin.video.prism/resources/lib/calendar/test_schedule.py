@@ -1,7 +1,14 @@
 """Run: cd plugin.video.prism && py -3.8 -m resources.lib.calendar.test_schedule"""
 from datetime import date, datetime, timedelta, timezone
 
-from resources.lib.calendar.schedule import build_airings, by_day, coming_soon_rows, countdown, episode_label
+from resources.lib.calendar.schedule import (
+    build_airings,
+    by_day,
+    coming_soon_rows,
+    countdown,
+    episode_label,
+    facet_counts,
+)
 
 EST = timezone(timedelta(hours=-5))
 
@@ -26,6 +33,29 @@ assert by_day([small, big], "popular") == {big.day: [big]}
 mine = build_airings(tv, "tv", EST, {2: "watching"})
 assert [airing.simkl_id for airing in mine if airing.status] == [2]
 assert by_day(mine, "mine") == {small.day: [mine[1]]}
+
+# Countries, languages and channels are kept, genres hidden; listed titles and unknown values always stay.
+titles = {
+    "1": {"country": "us", "original_language": "en", "genres": ["Drama"], "network": "TVN"},
+    "2": {"country": "US", "original_language": "en", "genres": ["Reality", "Food"], "network": None},
+    "3": {"country": "de", "original_language": "de", "genres": ["Soap"], "network": "tvN"},
+    "4": {"country": None, "original_language": "xx", "genres": []},
+}
+world = {"calendar": [entry(int(n), "2026-12-22T12:00:00Z", 1, 1) for n in titles], "metadata": titles}
+
+
+def kept(statuses=None, **choices):
+    days = by_day(build_airings(world, "tv", EST, statuses), "all", choices)
+    return sorted(airing.simkl_id for airings in days.values() for airing in airings)
+
+
+assert kept() == [1, 2, 3, 4] and kept(country=[], language=[], genre=[]) == [1, 2, 3, 4]
+assert kept(country=["us"]) == [1, 2, 4] and kept(country=["us", "de"], genre=["Soap"]) == [1, 2, 4]
+assert kept(language=["de"]) == [3, 4] and kept(country=["us"], genre=["Reality"]) == [1, 4]
+assert kept({3: "watching"}, country=["us"], genre=["Soap"]) == [1, 2, 3, 4]
+assert kept(network=["tvN"]) == [2, 3, 4] and kept(network=["tvN"], country=["us"]) == [2, 4]
+twice = build_airings({**world, "calendar": world["calendar"] * 2}, "tv", EST)
+assert facet_counts(twice, "country") == {"us": 2, "de": 1} and facet_counts(twice, "language") == {"en": 2, "de": 1}
 
 
 def slot(title, kind, when, number, **extra):

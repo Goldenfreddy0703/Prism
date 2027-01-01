@@ -2400,6 +2400,27 @@
 						<allowempty>true</allowempty>
 					</constraints>
 				</setting>
+				<setting id="calendar.filters.movie" type="string" help="">
+					<level>4</level>
+					<default/>
+					<constraints>
+						<allowempty>true</allowempty>
+					</constraints>
+				</setting>
+				<setting id="calendar.filters.tv" type="string" help="">
+					<level>4</level>
+					<default/>
+					<constraints>
+						<allowempty>true</allowempty>
+					</constraints>
+				</setting>
+				<setting id="calendar.filters.anime" type="string" help="">
+					<level>4</level>
+					<default/>
+					<constraints>
+						<allowempty>true</allowempty>
+					</constraints>
+				</setting>
 				<setting id="general.last_played_tracks" type="string" help="">
 					<level>4</level>
 					<default/>

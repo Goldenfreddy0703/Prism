@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 import html
+import json
 import re
 from datetime import date, timedelta
 from typing import Any
 
 import xbmcgui
 
-from resources.lib.calendar.schedule import Airing, build_airings, title_row
+from resources.lib.calendar.schedule import FACETS, Airing, build_airings, title_row
 from resources.lib.modules.globals import g
 
 
@@ -39,6 +40,19 @@ def _list_statuses(catalog: str) -> dict[int, str]:
         for row in database.fetchall(f"SELECT simkl_id, simkl_status FROM {table} WHERE simkl_status IS NOT NULL")
         if row["simkl_status"] not in ("", "dropped")
     }
+
+
+def load_choices(catalog: str) -> dict[str, list[str]]:
+    """Countries and languages to keep, and genres to hide."""
+    try:
+        saved = json.loads(g.get_setting(f"calendar.filters.{catalog}") or "{}")
+    except ValueError:
+        saved = {}
+    return {facet: list(saved.get(facet) or []) for facet in FACETS}
+
+
+def save_choices(catalog: str, choices: dict[str, list[str]]) -> None:
+    g.set_setting(f"calendar.filters.{catalog}", json.dumps(choices) if any(choices.values()) else "")
 
 
 def load_overview(airing: Airing) -> str:

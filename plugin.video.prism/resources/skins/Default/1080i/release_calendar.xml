@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Release calendar (gui/windows/calendar_window.py). 3001-3003 catalog tabs, 4001-4005 filters, 2000 days, 1000 titles.
+<!-- Release calendar (gui/windows/calendar_window.py). 3001-3003 catalog tabs, 4001-4005 filters, 4006 filter window, 2000 days, 1000 titles.
      Colours: Simkl brand kit (orange FFBF00, ink 141414, canvas 0C0F11). -->
 <window>
 	<defaultcontrol>3002</defaultcontrol>
@@ -70,7 +70,7 @@
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
 					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
-					<onleft>4005</onleft>
+					<onleft>4006</onleft>
 					<onright>3002</onright>
 					<onup>1000</onup>
 					<ondown>2000</ondown>
@@ -287,6 +287,35 @@
 					<textcolor>FFFFFFFF</textcolor>
 					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
 					<onleft>4004</onleft>
+					<onright>4006</onright>
+					<onup>1000</onup>
+					<ondown>2000</ondown>
+				</control>
+			</control>
+			<control type="group">
+				<width>170</width>
+				<height>52</height>
+				<control type="image">
+					<left>0</left>
+					<top>0</top>
+					<width>170</width>
+					<height>52</height>
+					<texture border="22">rate_panel.png</texture>
+					<colordiffuse>$INFO[Window().Property(accent.tint)]</colordiffuse>
+					<visible>!String.IsEmpty(Window().Property(calendar.choices))</visible>
+				</control>
+				<control type="button" id="4006">
+					<width>170</width>
+					<height>52</height>
+					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
+					<texturenofocus/>
+					<label>$ADDON[plugin.video.prism 31549]$INFO[Window().Property(calendar.choices), (,)]</label>
+					<font>font12</font>
+					<align>center</align>
+					<aligny>center</aligny>
+					<textcolor>FFFFFFFF</textcolor>
+					<focusedcolor>$INFO[Window().Property(accent.text)]</focusedcolor>
+					<onleft>4005</onleft>
 					<onright>3001</onright>
 					<onup>1000</onup>
 					<ondown>2000</ondown>
