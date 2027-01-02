@@ -48,24 +48,25 @@
 			<align>left</align>
 			<usecontrolcoords>true</usecontrolcoords>
 			<control type="group">
-				<width>160</width>
+				<width>180</width>
 				<height>52</height>
 				<control type="image">
 					<left>0</left>
 					<top>0</top>
-					<width>160</width>
+					<width>180</width>
 					<height>52</height>
 					<texture border="22">rate_panel.png</texture>
 					<colordiffuse>$INFO[Window().Property(accent.tint)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(calendar.catalog),movie)</visible>
 				</control>
 				<control type="button" id="3001">
-					<width>160</width>
+					<width>180</width>
 					<height>52</height>
 					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus/>
 					<label>$ADDON[plugin.video.prism 30833]</label>
 					<font>font12</font>
+					<textoffsetx>4</textoffsetx>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
@@ -77,24 +78,25 @@
 				</control>
 			</control>
 			<control type="group">
-				<width>160</width>
+				<width>180</width>
 				<height>52</height>
 				<control type="image">
 					<left>0</left>
 					<top>0</top>
-					<width>160</width>
+					<width>180</width>
 					<height>52</height>
 					<texture border="22">rate_panel.png</texture>
 					<colordiffuse>$INFO[Window().Property(accent.tint)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(calendar.catalog),tv)</visible>
 				</control>
 				<control type="button" id="3002">
-					<width>160</width>
+					<width>180</width>
 					<height>52</height>
 					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus/>
 					<label>$ADDON[plugin.video.prism 30834]</label>
 					<font>font12</font>
+					<textoffsetx>4</textoffsetx>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
@@ -106,24 +108,25 @@
 				</control>
 			</control>
 			<control type="group">
-				<width>160</width>
+				<width>180</width>
 				<height>52</height>
 				<control type="image">
 					<left>0</left>
 					<top>0</top>
-					<width>160</width>
+					<width>180</width>
 					<height>52</height>
 					<texture border="22">rate_panel.png</texture>
 					<colordiffuse>$INFO[Window().Property(accent.tint)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(calendar.catalog),anime)</visible>
 				</control>
 				<control type="button" id="3003">
-					<width>160</width>
+					<width>180</width>
 					<height>52</height>
 					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus/>
 					<label>$ADDON[plugin.video.prism 30494]</label>
 					<font>font12</font>
+					<textoffsetx>4</textoffsetx>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
@@ -163,6 +166,7 @@
 					<texturenofocus/>
 					<label>$ADDON[plugin.video.prism 31512]</label>
 					<font>font12</font>
+					<textoffsetx>4</textoffsetx>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
@@ -174,25 +178,26 @@
 				</control>
 			</control>
 			<control type="group">
-				<width>150</width>
+				<width>170</width>
 				<height>52</height>
 				<visible>!String.IsEqual(Window().Property(calendar.catalog),anime)</visible>
 				<control type="image">
 					<left>0</left>
 					<top>0</top>
-					<width>150</width>
+					<width>170</width>
 					<height>52</height>
 					<texture border="22">rate_panel.png</texture>
 					<colordiffuse>$INFO[Window().Property(accent.tint)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(calendar.filter),popular)</visible>
 				</control>
 				<control type="button" id="4002">
-					<width>150</width>
+					<width>170</width>
 					<height>52</height>
 					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus/>
 					<label>$ADDON[plugin.video.prism 30660]</label>
 					<font>font12</font>
+					<textoffsetx>4</textoffsetx>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
@@ -204,24 +209,25 @@
 				</control>
 			</control>
 			<control type="group">
-				<width>150</width>
+				<width>170</width>
 				<height>52</height>
 				<control type="image">
 					<left>0</left>
 					<top>0</top>
-					<width>150</width>
+					<width>170</width>
 					<height>52</height>
 					<texture border="22">rate_panel.png</texture>
 					<colordiffuse>$INFO[Window().Property(accent.tint)]</colordiffuse>
 					<visible>String.IsEqual(Window().Property(calendar.filter),mine)</visible>
 				</control>
 				<control type="button" id="4003">
-					<width>150</width>
+					<width>170</width>
 					<height>52</height>
 					<texturefocus border="22" colordiffuse="$INFO[Window().Property(accent.color)]">rate_panel.png</texturefocus>
 					<texturenofocus/>
 					<label>$ADDON[plugin.video.prism 31501]</label>
 					<font>font12</font>
+					<textoffsetx>4</textoffsetx>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
@@ -252,6 +258,7 @@
 					<texturenofocus/>
 					<label>$ADDON[plugin.video.prism 31502]</label>
 					<font>font12</font>
+					<textoffsetx>4</textoffsetx>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
@@ -282,6 +289,7 @@
 					<texturenofocus/>
 					<label>$ADDON[plugin.video.prism 31511]</label>
 					<font>font12</font>
+					<textoffsetx>4</textoffsetx>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
@@ -311,6 +319,7 @@
 					<texturenofocus/>
 					<label>$ADDON[plugin.video.prism 31549]$INFO[Window().Property(calendar.choices), (,)]</label>
 					<font>font12</font>
+					<textoffsetx>4</textoffsetx>
 					<align>center</align>
 					<aligny>center</aligny>
 					<textcolor>FFFFFFFF</textcolor>
@@ -514,16 +523,7 @@
 			<width>440</width>
 			<height>800</height>
 			<visible>Integer.IsGreater(Container(1000).NumItems,0)</visible>
-			<control type="image">
-				<left>0</left>
-				<top>0</top>
-				<width>440</width>
-				<height>248</height>
-				<aspectratio>scale</aspectratio>
-				<texture background="true">$INFO[Container(1000).ListItem.Art(fanart)]</texture>
-				<fadetime>150</fadetime>
-				<visible>!String.IsEmpty(Container(1000).ListItem.Art(fanart))</visible>
-			</control>
+			<!-- The poster shows until the fanart is loaded. No fadetime: it keeps the previous title's picture on screen. -->
 			<control type="image">
 				<left>0</left>
 				<top>0</top>
@@ -531,8 +531,14 @@
 				<height>248</height>
 				<aspectratio>scale</aspectratio>
 				<texture background="true">$INFO[Container(1000).ListItem.Art(poster)]</texture>
-				<fadetime>150</fadetime>
-				<visible>String.IsEmpty(Container(1000).ListItem.Art(fanart))</visible>
+			</control>
+			<control type="image">
+				<left>0</left>
+				<top>0</top>
+				<width>440</width>
+				<height>248</height>
+				<aspectratio>scale</aspectratio>
+				<texture background="true">$INFO[Container(1000).ListItem.Art(fanart)]</texture>
 			</control>
 			<control type="label">
 				<left>0</left>

@@ -1,3 +1,11 @@
+Changelog 5.2.16
+
+[BUG] Release Calendar — the picture above the description now always belongs to the selected title. Before, the picture of the previous title stayed until the new one had loaded. The title's poster now shows first, and the picture is a smaller download
+
+[BUG] Release Calendar — "TV Shows" at the top is no longer cut off in skins with a wider font
+
+[IMPROVEMENT] Themes — the seven skin themes have the same fixes. Update your theme in Tools > Theme Manager to get them
+
 Changelog 5.2.15
 
 [NEW] Release Calendar — a Filter button. Show only the countries and languages you want, such as the United States and the United Kingdom, or only some channels for TV and anime, such as Netflix or BBC One, and hide genres, such as Reality or Soap. Movies, TV shows and anime each remember their own choices. Titles on your Simkl list always stay visible

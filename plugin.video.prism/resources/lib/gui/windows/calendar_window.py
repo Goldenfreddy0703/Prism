@@ -138,7 +138,7 @@ class CalendarWindow(BaseWindow):
         item.setArt(
             {
                 "poster": simkl_image_url(meta.get("poster"), kind="posters", placeholder=True) or "",
-                "fanart": simkl_image_url(meta.get("fanart"), kind="fanart") or "",
+                "fanart": simkl_image_url(meta.get("fanart"), kind="fanart", size="_mobile") or "",
             }
         )
         properties = {
